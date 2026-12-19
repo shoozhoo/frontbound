@@ -316,16 +316,22 @@ function meter(i: number, k: number) {
   return `<span class="meter" aria-hidden="true"><i style="width:${(v / m.max) * 100}%;background:${m.color}"></i></span><strong>${k === 1 ? v.toFixed(1) : v}${m.unit}</strong>`;
 }
 const note = `<p class="scaleNote">棒の長さは全機種の最高値と比較。DPSは全弾が当たった場合の1秒あたりのダメージで、敵の装甲を引く前の値です。</p>`;
-function galleryBar(i: number, compare = false) {
-  return `<div class="galleryBar"><small>機体図鑑</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? "機体詳細に戻る" : `全${units.length}種を比較`}</button><button data-do="close" aria-label="閉じる">✕</button></div>`;
+const targets = [...units, transport];
+export const fullCatalog = {
+  models: units.map((_, id) => id),
+  opponents: targets.map((_, id) => id),
+};
+type Catalog = typeof fullCatalog;
+function galleryBar(i: number, count: number, compare = false) {
+  return `<div class="galleryBar"><small>機体図鑑</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? "機体詳細に戻る" : `全${count}種を比較`}</button><button data-do="close" aria-label="閉じる">✕</button></div>`;
 }
-export function comparison(i: number, k = 1) {
-  const order = units
-    .map((_, id) => id)
-    .sort((a, b) => (ratings[b][k] - ratings[a][k]) * (k === 7 ? -1 : 1));
+export function comparison(i: number, catalog: Catalog, k = 1) {
+  const order = [...catalog.models].sort(
+    (a, b) => (ratings[b][k] - ratings[a][k]) * (k === 7 ? -1 : 1),
+  );
   const cell = (j: number) => (j === k ? 'class="metricSelected"' : "");
   return (
-    galleryBar(i, true) +
+    galleryBar(i, catalog.models.length, true) +
     `<div class="sortBar"><b>性能比較</b><label>並び順<select id="sortMetric">${metrics.map((m, j) => `<option value="${j}" ${j === k ? "selected" : ""}>${m.label}が${j === 7 ? "低い" : "高い"}順</option>`).join("")}</select></label></div>
  <table class="comparison"><thead><tr><th>機体</th>${metrics.map((m, j) => `<th ${cell(j)}>${m.label}</th>`).join("")}</tr></thead><tbody>${order
    .map((id) => {
@@ -335,7 +341,6 @@ export function comparison(i: number, k = 1) {
    .join("")}</tbody></table>${note}`
   );
 }
-const targets = [...units, transport];
 function armament(i: number, target: number) {
   const enemy = targets[target];
   const guns = units[i].guns;
@@ -444,26 +449,31 @@ export function bindMatchup(
 }
 export function specifications(
   i: number,
-  target = units[i].mode === "aa"
-    ? 6
-    : units[i].guns.some((id) => weapons[id].targets.track)
-      ? 1
-      : 0,
+  { models, opponents }: Catalog,
+  target?: number,
 ) {
   const u = units[i];
-  return ` <div class="modelName"><h2>${u.model}</h2><b>${insignia(u.mode)} ${u.name}</b></div><p class="modelDescription">${units.map((v, k) => `<span ${i === k ? "" : 'aria-hidden="true"'}>${v.description}</span>`).join("")}</p>
+  if (target === undefined) {
+    const usable = (id: number) =>
+      u.guns.some((gun) => weapons[gun].targets[targets[id].mode]);
+    const preferred = u.mode === "aa" ? 6 : usable(1) ? 1 : 0;
+    target = opponents.includes(preferred)
+      ? preferred
+      : (opponents.find(usable) ?? -1);
+  }
+  return ` <div class="modelName"><h2>${u.model}</h2><b>${insignia(u.mode)} ${u.name}</b></div><p class="modelDescription">${models.map((k) => `<span ${i === k ? "" : 'aria-hidden="true"'}>${units[k].description}</span>`).join("")}</p>
  ${metrics.map((m, k) => `<div class="rating">${m.label}${meter(i, k)}</div>`).join("")}
- <label class="matchup">攻撃対象<select id="opponent" data-target="${target}"><option value="-1">${u.guns.length ? "全機種での最大値" : "非武装"}</option>${targets.map((t, n) => `<option value="${n}" ${u.guns.length && n === target ? "selected" : ""}>${t.name}　敵の装甲 ${t.armor}</option>`).join("")}</select></label>
+ <label class="matchup">攻撃対象<select id="opponent" data-target="${target}"><option value="-1">${u.guns.length ? "武器の最大値" : "非武装"}</option>${opponents.map((n) => `<option value="${n}" ${u.guns.length && n === target ? "selected" : ""}>${targets[n].name}　敵の装甲 ${targets[n].armor}</option>`).join("")}</select></label>
  <table class="armament" aria-live="polite"></table>
  <div class="forecast"></div>
  <p class="scaleNote"><span ${u.guns.length ? "" : 'aria-hidden="true"'}>命中時は最低1、外れは0。支援を除いた基本値です。</span><span ${u.guns.length ? 'aria-hidden="true"' : ""}>支援効果は戦場で自動的に発動します。</span></p>`;
 }
-export function gallery(i: number) {
+export function gallery(i: number, catalog: Catalog) {
   return (
-    galleryBar(i) +
+    galleryBar(i, catalog.models.length) +
     `
- <div class="galleryBody"><div class="turntable"></div><div class="specs">${specifications(i)}</div></div>
- <div class="carousel">${units.map((v, k) => `<button class="${i === k ? "on" : ""}" data-do="inspect" data-i="${k}">${v.model}<span>${v.name}</span></button>`).join("")}</div>
+ <div class="galleryBody"><div class="turntable"></div><div class="specs">${specifications(i, catalog)}</div></div>
+ <div class="carousel">${catalog.models.map((k) => `<button class="${i === k ? "on" : ""}" data-do="inspect" data-i="${k}">${units[k].model}<span>${units[k].name}</span></button>`).join("")}</div>
  <div class="hint">ドラッグで回転　・　ホイール / ピンチで拡大</div>`
   );
 }

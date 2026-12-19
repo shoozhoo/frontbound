@@ -22,6 +22,7 @@ import "./story.css";
 import {
   bindMatchup,
   comparison,
+  fullCatalog,
   gallery,
   inspect,
   loadFleet,
@@ -163,6 +164,14 @@ let screen = "",
   until = 0,
   register = false;
 const active = () => screen === "battle" && !dialog.open && !game.result;
+function currentCatalog() {
+  if (screen === "menu") return fullCatalog;
+  // game.all retains destroyed units and includes reinforcements from the start.
+  const types = new Set(game.all.map((unit) => unit.type));
+  if (screen === "prep") stage.available.forEach((id) => types.add(id));
+  const models = fullCatalog.models.filter((id) => types.has(id));
+  return { models, opponents: models };
+}
 const unlocked = (i: number) =>
   Number.isInteger(i) && i >= 0 && i < stages.length;
 function stars(n: number) {
@@ -745,7 +754,7 @@ function enterBattle(saved?: RestoredBattle) {
  </div>`
              : ""
  }
- <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span>${options}<button data-do="menu">撤退</button></div>
+ <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span><button data-do="inspect" aria-label="機体図鑑">図鑑</button>${options}<button data-do="menu">撤退</button></div>
  <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
  <div id="probe" hidden><span></span></div>
  <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false" title="標高と等高線を表示">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
@@ -1131,12 +1140,14 @@ function refresh() {
     "--share",
     (allied + enemy ? (100 * allied) / (allied + enemy) : 50) + "%",
   );
-  const roster = team
-    .map(
-      (u) =>
-        `<div><button class="${view.selected.has(u) ? "on" : ""}" data-do="unit" data-i="${u.id}">${insignia(u.type === -1 ? "cargo" : u.d.mode)}${u.id + 1}　${u.d.name}　${Math.ceil(u.hp)}</button><button data-do="type" data-i="${u.type}">同種</button></div>`,
-    )
-    .join("");
+  const roster =
+    '<div><button data-do="inspect">機体図鑑</button></div>' +
+    team
+      .map(
+        (u) =>
+          `<div><button class="${view.selected.has(u) ? "on" : ""}" data-do="unit" data-i="${u.id}">${insignia(u.type === -1 ? "cargo" : u.d.mode)}${u.id + 1}　${u.d.name}　${Math.ceil(u.hp)}</button><button data-do="type" data-i="${u.type}">同種</button></div>`,
+      )
+      .join("");
   if ($("#roster").dataset.content !== roster) {
     $("#roster").innerHTML = roster;
     $("#roster").dataset.content = roster;
@@ -1362,8 +1373,9 @@ document.addEventListener("click", (e) => {
     case "compare": {
       stopStudio?.();
       stopStudio = undefined;
+      const catalog = currentCatalog();
       const show = (k = 1) => {
-        dialog.innerHTML = comparison(i, k);
+        dialog.innerHTML = comparison(i, catalog, k);
         const sort = $<HTMLSelectElement>("#sortMetric");
         sort.onchange = () => {
           show(Number(sort.value));
@@ -1375,27 +1387,40 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "inspect": {
+      const catalog = currentCatalog();
+      const selected =
+        screen === "battle" ? [...view.selected][0]?.type : undefined;
+      const model = catalog.models.includes(i)
+        ? i
+        : selected !== undefined && catalog.models.includes(selected)
+          ? selected
+          : catalog.models[0];
+      if (screen === "battle" && !dialog.open) {
+        setPaused(true);
+        $("#roster").classList.remove("open");
+      }
       stopStudio?.();
       dialog.classList.add("hangar");
       if (b.closest(".carousel")) {
         const opponent = $<HTMLSelectElement>("#opponent");
         $(".specs").innerHTML = specifications(
-          i,
+          model,
+          catalog,
           Number(opponent.disabled ? opponent.dataset.target : opponent.value),
         );
-        $(".galleryBar [data-do=compare]").dataset.i = String(i);
+        $(".galleryBar [data-do=compare]").dataset.i = String(model);
         dialog
           .querySelectorAll(".carousel button")
           .forEach((btn) => btn.classList.toggle("on", btn === b));
       } else {
         trial = newTrial();
-        dialog.innerHTML = gallery(i);
+        dialog.innerHTML = gallery(model, catalog);
         dialog.scrollTop = 0;
         if (!dialog.open) dialog.showModal();
       }
-      bindMatchup($(".specs"), i, trial);
+      bindMatchup($(".specs"), model, trial);
       try {
-        stopStudio = inspect($(".turntable"), i);
+        stopStudio = inspect($(".turntable"), model);
       } catch (e) {
         dialog.classList.remove("hangar");
         modal(
