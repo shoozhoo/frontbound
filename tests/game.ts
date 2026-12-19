@@ -3159,3 +3159,32 @@ test("05 sending the forward squad west and guarding the transmitter survives th
   assert.ok(r.counter && r.raid);
   assert.equal(g.result, "勝利");
 });
+
+test("05 the quarry reserve waits for the raid, including after reload, and targets the active route", () => {
+  for (const west of [true, false]) {
+    const { g, r } = fifthStage();
+    const planned = g.team(0).map(cell);
+    r.cpu(g);
+    const reserve = g.team(1)[1];
+    const original = cell(reserve.goal);
+    (west ? r.west : r.east).owner = 0;
+    r.seconds = 1;
+    r.cpu(g);
+    assert.equal(cell(reserve.goal) === original, west);
+    r.seconds = 59;
+    r.cpu(g);
+    assert.ok(!r.raid);
+    const h = restoreBattle(encodeBattle(g, planned, savedView)).game;
+    const radio = h.mission.broadcast!;
+    radio.seconds = 60;
+    radio.cpu(h);
+    assert.ok(radio.raid);
+    const [, infantry, , tank, , car] = h.team(1);
+    assert.equal(
+      cell(infantry.goal),
+      cell(west ? radio.west : radio.transmitter),
+    );
+    assert.equal(cell(car.goal), cell(radio.transmitter));
+    if (west) assert.equal(cell(tank.goal), cell(radio.transmitter));
+  }
+});

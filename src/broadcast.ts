@@ -76,6 +76,8 @@ export class Broadcast {
       return "「峠を越えたら、青い屋根の校舎へ。繰り返します……」";
     if (this.seconds >= 60)
       return "「白峰峠の旧道が通れます」南の送信所にも守りを。";
+    if (this.seconds >= 42 && this.connected(this.west))
+      return "中隊長「採石場からの反撃に備えろ。Aを空けるな」";
     if (this.seconds >= 42)
       return "「川沿いの道には戻らないでください。南の橋は通れません」";
     if (this.connected(this.west) && this.connected(this.east))
@@ -96,25 +98,33 @@ export class Broadcast {
       g.move([lead], this.east);
       g.move([tank], point(50, 21));
       g.move([mortar], point(48, 26));
-      g.move([flank], point(46, 38));
+      g.move([flank], point(46, 37));
     }
     if (!this.counter && this.seconds > 0) {
       this.counter = true;
       const west = this.connected(this.west);
       g.move([drone], west ? this.west : this.east);
-      g.move([reserve], west ? this.west : point(20, 39));
+      // Keep the quarry reserve for a simultaneous attack on A and the transmitter.
+      if (!west) g.move([reserve], point(20, 39));
       g.move([tank], west ? point(46, 36) : this.east);
       g.move([mortar], west ? point(45, 38) : point(46, 27));
     }
     if (this.seconds >= airtime / 2) {
       this.raid = true;
-      const raiders = [
-        flank,
-        this.connected(this.west) ? tank : reserve,
-      ].filter((u) => u.hp);
+      const west = this.connected(this.west);
+      const retake = west && reserve.hp > 0;
+      if (retake) g.move([reserve], this.west);
+      const raiders = [flank, west ? tank : reserve].filter((u) => u.hp);
       for (const u of raiders) g.move([u], this.transmitter);
       g.move([drone], point(34, 48));
-      if (raiders.length)
+      if (retake)
+        this.announce(
+          g,
+          raiders.length
+            ? "監視班「採石場からAへ歩兵が来る！　県道の車両は送信所へ向かってる！」"
+            : "監視班「採石場から歩兵が来る。Aを守れ！」",
+        );
+      else if (raiders.length)
         this.announce(g, "監視班「山を下りてくるぞ。狙いは送信所だ！」");
     }
   }
