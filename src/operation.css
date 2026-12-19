@@ -1042,3 +1042,39 @@ dialog.debrief {
   .battle:has(.northGuide) #map { width:92px; height:92px; }
   .battle:has(#planning:not([hidden])) #radioGuide.northGuide p { display:none; }
 }
+
+/* Keep camera actions outside the terrain and clear of the deployment grid. */
+.briefCamera {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.briefCamera button {
+  touch-action: none;
+  width: 42px;
+  padding: 0;
+  min-height: 40px;
+  background: #0d242ee8;
+}
+.briefCamera button:hover { background: #1e4949; }
+.briefCamera button:nth-child(odd):not(:first-child) { margin-left: 6px; }
+.briefCamera button:last-child {
+  color: var(--mint);
+  width: auto;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.prep:has(.briefCamera:not([hidden])) #overlay { cursor: grab; }
+.prep:has(.briefCamera:not([hidden])) #overlay:active { cursor: grabbing; }
+@media (max-width: 750px) {
+  .prep header:has(.briefCamera:not([hidden])) button span { display: none; }
+  .prep header:has(.briefCamera:not([hidden])) button {
+    padding: 0;
+    width: min(10.5vw, 42px);
+    min-height: 39px;
+    gap: 0;
+  }
+  .prep header:has(.briefCamera:not([hidden])) nav,
+  .briefCamera { gap: 3px; }
+  .briefCamera button:nth-child(odd):not(:first-child) { margin-left: 0; }
+}

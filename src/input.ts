@@ -52,6 +52,17 @@ export function preventPageZoom() {
         lastTap = undefined;
         return;
       }
+      // A browser can suppress the next synthetic click after a map pan.
+      // Accept a clean toolbar tap directly and cancel its delayed click.
+      const cameraButton = target.closest<HTMLButtonElement>(
+        ".briefCamera button",
+      );
+      if (cameraButton) {
+        lastTap = undefined;
+        event.preventDefault();
+        cameraButton.click();
+        return;
+      }
       const { clientX: x, clientY: y } = end;
       const time = event.timeStamp;
       const previous = lastTap;
@@ -101,7 +112,13 @@ export class Controls {
     this.groups = [[], [], []];
     this.stop();
   }
-  constructor(v: View, active: () => boolean, change: () => void) {
+  constructor(
+    v: View,
+    active: () => boolean,
+    change: () => void,
+    briefing: () => boolean,
+  ) {
+    const cameraActive = () => active() || briefing();
     const el = v.hud,
       points = this.points;
     let sx = 0,
@@ -127,17 +144,17 @@ export class Controls {
     window.addEventListener("pointerdown", this.stopEdge, true);
     el.oncontextmenu = (e) => e.preventDefault();
     el.onwheel = (e) => {
-      if (active()) {
+      if (cameraActive()) {
         e.preventDefault();
         v.transform(e.clientX, e.clientY, Math.exp(e.deltaY * 0.001));
       }
     };
     el.onpointerdown = (e) => {
-      if (!active()) return;
+      if (!cameraActive()) return;
       if (e.button === 1) e.preventDefault();
       el.setPointerCapture(e.pointerId);
       points.set(e.pointerId, [(sx = e.clientX), (sy = e.clientY)]);
-      rotate = e.button === 1 && e.altKey;
+      rotate = (e.button === 1 && e.altKey) || (briefing() && e.button === 2);
       drag = e.button === 1;
       pinch = points.size > 1;
       twist = 0;
@@ -158,7 +175,7 @@ export class Controls {
         if (!this.edgeX && !this.edgeY) this.stopEdge();
       } else this.stopEdge();
       const p = points.get(e.pointerId);
-      if (!active() || !p) return;
+      if (!cameraActive() || !p) return;
       const x = e.clientX,
         y = e.clientY,
         touch = e.pointerType !== "mouse";
@@ -187,7 +204,11 @@ export class Controls {
       if (pinch) return;
       if (Math.hypot(x - sx, y - sy) > 6) drag = true;
       if (!drag) return;
-      if ((touch && !this.box) || (e.buttons === 4 && !rotate))
+      if (briefing()) {
+        const frame = v.briefFrame!;
+        if (rotate) v.transform(frame.cx, frame.cy, 1, (x - p[0]) * 0.009);
+        else v.transform(x, y, 1, 0, x - p[0], y - p[1]);
+      } else if ((touch && !this.box) || (e.buttons === 4 && !rotate))
         v.transform(x, y, 1, 0, x - p[0], y - p[1]);
       else if (e.buttons === 4)
         v.transform(v.hud.width / 2, v.hud.height / 2, 1, (x - p[0]) * 0.009);

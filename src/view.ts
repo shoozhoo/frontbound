@@ -279,6 +279,9 @@ export class View {
   preview = true;
   deploying = false;
   forecast: Point[][] = [];
+  // The briefing panel occupies part of the canvas. Use the exposed map
+  // centre for camera bounds and rotation, even in portrait orientation.
+  briefFrame?: { cx: number; cy: number; fit: number };
   constructor() {
     this.mask.width = this.mask.height = resolution;
     document
@@ -601,7 +604,7 @@ export class View {
     };
   }
   transform(x: number, y: number, scale = 1, angle = 0, dx = 0, dy = 0) {
-    const hover = scale !== 1 && this.hit(x - dx, y - dy);
+    const hover = !this.preview && scale !== 1 && this.hit(x - dx, y - dy);
     const point =
       !hover && (scale !== 1 || angle)
         ? this.terrainPoint(x - dx, y - dy)
@@ -616,12 +619,17 @@ export class View {
     this.span = clamp(
       this.span * scale,
       Math.max(24, this.hud.width * 0.031),
-      Math.max(1700, (1600 * this.hud.height) / this.hud.width),
+      this.briefFrame
+        ? this.briefFrame.fit * 1.5
+        : Math.max(1700, (1600 * this.hud.height) / this.hud.width),
     );
     this.angle += angle;
     const after = this.ground(x, y, height);
-    const nextX = clamp(this.x + before.x - after.x);
-    const nextZ = clamp(this.z + before.z - after.z);
+    const centre = this.briefFrame
+      ? this.ground(this.briefFrame.cx, this.briefFrame.cy)
+      : this;
+    const nextX = clamp(centre.x + before.x - after.x) + (this.x - centre.x);
+    const nextZ = clamp(centre.z + before.z - after.z) + (this.z - centre.z);
     if (scale === 1 && !angle && nextX === this.x && nextZ === this.z) return;
     this.x = nextX;
     this.z = nextZ;
@@ -764,6 +772,11 @@ export class View {
     scaleY: number;
   };
   private refineAt = 0;
+  get needsRedraw() {
+    return (
+      this.dirty || (this.refineAt > 0 && performance.now() >= this.refineAt)
+    );
+  }
   private refreshBackdrop() {
     const { width, height } = this.hud;
     const key = [
@@ -777,7 +790,7 @@ export class View {
     const cached = this.cachedTerrain;
     const moving =
       this.dirty &&
-      !this.preview &&
+      (!this.preview || !!this.briefFrame) &&
       cached?.key === key &&
       Math.hypot(this.x - cached.x, this.z - cached.z) < this.span * 0.5 &&
       this.span > cached.span * 0.6 &&
@@ -881,7 +894,7 @@ export class View {
       this.cachedTerrain = undefined;
       this.dirty = true;
     }
-    if (this.dirty || (this.refineAt && performance.now() >= this.refineAt)) {
+    if (this.needsRedraw) {
       this.previousFrame = "";
       this.refreshBackdrop();
       this.dirty = false;
@@ -1026,6 +1039,7 @@ export class View {
         this.forecast.map((line) =>
           line.map((p) => this.project(p, g.world.surface(p))),
         ),
+        this.span,
       );
     else if (this.elevation || this.span >= 700) this.drawSummits(c);
     if (!this.preview) this.drawRanges(c, false);
@@ -1068,12 +1082,24 @@ export class View {
           i
         )
           return;
-        const [a, b] = this.project({ x: x * 16, z: z * 16 }),
-          [d, e] = this.project({ x: (X + 1) * 16, z: (Z + 1) * 16 });
+        const corners = [
+          [x, z],
+          [X + 1, z],
+          [X + 1, Z + 1],
+          [x, Z + 1],
+        ].map(([col, row]) => this.project({ x: col * step, z: row * step }));
+        const xs = corners.map((p) => p[0]);
+        const a = Math.min(...xs),
+          d = Math.max(...xs);
+        const b = corners[0][1],
+          e = corners[2][1];
         c.fillStyle = (i ? red : cyan) + "44";
         c.strokeStyle = i ? red : cyan;
-        c.fillRect(a, b, d - a, e - b);
-        c.strokeRect(a, b, d - a, e - b);
+        c.beginPath();
+        for (const [px, py] of corners) c.lineTo(px, py);
+        c.closePath();
+        c.fill();
+        c.stroke();
         c.fillStyle = "#06181bea";
         const labelX = (a + d) / 2 > this.hud.width * 0.72 ? a - 56 : d + 56;
         c.fillRect(labelX - 50, (b + e) / 2 - 13, 100, 26);

@@ -60,6 +60,8 @@ import {
   List,
   Target,
   Maximize,
+  RotateCcw,
+  RotateCw,
   Mountain,
 } from "lucide";
 import { airtime } from "./broadcast";
@@ -122,6 +124,8 @@ const icons = {
   List,
   Target,
   Maximize,
+  RotateCcw,
+  RotateCw,
   Mountain,
 };
 const icon = (name: string) => '<i data-lucide="' + name + '"></i>';
@@ -147,7 +151,7 @@ const time = (sec: number) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
 const logo =
   '<div class="logo"><svg viewBox="0 0 56 38" fill="currentColor"><path d="M0 35 21 2l21 33H31L21 18 10 35zm36-21 5-8 15 29H46z"/></svg>RIDGELINE</div>';
 const options =
-  '<nav><button data-do="help">' +
+  '<nav><button data-do="help" aria-label="操作ガイド">' +
   icon("book-open") +
   '<span>操作ガイド</span></button><button data-do="settings" aria-label="設定">' +
   icon("settings") +
@@ -198,6 +202,9 @@ const names = stages.map((s) => s.name);
 let briefingTab = 0,
   placing = 0;
 let planned: number[] = [];
+let briefPose: (Point & { angle: number; zoom: number }) | undefined;
+const onBriefMap = () =>
+  screen === "prep" && !!view.briefFrame && !dialog.open && !main.inert;
 function menu() {
   $("#forecast")?.remove();
   screen = document.body.className = "menu";
@@ -280,7 +287,7 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
       );
       return;
     }
-    input = new Controls(view, active, refresh);
+    input = new Controls(view, active, refresh, onBriefMap);
     // Dynamic browser chrome can change the playfield without a window resize.
     new ResizeObserver(() => {
       const hud = view.hud;
@@ -299,6 +306,8 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
     planned = [];
   }
   briefingTab = 0;
+  briefPose = view.briefFrame = undefined;
+  input.stop();
   placing = 0;
   const op = operations[index];
   game = new Game(stage, list, planned);
@@ -311,7 +320,14 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
   screen = document.body.className = "prep";
   const forecastKey = "◆ 敵の予想位置　➜ 予想進路";
   const chapter = "第" + (index + 1) + "戦";
-  main.innerHTML = `<header><button data-do="menu">${icon("arrow-left")}ステージ選択</button>${options}
+  main.innerHTML = `<header><button data-do="menu" aria-label="ステージ選択">${icon("arrow-left")}<span>ステージ選択</span></button>
+ <div class="briefCamera" role="group" aria-label="作戦地図の操作">
+   <button data-do="briefZoomIn" aria-label="地図を拡大" title="拡大（ホイール）">${icon("plus")}</button>
+   <button data-do="briefZoomOut" aria-label="地図を縮小" title="縮小（ホイール）">${icon("minus")}</button>
+   <button data-do="briefLeft" aria-label="地図を左に回転" title="左回転（右ドラッグ）">${icon("rotate-ccw")}</button>
+   <button data-do="briefRight" aria-label="地図を右に回転" title="右回転（右ドラッグ）">${icon("rotate-cw")}</button>
+   <button data-do="briefFit" aria-label="地図を全景に戻す" title="北を上にして全景に戻す">${icon("maximize")}<span>全景</span></button>
+ </div>${options}
   <nav class="storyNav"><button data-do="atlas">${icon("map")}全域図</button><button data-do="brief" data-i="0">作戦地図へ${icon("chevron-right")}</button></nav></header>
  <section class="setup">
  <div class="transmission" data-story>
@@ -374,6 +390,8 @@ function showLine(n: number) {
   if (n < -1) return;
   const overview = n === -1;
   briefingTab = -1;
+  input.stop();
+  $(".briefCamera").hidden = true;
   document.body.classList.add("inStory");
   document.body.classList.toggle("overview", overview);
   shotIndex = n;
@@ -421,6 +439,8 @@ function highlightTab(tab: number) {
   ];
 }
 function switchBrief(tab: number) {
+  input.stop();
+  $(".briefCamera").hidden = tab === 2;
   document.body.classList.remove("inStory", "overview");
   highlightTab(tab);
   $("#situation").hidden = tab !== 0;
@@ -587,6 +607,15 @@ function overviewFields() {
 function resize() {
   if (screen !== "prep" && screen !== "battle") return;
   $("#forecast")?.remove();
+  if (view.briefFrame) {
+    const { cx, cy, fit } = view.briefFrame;
+    briefPose = {
+      ...view.ground(cx, cy),
+      angle: view.angle,
+      zoom: fit / view.span,
+    };
+    view.briefFrame = undefined;
+  }
   view.resizeViewport();
   if (screen === "prep") {
     if (briefingTab === -1) {
@@ -616,13 +645,18 @@ function resize() {
       w / (view.deploying ? deploymentWidth : 1085),
       h / (view.deploying ? deploymentHeight : 867),
     );
-    view.span = W / scale;
-    view.x = x - left / 2 / scale;
-    view.z =
-      z -
-      (top + h / 2 - H / 2) / scale / Math.sin(view.pitch) -
-      (view.deploying ? 8 : game.mission.rescue ? 75 : 15) /
-        Math.tan(view.pitch);
+    const fit = W / scale,
+      cx = left + w / 2,
+      cy = top + h / 2;
+    const pose = view.deploying ? undefined : briefPose;
+    if (!view.deploying) view.briefFrame = { cx, cy, fit };
+    view.angle = pose?.angle ?? 0;
+    view.span = fit / (pose?.zoom ?? 1);
+    const height = view.deploying ? 8 : game.mission.rescue ? 75 : 15;
+    // Align the same world point with the visible map after a tab or size change.
+    const anchor = view.ground(cx, cy);
+    view.x += (pose?.x ?? x) - anchor.x;
+    view.z += (pose?.z ?? z - height / Math.tan(view.pitch)) - anchor.z;
     view.update();
     view.draw();
     gridButtons();
@@ -703,6 +737,7 @@ function enterBattle(saved?: RestoredBattle) {
   $("#forecast")?.remove();
   screen = document.body.className = "battle";
   input.reset();
+  view.briefFrame = undefined;
   view.preview = false;
   view.deploying = false;
   view.resizeViewport();
@@ -1577,6 +1612,29 @@ document.addEventListener("click", (e) => {
     case "replay":
       showLine(0);
       break;
+    case "briefFit":
+      if (onBriefMap()) {
+        briefPose = view.briefFrame = undefined;
+        resize();
+      }
+      break;
+    case "briefZoomIn":
+    case "briefZoomOut":
+    case "briefLeft":
+    case "briefRight": {
+      if (!onBriefMap()) break;
+      const { cx, cy } = view.briefFrame!;
+      const scale =
+        action === "briefZoomIn"
+          ? 1 / 1.4
+          : action === "briefZoomOut"
+            ? 1.4
+            : 1;
+      const turn =
+        action === "briefLeft" ? -1 : action === "briefRight" ? 1 : 0;
+      view.transform(cx, cy, scale, (turn * Math.PI) / 6);
+      break;
+    }
     case "brief":
       switchBrief(i);
       break;
@@ -1630,7 +1688,7 @@ document.addEventListener("click", (e) => {
     case "help":
       modal(
         "操作ガイド",
-        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading()}</p><p>固定配備は削除できません。予算を残しても出撃できます。第3戦と第7戦は確保した拠点から離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。第3戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
+        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p><b>作戦地図・部隊編成</b>　地図をドラッグで移動。ホイールで拡大・縮小、右ドラッグで回転します。タッチでは2本指で広げる・つまむ・ひねる操作ができます。上部の「全景」で北を上に戻します。</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading()}</p><p>固定配備は削除できません。予算を残しても出撃できます。第3戦と第7戦は確保した拠点から離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。第3戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
       );
       break;
     case "settings":
@@ -2005,6 +2063,8 @@ function frame(now: number) {
     !document.hidden
   ) {
     storyFrame(now);
+  } else if (onBriefMap() && view.needsRedraw) {
+    view.draw();
   } else if (screen === "departure") {
     const sequence = (game.mission.railway ?? game.mission.crossroads)!;
     sequence.departure += Math.max(0, (now - last) / 1000);
