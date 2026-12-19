@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RIDGELINE　地面の拡大比較</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0c151a;
+        color: #f7f6ef;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1300px;
+        margin: auto;
+        padding: 18px;
+      }
+      header,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      p {
+        margin: 6px 0;
+        color: #adc3cb;
+        font-size: 14px;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      button,
+      span {
+        font: inherit;
+        font-size: 14px;
+        color: inherit;
+        border-radius: 5px;
+        padding: 7px 12px;
+        border: 1px solid #40555d;
+        background: #182931;
+      }
+      button {
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        border-color: #7de0cc;
+        color: #091b19;
+        background: #7de0cc;
+      }
+      figure {
+        --split: 50%;
+        position: relative;
+        margin: 0;
+        aspect-ratio: 8/5;
+        overflow: hidden;
+        background: #15242b;
+        border-radius: 7px;
+      }
+      img,
+      input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        inset: 0;
+        margin: 0;
+      }
+      #old {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      span {
+        position: absolute;
+        top: 10px;
+        background: #091820e3;
+      }
+      #left {
+        left: 10px;
+      }
+      #right {
+        right: 10px;
+      }
+      i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--split);
+        width: 2px;
+        background: white;
+        box-shadow: 0 0 4px #111;
+      }
+      i:after {
+        position: absolute;
+        content: "↔";
+        font: 22px/38px sans-serif;
+        background: white;
+        color: #172629;
+        width: 38px;
+        text-align: center;
+        left: -18px;
+        top: calc(50% - 19px);
+        border-radius: 50%;
+      }
+      input {
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:focus-within {
+        outline: 2px solid #7de0cc;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>RIDGELINE　地面の拡大比較</h1>
+        <p id="caption"></p>
+      </header>
+      <nav aria-label="比較する場所"></nav>
+      <figure>
+        <img id="updated" alt="変更後の地面" />
+        <img id="old" alt="変更前の地面" />
+        <span id="left">変更前</span><span id="right">変更後</span>
+        <i></i>
+        <input
+          type="range"
+          aria-label="変更前の画像を表示する割合"
+          min="0"
+          max="100"
+          value="50"
+        />
+      </figure>
+      <p>
+        境界を左右に動かして比較できます。全地点でカメラを同じ位置と最大倍率に合わせ、部隊や操作表示を除いた地形を撮影しました。
+      </p>
+    </main>
+    <script>
+      const scenes = [
+        ["pine", "林の小径", "翠嶺渓谷"],
+        ["foot", "岩場の小径", "翠嶺渓谷"],
+        ["meadow", "平原", "翠嶺渓谷"],
+        ["trail", "未舗装路", "翠嶺渓谷"],
+        ["road", "舗装路", "翠嶺渓谷"],
+        ["mud", "湿地の道", "潮見河口"],
+        ["grove", "河口の小径", "潮見河口"],
+        ["hike", "雪の小径", "白峰高地"],
+        ["snow", "雪原の分岐", "白峰高地"],
+        ["ice", "雪の舗装路", "白峰高地"],
+      ];
+      const find = (sel) => document.querySelector(sel);
+      for (const [key, label, stage] of scenes) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => {
+          for (const el of document.querySelectorAll("button"))
+            el.setAttribute("aria-pressed", el === b);
+          find("#old").src = "before-" + key + ".jpg";
+          find("#updated").src = "after-" + key + ".jpg";
+          find("#caption").textContent = stage + "　／　" + label;
+        };
+        find("nav").append(b);
+      }
+      find("input").oninput = (e) =>
+        find("figure").style.setProperty("--split", e.target.value + "%");
+      find("button").click();
+    </script>
+  </body>
+</html>

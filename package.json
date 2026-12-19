@@ -1,0 +1,24 @@
+{
+  "name": "ridgeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc && vite build --base=./ && node bundle.mjs",
+    "test": "node --experimental-strip-types tests/game.ts",
+    "test:browser": "node tests/browser.mjs",
+    "test:gallery": "node tests/gallery.mjs",
+    "test:performance": "node tests/performance.mjs",
+    "test:scroll": "node tests/scroll.mjs",
+    "test:visibility": "node tests/visibility.mjs"
+  },
+  "dependencies": {
+    "@types/three": "^0.181.0",
+    "lucide": "^1.92.0",
+    "playwright": "^1.63.0",
+    "prettier": "^3.9.9",
+    "three": "^0.181.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,735 @@
+/* The scene uses the game renderer, with a separate camera for the radio shots. */
+.storyNav,
+.transmission,
+.storyControls,
+.briefActions .nextLine,
+.inStory .operationTitle,
+.inStory .briefSteps,
+.inStory header nav:not(.storyNav),
+.inStory #scene canvas:first-child {
+  display: none;
+}
+.inStory #overlay {
+  pointer-events: none;
+}
+.inStory .storyNav button,
+.inStory .briefActions button.primary {
+  width: auto;
+  white-space: nowrap;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.inStory button {
+  transition:
+    color 0.16s,
+    background-color 0.16s;
+}
+.inStory {
+  --inset: max(5.4vw, env(safe-area-inset-left));
+  --gold: #ffda95;
+  --bar: clamp(80px, 12vh, 110px);
+}
+.inStory #scene {
+  background: #aca999;
+}
+.inStory #scene canvas {
+  filter: saturate(0.83) contrast(1.08);
+}
+.inStory main {
+  background:
+    linear-gradient(
+      0deg,
+      #030c14 0%,
+      #030d16e8 13%,
+      #03101acd 24%,
+      transparent 50%,
+      #2119090a 79%,
+      #07111bcc 100%
+    ),
+    linear-gradient(90deg, #040f19cf 0%, #07131c8c 28%, transparent 65%),
+    radial-gradient(ellipse at 69% 41%, #ffc27e18, transparent 45%, #07132455);
+}
+.prep.inStory header {
+  background: none;
+  border: none;
+  padding: 0 var(--inset);
+  height: clamp(64px, 10vh, 105px);
+}
+.inStory .storyNav,
+.inStory .storyControls,
+.inStory .briefActions .nextLine {
+  display: flex;
+  align-items: center;
+}
+.inStory .storyNav {
+  gap: 24px;
+}
+.inStory header button,
+.inStory .briefActions button:not(.nextLine) {
+  background: transparent;
+  border: none;
+  color: #d8e1e5;
+  letter-spacing: 0.06em;
+  font-size: 15px;
+  padding: 0 4px;
+  gap: 7px;
+  text-shadow: 0 1px 4px #000;
+}
+.inStory header button:hover:enabled,
+.inStory .briefActions button:not(.nextLine):hover:enabled {
+  color: var(--gold);
+  background: #ffffff12;
+}
+.inStory .setup {
+  inset: 0;
+  width: auto;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+.inStory .transmission {
+  display: block;
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+  text-shadow: 0 3px 12px #0009;
+}
+.episode {
+  position: absolute;
+  top: 19%;
+  left: var(--inset);
+  animation: slate 0.68s ease-out both;
+}
+.chapter,
+.dateline,
+.speaker,
+#lineNumber,
+.signal {
+  display: flex;
+  align-items: center;
+}
+.chapter {
+  font-size: clamp(14px, 1.3vw, 22px);
+  color: var(--gold);
+  letter-spacing: 0.18em;
+  font-weight: bold;
+  gap: 16px;
+}
+.chapter i {
+  height: 2px;
+  width: 46px;
+  background: currentColor;
+}
+.episode h1 {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  color: #fff9e9;
+  font-size: clamp(44px, min(6.3vw, 10vh), 124px);
+  line-height: 1.32;
+  letter-spacing: 0.08em;
+  margin: 0.13em 0 0.18em -0.035em;
+  font-weight: 800;
+}
+.dateline {
+  font-size: clamp(15px, 1.32vw, 23px);
+  letter-spacing: 0.1em;
+  gap: 15px;
+  color: #f0f3f5;
+  font-weight: bold;
+}
+.dateline span {
+  height: 1em;
+  width: 1px;
+  background: #e0f4ff8c;
+}
+.dateline b {
+  color: inherit;
+}
+#message {
+  position: absolute;
+  bottom: 5%;
+  left: var(--inset);
+  right: var(--inset);
+}
+.speaker {
+  gap: 14px;
+  color: var(--mint);
+  font-size: clamp(15px, 1.42vw, 24px);
+  font-weight: bold;
+  letter-spacing: 0.13em;
+  margin-bottom: 0.55em;
+}
+.signal {
+  gap: 3px;
+}
+.signal i {
+  width: 2px;
+  background: var(--mint);
+  animation: talk 0.62s ease-in-out alternate 6;
+  transform-origin: center;
+}
+.dialogue {
+  font-weight: 600;
+  font-size: clamp(23px, min(2.44vw, 4.1vh), 54px);
+  line-height: 1.58;
+  letter-spacing: 0.055em;
+  color: white;
+}
+.dialogue span {
+  display: block;
+  animation: incoming 0.38s ease-out both;
+  line-break: strict;
+  word-break: auto-phrase;
+}
+.dialogue span + span {
+  animation-delay: 0.14s;
+}
+.inStory .briefActions {
+  position: relative;
+  height: var(--bar);
+  border-top: 1px solid #d8eff340;
+  margin: 0 var(--inset);
+  padding: 0;
+  align-items: center;
+  gap: clamp(20px, 3vw, 55px);
+}
+.inStory .briefActions button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+.storyControls {
+  margin-right: auto;
+  gap: 16px;
+}
+.inStory .storyControls button:disabled {
+  opacity: 0.32;
+}
+#lineNumber {
+  font: 600 15px monospace;
+  color: #9eaeb5;
+  gap: 6px;
+  letter-spacing: 0.08em;
+}
+#lineNumber b {
+  font-size: 19px;
+  color: var(--gold);
+}
+#lineNumber i {
+  width: clamp(16px, 3vw, 55px);
+  height: 3px;
+  background: #58636a;
+}
+#lineNumber .heard {
+  background: var(--gold);
+}
+.inStory .briefActions .nextLine {
+  background: var(--gold);
+  color: #1d1b18;
+  font-size: clamp(17px, 1.4vw, 24px);
+  letter-spacing: 0.08em;
+  min-height: 52px;
+  min-width: clamp(160px, 15vw, 245px);
+  padding: 0 20px;
+  border: none;
+  border-radius: 2px;
+  justify-content: space-between;
+}
+.inStory .briefActions .nextLine:hover {
+  background: #ffebc4;
+}
+.nextLine svg {
+  animation: prompt 1.6s ease-in-out infinite;
+}
+@keyframes prompt {
+  50% {
+    transform: translateX(4px);
+  }
+}
+@keyframes talk {
+  0% {
+    transform: scaleY(0.3);
+  }
+  100% {
+    transform: scaleY(1.24);
+  }
+}
+@keyframes incoming {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+@keyframes slate {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+#situation .replay {
+  color: var(--mint);
+  width: 100%;
+  margin-bottom: 12px;
+}
+#situation .orders {
+  border-color: #e6c582;
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .inStory {
+    --bar: 70px;
+    --inset: max(4vw, env(safe-area-inset-left));
+  }
+  .inStory header button,
+  .inStory .briefActions button:not(.nextLine) {
+    font-size: 14px;
+  }
+  .inStory .briefActions {
+    gap: 16px;
+  }
+  .inStory .briefActions .nextLine {
+    min-height: 44px;
+    min-width: 145px;
+    font-size: 15px;
+    padding: 0 13px;
+  }
+  .inStory .storyNav {
+    gap: 12px;
+  }
+  .chapter,
+  .dateline,
+  .speaker {
+    font-size: 14px;
+  }
+  .storyControls {
+    gap: 7px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .inStory {
+    --bar: 57px;
+  }
+  .prep.inStory header {
+    height: 46px;
+  }
+  .episode {
+    top: 16%;
+  }
+  .episode h1 {
+    font-size: min(5.3vw, 10vh);
+    margin: 0.1em 0;
+  }
+  .chapter,
+  .dateline,
+  .speaker {
+    font-size: 13px;
+  }
+  .dialogue {
+    font-size: clamp(16px, 4.7vh, 22px);
+    line-height: 1.46;
+  }
+  #message {
+    bottom: 4%;
+  }
+  .speaker {
+    margin-bottom: 0.21em;
+  }
+  .inStory main {
+    background:
+      linear-gradient(
+        0deg,
+        #030c14 0%,
+        #03101ade 21%,
+        #03101a70 40%,
+        transparent 65%,
+        #07111bbb
+      ),
+      linear-gradient(90deg, #040f19d4, transparent 75%);
+  }
+}
+@media (max-width: 680px) {
+  .inStory .briefActions button:not(.nextLine) svg {
+    display: none;
+  }
+  .inStory .briefActions .storyControls button:not(.nextLine) svg {
+    display: block;
+  }
+  .inStory .storyControls button {
+    width: 34px;
+  }
+  .inStory .briefActions {
+    gap: 9px;
+  }
+  #lineNumber i {
+    width: 11px;
+  }
+  #lineNumber {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #lineNumber b {
+    font-size: 15px;
+  }
+  .inStory header button,
+  .inStory .briefActions button:not(.nextLine) {
+    font-size: 13px;
+    letter-spacing: 0;
+    gap: 3px;
+  }
+  .inStory .storyNav {
+    gap: 6px;
+  }
+  .inStory header .lucide {
+    width: 15px;
+  }
+}
+@media (orientation: portrait) {
+  .inStory {
+    --inset: 5vw;
+  }
+  .inStory main {
+    background: linear-gradient(
+      0deg,
+      #030c14 0%,
+      #030d16ed 17%,
+      #03101ac2 31%,
+      transparent 50%,
+      #07111b25 57%,
+      #07111be6 91%,
+      #07111b
+    );
+  }
+  .episode {
+    top: 14%;
+  }
+  .episode h1 {
+    font-size: clamp(35px, 9.85vw, 79px);
+  }
+  .dialogue {
+    text-wrap: balance;
+    font-size: clamp(19px, 4.95vw, 32px);
+    line-height: 1.55;
+    letter-spacing: 0.02em;
+  }
+  .dialogue span {
+    display: inline;
+  }
+  .inStory .briefActions {
+    height: calc(112px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .inStory .briefActions .storyControls {
+    margin: 0;
+    width: 50%;
+  }
+  .inStory .briefActions .nextLine {
+    order: 1;
+    width: 48%;
+  }
+  .inStory .briefActions button:not(.nextLine):not([data-do="previousLine"]) {
+    width: 48%;
+    order: 2;
+  }
+  .inStory .briefActions button:not(.nextLine) svg {
+    display: block;
+  }
+  .inStory .briefActions .primary svg {
+    display: none;
+  }
+  .inStory .briefActions .nextLine {
+    min-width: 0;
+  }
+  #message {
+    bottom: 3%;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .episode {
+    top: 12%;
+  }
+  .dialogue {
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .episode h1 {
+    font-size: 33px;
+  }
+  .inStory .briefActions {
+    height: calc(94px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inStory * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The same orders appear on the opening shot, the map and the mission dialog. */
+.missionSummary h3 {
+  margin: 0;
+  font-size: 0.9em;
+  letter-spacing: 0.08em;
+  color: var(--mint);
+}
+.missionSummary p {
+  margin: 0.22em 0 0.8em;
+  line-height: 1.55;
+  color: #f6f9fa;
+}
+.missionSummary .ordersText p:first-of-type {
+  color: #d0dfe6;
+}
+.missionSummary .conditions {
+  border-left: 3px solid var(--mint);
+  background: #16353e;
+  padding: 0.7em 1em;
+  margin-bottom: 0.9em;
+}
+.conditions h3:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.conditions h3 span {
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  color: #ffda95;
+  letter-spacing: 0.04em;
+}
+.conditions h3:last-of-type {
+  color: #ffa99c;
+}
+.conditions p:first-of-type {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.missionSummary p:last-child,
+#situation .conditions p:last-child {
+  margin-bottom: 0;
+}
+#situation .missionSummary {
+  display: flex;
+  flex-direction: column;
+}
+#situation .conditions {
+  order: -1;
+}
+#situation .ordersText {
+  margin-bottom: 0.85em;
+}
+#situation .missionSummary p {
+  margin-top: 2px;
+}
+.overview main {
+  background:
+    linear-gradient(90deg, #03111cef, #05121b64 65%, #05131b30),
+    linear-gradient(
+      0deg,
+      #040f18 0%,
+      #04121bee 30%,
+      #06141d84 58%,
+      transparent 75%,
+      #06141dad
+    );
+}
+.overview .transmission {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  padding: clamp(64px, 12vh, 140px) var(--inset) 4vh;
+  overflow-y: auto;
+  gap: 2.4vh;
+}
+.overview .episode,
+.overview #message {
+  position: static;
+}
+.overview .episode h1 {
+  font-size: clamp(32px, min(5.2vw, 8vh), 96px);
+}
+.overview .missionSummary {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: end;
+  gap: 6vw;
+  font-size: clamp(16px, min(1.55vw, 2.6vh), 34px);
+  animation: incoming 0.36s ease-out both;
+}
+.overview .missionSummary h3 {
+  font-size: 0.84em;
+  letter-spacing: 0.12em;
+}
+.overview .ordersText p:last-child {
+  font-weight: bold;
+  font-size: 1.1em;
+}
+.overview .conditions {
+  margin: 0;
+  background: #061823d9;
+  padding: 1em 1.2em;
+}
+.overview #lineNumber {
+  color: var(--gold);
+  font-family: inherit;
+  letter-spacing: 0.2em;
+}
+@media (orientation: portrait), (max-width: 680px) and (min-height: 560px) {
+  .overview .transmission {
+    padding-block: clamp(64px, 10vh, 105px) 2.3vh;
+  }
+  .overview .missionSummary {
+    grid-template-columns: 1fr;
+    gap: 2vh;
+    font-size: clamp(15px, min(4.2vw, 2.1vh), 26px);
+  }
+  .overview .conditions {
+    padding: 0.8em;
+  }
+  .overview .episode h1 {
+    font-size: clamp(30px, 9vw, 70px);
+  }
+}
+@media (max-height: 700px) {
+  .overview .missionSummary p {
+    margin: 0.18em 0 0.52em;
+    line-height: 1.4;
+  }
+  .overview .missionSummary p:last-child {
+    margin-bottom: 0;
+  }
+  .overview .conditions {
+    padding: 0.6em 0.8em;
+  }
+}
+@media (max-height: 550px) {
+  .overview .transmission {
+    padding-block: 48px 2vh;
+    gap: 1vh;
+  }
+  .overview .episode {
+    display: flex;
+    align-items: center;
+    gap: 2vw;
+    flex-wrap: wrap;
+  }
+  .overview .episode h1 {
+    font-size: clamp(20px, 3.6vw, 32px);
+    margin: 0;
+  }
+  .overview .chapter i,
+  .overview .dateline {
+    display: none;
+  }
+  .overview .missionSummary {
+    gap: 3vw;
+    font-size: clamp(13px, min(1.86vw, 4vh), 17px);
+  }
+  .overview main {
+    background: linear-gradient(0deg, #03101afc, #03101acf 62%, #05121d80);
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .overview .episode h1 {
+    font-size: 26px;
+    margin: 0;
+  }
+  .overview .dateline {
+    display: none;
+  }
+  .overview .transmission {
+    gap: 1vh;
+    padding-bottom: 1vh;
+  }
+  .overview .missionSummary {
+    gap: 1.5vh;
+    font-size: 14px;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .overview .missionSummary p {
+    line-height: 1.3;
+  }
+  .overview .missionSummary h3 {
+    letter-spacing: 0.04em;
+    font-size: 12px;
+  }
+  .overview .conditions {
+    padding: 0.4em 0.6em;
+  }
+}
+
+/* Keep the conditions and the close button accessible on short screens. */
+dialog[open]:has(.battleBrief) {
+  display: flex;
+  flex-direction: column;
+  width: min(540px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(12px, 3vw, 22px);
+}
+dialog:has(.battleBrief) h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(16px, 4.5vw, 22px);
+  margin: 0 0 10px;
+}
+dialog:has(.battleBrief) h2 span {
+  font-size: 0.83em;
+  color: #ffda95;
+  font-variant-numeric: tabular-nums;
+}
+.battleBrief {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.battleBrief .missionSummary {
+  display: flex;
+  flex-direction: column;
+}
+.battleBrief .conditions {
+  order: -1;
+}
+.battleBrief .ordersText {
+  margin-bottom: 0.8em;
+}
+.battleBrief .orders p {
+  margin: 0;
+}
+.battleBrief + .actions {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c5d5da;
+}
+.battleBrief + .actions button {
+  flex: none;
+  color: var(--mint);
+}
+@media (max-height: 450px) {
+  dialog[open]:has(.battleBrief) {
+    width: min(720px, 95vw);
+    max-height: 96dvh;
+    font-size: 14px;
+    padding: 8px 14px;
+  }
+  dialog:has(.battleBrief) h2 {
+    margin-bottom: 4px;
+    font-size: 17px;
+  }
+  .battleBrief + .actions {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .battleBrief .conditions {
+    padding-block: 6px;
+  }
+}

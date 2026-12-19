@@ -1,0 +1,1232 @@
+{
+  "stars": [0.5, 0.8],
+  "maps": [
+    {
+      "id": 3,
+      "river": 0,
+      "bend": 0,
+      "bridges": [],
+      "estuary": false,
+      "islands": [],
+      "winter": false,
+      "paved": [
+        [32, -1],
+        [33, 9],
+        [34, 17],
+        [32, 23],
+        [30.25, 30],
+        [22, 30],
+        [15, 32],
+        [11, 34],
+        [10, 37],
+        [11, 40],
+        [16, 42],
+        [24, 44],
+        [24, 49],
+        [23, 55],
+        [22, 64]
+      ],
+      "trails": [
+        [
+          [33, 9],
+          [24, 9],
+          [16, 14],
+          [7, 21],
+          [4, 34],
+          [7, 44],
+          [15, 47],
+          [24, 44]
+        ],
+        [
+          [29, 29],
+          [30.25, 30],
+          [32, 31]
+        ],
+        [
+          [29, 46],
+          [28, 51],
+          [23, 55]
+        ],
+        [
+          [7, 44],
+          [11, 43],
+          [16, 42]
+        ]
+      ],
+      "footpaths": [
+        [32, 31, 33, 34],
+        [33, 34, 32, 37],
+        [32, 37, 30, 40],
+        [30, 40, 30, 43],
+        [30, 43, 29, 46]
+      ],
+      "hills": [
+        [7, 3, 17, 24],
+        [20, 16, 10, 22],
+        [48, 8, 15, 35],
+        [60, 22, 12, 17],
+        [48, 53, 13, 18],
+        [8, 60, 12, 26]
+      ],
+      "cliffs": [
+        [7.8, 34, 1.55, 8.6],
+        [2, 11, 4, 11],
+        [11, 4, 5, 6],
+        [14, 21, 4, 7],
+        [19, 21, 4, 5],
+        [24, 23, 4, 4],
+        [43, 5, 6, 7],
+        [55, 10, 8, 6],
+        [61, 16, 5, 7],
+        [0, 37, 2, 9],
+        [13, 54, 3.6, 3],
+        [24, 47, 1, 3],
+        [51, 54, 5, 4],
+        [59, 47, 5, 3]
+      ],
+      "forests": [
+        [19, 4, 16, 5],
+        [32, 2, 10, 4],
+        [41, 14, 7, 13],
+        [54, 18, 15, 11],
+        [57, 29, 13, 6],
+        [36, 26, 3, 6],
+        [30, 19, 3, 4],
+        [18, 18, 6, 6],
+        [23, 26, 5, 3],
+        [8, 27, 6, 5],
+        [2, 29, 4, 10],
+        [4, 48, 5, 9],
+        [12, 49, 5, 2],
+        [12, 60, 11, 6],
+        [21, 61, 4, 5],
+        [2, 59, 10, 11],
+        [37, 57, 9, 11],
+        [48, 49, 13, 7],
+        [57, 57, 11, 10],
+        [60, 43, 10, 6],
+        [38, 44, 6, 4],
+        [32, 45, 4, 7],
+        [32, 34, 5, 7],
+        [30, 39, 5, 6],
+        [27, 46, 2, 5],
+        [30, 53, 2, 5],
+        [18, 49, 3, 3],
+        [0, 18, 6, 9],
+        [17, 30, 5, 2.3],
+        [45, 29, 3, 4]
+      ],
+      "clearings": [
+        [23, 55, 5],
+        [24, 44, 3],
+        [16, 42, 2],
+        [29, 29, 3],
+        [7, 21, 3],
+        [33, 9, 3],
+        [32, 31, 1]
+      ],
+      "escarpment": {
+        "rise": 120,
+        "bend": 10,
+        "crest": 31,
+        "foot": 43
+      }
+    },
+    {
+      "id": 4,
+      "river": 1.65,
+      "bend": 0,
+      "bridges": [],
+      "estuary": false,
+      "islands": [],
+      "winter": false,
+      "stream": [
+        [-3, 16],
+        [7, 17],
+        [14, 20],
+        [21, 20],
+        [24, 17],
+        [27, 8],
+        [33, -3]
+      ],
+      "paved": [
+        [-2, 5],
+        [11, 10],
+        [16, 14],
+        [18, 17],
+        [18, 23],
+        [22, 30],
+        [32, 37],
+        [38, 45],
+        [43, 53],
+        [47, 65]
+      ],
+      "branch": [
+        [32, 37],
+        [40, 38],
+        [49, 37],
+        [64, 38]
+      ],
+      "rails": [
+        [
+          [-2, 48],
+          [11, 47],
+          [23, 43],
+          [32, 37],
+          [42, 29],
+          [51, 26],
+          [65, 24]
+        ],
+        [
+          [32, 37],
+          [36, 35.8],
+          [40, 35.5],
+          [49, 36],
+          [65, 35]
+        ],
+        [
+          [11, 47],
+          [16, 46.7],
+          [24, 43.4],
+          [28, 40],
+          [32, 37]
+        ]
+      ],
+      "trails": [
+        [
+          [53, -1],
+          [52, 10],
+          [50, 18],
+          [48, 26],
+          [49, 37]
+        ],
+        [
+          [22, 30],
+          [28, 19],
+          [34, 23],
+          [42, 22],
+          [50, 18]
+        ],
+        [
+          [38, 45],
+          [26, 48],
+          [13, 50],
+          [9, 50]
+        ],
+        [
+          [49, 37],
+          [51, 48],
+          [43, 53]
+        ]
+      ],
+      "footpaths": [
+        [34, 23, 36, 27],
+        [36, 27, 39, 32],
+        [39, 32, 44, 34],
+        [44, 34, 49, 37]
+      ],
+      "hills": [
+        [8, 0, 18, 47],
+        [22, 0, 17, 62],
+        [35, 5, 17, 76],
+        [47, 1, 17, 53],
+        [62, 4, 14, 26],
+        [7, 62, 11, 19],
+        [57, 56, 9, 14],
+        [27, 23, 7, 14]
+      ],
+      "cliffs": [
+        [3, 3, 6, 2],
+        [14, 5, 6, 2],
+        [23, 9, 3, 5],
+        [31, 11, 4, 3],
+        [38, 9, 6, 3],
+        [45, 6, 4, 4],
+        [60, 5, 4, 5],
+        [0, 57, 5, 3]
+      ],
+      "forests": [
+        [4, 11, 7, 4],
+        [12, 8, 5, 2],
+        [30, 13, 4, 3],
+        [38, 13, 9, 3],
+        [61, 14, 6, 6],
+        [45, 28, 6, 2.4],
+        [57, 28, 8, 2.4],
+        [38, 32, 4, 3],
+        [43, 33, 6, 1.9],
+        [36, 27, 3.5, 4],
+        [6, 60, 13, 6],
+        [21, 55, 9, 4],
+        [32, 59, 8, 4],
+        [59, 58, 6, 6],
+        [52, 48, 3, 4],
+        [12, 32, 3, 8],
+        [25, 36, 2, 3]
+      ],
+      "clearings": [
+        [43, 52, 6],
+        [11, 10, 3],
+        [52, 11, 5],
+        [32, 37, 4],
+        [49, 37, 3],
+        [11, 47, 4],
+        [18, 20, 3],
+        [50, 18, 2.5]
+      ]
+    },
+    {
+      "id": 5,
+      "river": 0,
+      "bend": 0,
+      "bridges": [],
+      "estuary": false,
+      "islands": [],
+      "winter": false,
+      "paved": [[-2,32],[11,32],[24,33],[32,32],[42,32],[51,30],[65,30]],
+      "branch": [[29,-2],[29,14],[30,23],[32,32],[35,43],[36,54],[37,65]],
+      "trails": [
+        [[11,32],[12,25],[14,18],[21,15],[29,14]],
+        [[29,14],[39,16],[48,19],[51,19],[51,30]],
+        [[11,32],[10,43],[12,46],[19,47],[28,51],[36,54]],
+        [[51,30],[52,40],[52,47],[54,49]]
+      ],
+      "footpaths": [[48,19,46,27],[46,27,48,39],[48,39,49,45],[49,45,54,49]],
+      "hills": [[9,18,18,42]],
+      "cliffs": [],
+      "forests": [[0,11,5,14],[4,5,5,5],[62,10,5,13],[61,43,4,9],[8,60,10,4],[55,28,1.8,5],[54,35,2,3]],
+      "hedges": [
+        [0,12,12,12],[17,12,26,12],[33,11,50,11],[54,11,63,11],
+        [0,24,10,24],[15,25,27,25],[34,25,49,25],[53,25,63,25],
+        [0,38,8,38],[13,39,29,39],[38,39,50,39],[55,39,63,39],
+        [0,47,8,47],[23,47,33,47],[39,47,48,47],[57,47,63,47],
+        [0,58,17,58],[21,58,33,58],[40,58,51,58],[55,58,63,58],
+        [14,0,14,10],[21,17,21,29],[20,36,20,45],[19,50,19,63],
+        [39,0,39,13],[39,19,39,29],[40,35,40,46],[41,50,41,63],
+        [51,0,51,16],[53,52,53,63]
+      ],
+      "clearings": [[36,54,4],[32,32,4],[14,18,4],[51,30,3],[29,6,4],[60,30,4]]
+    },
+    {
+      "id": 6,
+      "river": 2.7, "bend": 0, "estuary": false, "winter": false, "islands": [],
+      "stream": [[30,-6],[28,11],[30,17],[33,23],[33,29],[31,38],[33,46],[33,51],[37,57],[43,67]],
+      "bridges": [29,49], "bridgeEnds": [[22,64],[19,46]],
+      "paved": [[19,-1],[18,10],[18,20],[22,29],[16,37],[19,49],[28,56],[29,64]],
+      "branch": [[45,49],[55,52],[64,59]],
+      "trails": [
+        [[18,10],[13,12],[9,16],[10,23],[12,30],[16,37]],
+        [[16,37],[12,39]],
+        [[46,-1],[45,12],[50,18],[47,24],[45,29],[47,37],[45,49]],
+        [[45,29],[54,24],[61,25]]
+      ],
+      "footpaths": [[10,17,14,23],[14,23,18,27],[18,27,22,29],[51,19,54,25],[54,25,53,33],[53,33,47,37]],
+      "hills": [[0,6,15,95],[1,32,15,112],[0,57,17,96],[25,10,11,49],[25,40,10,54],[40,12,11,58],[39,39,9,60],[63,9,17,114],[62,41,16,108],[58,63,14,73]],
+      "cliffs": [[2,6,5,12],[1,23,5,16],[5,36,5,11],[3,55,5,17],[24,12,3,14],[26,21,3,5],[24,40,4,8],[39,12,3,15],[39,39,3,8],[60,8,6,15],[61,21,4,5],[60,39,5,10],[62,60,5,13]],
+      "forests": [[11,6,5,8],[12,21,5,10],[17,28,5,7],[11,49,6,12],[22,60,9,5],[49,8,6,11],[53,24,4,8],[51,36,6,9],[53,46,5,5],[43,57,5,7],[24,34,5,4],[42,20,3,8]],
+      "clearings": [[28,56,5],[18,6,4],[9,16,3.3],[50,18,3.3],[14,37,3.7],[45,48,4],[59,29,4.5],[28,29,3],[38,29,3]]
+    }
+  ],
+  "units": [
+    {
+      "name": "偵察車",
+      "model": "Lynx",
+      "mode": "wheel",
+      "cost": 100,
+      "hp": 95,
+      "armor": 1,
+      "speed": 14.4,
+      "sight": 225,
+      "size": 5,
+      "guns": [0],
+      "description": "広い視野を持つ六輪の偵察車。軽機銃で敵を牽制するが、戦車には攻撃できない。",
+      "acceleration": 23,
+      "turnRate": 3.1,
+      "dimensions": [2.68, 2.65, 5.55],
+      "stepLimit": 6,
+      "transition": 0
+    },
+    {
+      "name": "戦車",
+      "model": "Atlas",
+      "mode": "track",
+      "cost": 250,
+      "hp": 270,
+      "armor": 6,
+      "speed": 7.65,
+      "sight": 165,
+      "size": 7,
+      "guns": [1, 7],
+      "description": "戦車砲と重機銃を自動で切替。別々の敵を同時に狙える。停止時は主砲の命中率が高い。",
+      "acceleration": 11,
+      "turnRate": 2.2,
+      "dimensions": [3.7, 3.35, 9.85],
+      "stepLimit": 10,
+      "transition": 0
+    },
+    {
+      "name": "装甲車",
+      "model": "Bison",
+      "mode": "armor",
+      "cost": 150,
+      "hp": 155,
+      "armor": 3,
+      "speed": 11.7,
+      "sight": 175,
+      "size": 6,
+      "guns": [2],
+      "description": "八輪の装甲車。機関砲で歩兵と軽装甲に強く、歩兵班の移動を支援する。川は橋で渡る。",
+      "acceleration": 19,
+      "turnRate": 3.4,
+      "dimensions": [2.98, 3, 7.3],
+      "stepLimit": 8,
+      "transition": 0
+    },
+    {
+      "name": "偵察ドローン",
+      "model": "Kite",
+      "mode": "air",
+      "cost": 80,
+      "hp": 60,
+      "armor": 0,
+      "speed": 19.8,
+      "sight": 285,
+      "size": 5,
+      "guns": [],
+      "description": "指定地点で自動監視。発見した敵への味方の命中率を10ポイント、迫撃砲は15ポイント上げる。非武装。",
+      "acceleration": 32,
+      "turnRate": 5,
+      "dimensions": [1.35, 0.3, 1.25],
+      "stepLimit": 200,
+      "transition": 0
+    },
+    {
+      "name": "水上艇",
+      "model": "Skiff",
+      "mode": "boat",
+      "cost": 120,
+      "hp": 185,
+      "armor": 2,
+      "speed": 13.5,
+      "sight": 190,
+      "size": 6,
+      "guns": [8, 9],
+      "description": "艦砲で川岸の車両や水上艇を狙い、対空機銃でドローンとヘリを迎撃する。",
+      "acceleration": 17,
+      "turnRate": 2.8,
+      "dimensions": [3.8, 5.45, 11.6],
+      "stepLimit": 6,
+      "transition": 0
+    },
+    {
+      "name": "自走迫撃砲",
+      "model": "Mesa",
+      "mode": "deploy",
+      "cost": 200,
+      "hp": 144,
+      "armor": 2,
+      "speed": 6.75,
+      "sight": 140,
+      "size": 7,
+      "guns": [3],
+      "description": "停止3秒で展開。味方が索敵中の地上・水上目標に対し、森や崖を越えて間接射撃する。",
+      "acceleration": 9,
+      "turnRate": 1.9,
+      "dimensions": [3.4, 3.32, 8.3],
+      "stepLimit": 9,
+      "transition": 3
+    },
+    {
+      "name": "攻撃ヘリ",
+      "model": "Kestrel",
+      "mode": "heli",
+      "cost": 250,
+      "hp": 132,
+      "armor": 2,
+      "speed": 16.2,
+      "sight": 170,
+      "size": 7,
+      "guns": [5, 6],
+      "description": "味方の索敵を活かし、対地ミサイルで戦車を優先攻撃。機関砲は近距離の対空用。",
+      "acceleration": 19,
+      "turnRate": 2.5,
+      "dimensions": [14.6, 4.4, 16.2],
+      "stepLimit": 200,
+      "transition": 0
+    },
+    {
+      "name": "歩兵班",
+      "model": "Ranger",
+      "mode": "foot",
+      "cost": 80,
+      "hp": 100,
+      "armor": 1,
+      "speed": 6,
+      "carrierSpeed": 13.8,
+      "sight": 155,
+      "size": 4,
+      "guns": [4],
+      "description": "長距離は自動乗車（13.8m/s）。密林と歩兵道は下車して通行。4秒で占領し、守備中は毎秒2点。",
+      "acceleration": 20,
+      "turnRate": 4,
+      "dimensions": [3.42, 1.8, 4.06],
+      "stepLimit": 10,
+      "transition": 0
+    },
+    {
+      "name": "攻撃ドローン",
+      "model": "Viper",
+      "mode": "strike",
+      "cost": 60,
+      "hp": 25,
+      "armor": 0,
+      "speed": 25,
+      "sight": 110,
+      "size": 3,
+      "guns": [10],
+      "description": "敵を指定すると自動で接近して1度だけ突入。地上・水上専用。移動指示で中止できる。",
+      "acceleration": 20,
+      "turnRate": 4,
+      "dimensions": [0.72, 0.15, 0.45],
+      "stepLimit": 200,
+      "transition": 0
+    },
+    {
+      "name": "自走防空車両",
+      "model": "Guardian",
+      "mode": "aa",
+      "cost": 160,
+      "hp": 125,
+      "armor": 2,
+      "speed": 10,
+      "sight": 245,
+      "size": 6,
+      "guns": [11, 12],
+      "description": "ヘリには対空ミサイル、ドローンには対空機関砲を自動使用。地上攻撃はできない。",
+      "acceleration": 20,
+      "turnRate": 4,
+      "dimensions": [3.05, 3.95, 6.95],
+      "stepLimit": 7,
+      "transition": 0
+    },
+    {
+      "name": "電子戦車両",
+      "model": "Echo",
+      "mode": "ew",
+      "cost": 120,
+      "hp": 110,
+      "armor": 2,
+      "speed": 11,
+      "sight": 160,
+      "size": 5,
+      "guns": [],
+      "description": "半径180mの敵ドローンの索敵を半減。味方やヘリに影響せず、複数配備しても重複しない。非武装。",
+      "acceleration": 20,
+      "turnRate": 4,
+      "dimensions": [2.94, 3.76, 6.5],
+      "stepLimit": 7,
+      "transition": 0
+    }
+  ],
+  "weapons": [
+    {
+      "name": "軽機銃",
+      "effect": "lightMG",
+      "delay": 0.75,
+      "accuracy": 87,
+      "falloff": 30,
+      "shooterPenalty": 10,
+      "targets": {
+        "wheel": {
+          "power": 12,
+          "range": 160,
+          "affinity": 5,
+          "targetPenalty": 8
+        },
+        "deploy": {
+          "power": 10,
+          "range": 146,
+          "affinity": 4,
+          "targetPenalty": 5
+        },
+        "boat": {
+          "power": 9,
+          "range": 137,
+          "affinity": 0,
+          "targetPenalty": 7
+        },
+        "air": {
+          "power": 11,
+          "range": 151,
+          "affinity": -10,
+          "targetPenalty": 12
+        },
+        "heli": {
+          "power": 8,
+          "range": 109,
+          "affinity": -13,
+          "targetPenalty": 10
+        },
+        "armor": {
+          "power": 10,
+          "range": 141,
+          "affinity": -4,
+          "targetPenalty": 11
+        },
+        "foot": {
+          "power": 14,
+          "range": 160,
+          "affinity": 5,
+          "targetPenalty": 8
+        },
+        "ew": {
+          "power": 12,
+          "range": 160,
+          "affinity": 5,
+          "targetPenalty": 8
+        },
+        "strike": {
+          "power": 11,
+          "range": 151,
+          "affinity": -13,
+          "targetPenalty": 12
+        },
+        "aa": {
+          "power": 10,
+          "range": 141,
+          "affinity": -4,
+          "targetPenalty": 11
+        }
+      }
+    },
+    {
+      "name": "戦車砲",
+      "effect": "tank",
+      "delay": 2.4,
+      "accuracy": 94,
+      "falloff": 42,
+      "shooterPenalty": 16,
+      "targets": {
+        "track": {
+          "power": 58,
+          "range": 300,
+          "affinity": 4,
+          "targetPenalty": 8
+        },
+        "deploy": {
+          "power": 54,
+          "range": 300,
+          "affinity": 3,
+          "targetPenalty": 6
+        },
+        "boat": {
+          "power": 50,
+          "range": 286,
+          "affinity": -3,
+          "targetPenalty": 10
+        },
+        "armor": {
+          "power": 48,
+          "range": 278,
+          "affinity": -9,
+          "targetPenalty": 15
+        },
+        "aa": {
+          "power": 48,
+          "range": 278,
+          "affinity": -9,
+          "targetPenalty": 15
+        },
+        "ew": {
+          "power": 48,
+          "range": 278,
+          "affinity": -9,
+          "targetPenalty": 15
+        }
+      }
+    },
+    {
+      "name": "機関砲",
+      "effect": "autocannon",
+      "delay": 1.25,
+      "accuracy": 89,
+      "falloff": 34,
+      "shooterPenalty": 6,
+      "targets": {
+        "track": {
+          "power": 15,
+          "range": 196,
+          "affinity": -6,
+          "targetPenalty": 8
+        },
+        "deploy": {
+          "power": 22,
+          "range": 212,
+          "affinity": 5,
+          "targetPenalty": 4
+        },
+        "wheel": {
+          "power": 21,
+          "range": 213,
+          "affinity": 1,
+          "targetPenalty": 9
+        },
+        "boat": {
+          "power": 24,
+          "range": 225,
+          "affinity": 7,
+          "targetPenalty": 7
+        },
+        "air": {
+          "power": 20,
+          "range": 210,
+          "affinity": -5,
+          "targetPenalty": 12
+        },
+        "heli": {
+          "power": 19,
+          "range": 192,
+          "affinity": -4,
+          "targetPenalty": 9
+        },
+        "armor": {
+          "power": 21,
+          "range": 213,
+          "affinity": -2,
+          "targetPenalty": 10
+        },
+        "foot": {
+          "power": 26,
+          "range": 213,
+          "affinity": 1,
+          "targetPenalty": 9
+        },
+        "ew": {
+          "power": 21,
+          "range": 213,
+          "affinity": 1,
+          "targetPenalty": 9
+        },
+        "strike": {
+          "power": 20,
+          "range": 210,
+          "affinity": -8,
+          "targetPenalty": 12
+        },
+        "aa": {
+          "power": 21,
+          "range": 213,
+          "affinity": -2,
+          "targetPenalty": 10
+        }
+      }
+    },
+    {
+      "name": "迫撃砲",
+      "effect": "mortar",
+      "delay": 3.6,
+      "accuracy": 91,
+      "falloff": 43,
+      "shooterPenalty": 0,
+      "targets": {
+        "track": {
+          "power": 72,
+          "range": 460,
+          "affinity": 4,
+          "targetPenalty": 12
+        },
+        "deploy": {
+          "power": 68,
+          "range": 460,
+          "affinity": 7,
+          "targetPenalty": 9
+        },
+        "wheel": {
+          "power": 48,
+          "range": 403,
+          "affinity": -8,
+          "targetPenalty": 17
+        },
+        "boat": {
+          "power": 62,
+          "range": 460,
+          "affinity": -2,
+          "targetPenalty": 14
+        },
+        "armor": {
+          "power": 55,
+          "range": 422,
+          "affinity": -12,
+          "targetPenalty": 20
+        },
+        "foot": {
+          "power": 38,
+          "range": 403,
+          "affinity": -8,
+          "targetPenalty": 17
+        },
+        "ew": {
+          "power": 48,
+          "range": 403,
+          "affinity": -8,
+          "targetPenalty": 17
+        },
+        "aa": {
+          "power": 55,
+          "range": 422,
+          "affinity": -12,
+          "targetPenalty": 20
+        }
+      }
+    },
+    {
+      "name": "班火器",
+      "effect": "rifle",
+      "delay": 0.85,
+      "accuracy": 83,
+      "falloff": 28,
+      "shooterPenalty": 8,
+      "targets": {
+        "wheel": {
+          "power": 12,
+          "range": 121,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "armor": {
+          "power": 8,
+          "range": 112,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "foot": {
+          "power": 14,
+          "range": 130,
+          "affinity": 5,
+          "targetPenalty": 8
+        },
+        "track": {
+          "power": 8,
+          "range": 76,
+          "affinity": -8,
+          "targetPenalty": 8
+        },
+        "deploy": {
+          "power": 11,
+          "range": 121,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "ew": {
+          "power": 11,
+          "range": 121,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "aa": {
+          "power": 11,
+          "range": 121,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "boat": {
+          "power": 9,
+          "range": 106,
+          "affinity": 0,
+          "targetPenalty": 8
+        },
+        "air": {
+          "power": 8,
+          "range": 99,
+          "affinity": -4,
+          "targetPenalty": 8
+        },
+        "strike": {
+          "power": 8,
+          "range": 99,
+          "affinity": -6,
+          "targetPenalty": 8
+        }
+      }
+    },
+    {
+      "name": "対地ミサイル",
+      "effect": "missile",
+      "delay": 3,
+      "accuracy": 95,
+      "falloff": 30,
+      "shooterPenalty": 0,
+      "targets": {
+        "track": {
+          "power": 62,
+          "range": 340,
+          "affinity": 4,
+          "targetPenalty": 3
+        },
+        "deploy": {
+          "power": 56,
+          "range": 331,
+          "affinity": 2,
+          "targetPenalty": 2
+        },
+        "wheel": {
+          "power": 38,
+          "range": 278,
+          "affinity": -6,
+          "targetPenalty": 5
+        },
+        "boat": {
+          "power": 54,
+          "range": 322,
+          "affinity": 1,
+          "targetPenalty": 4
+        },
+        "armor": {
+          "power": 48,
+          "range": 311,
+          "affinity": -4,
+          "targetPenalty": 6
+        },
+        "foot": {
+          "power": 29,
+          "range": 278,
+          "affinity": -6,
+          "targetPenalty": 5
+        },
+        "ew": {
+          "power": 38,
+          "range": 278,
+          "affinity": -6,
+          "targetPenalty": 5
+        },
+        "aa": {
+          "power": 48,
+          "range": 311,
+          "affinity": -4,
+          "targetPenalty": 6
+        }
+      }
+    },
+    {
+      "name": "機関砲",
+      "effect": "airCannon",
+      "delay": 1,
+      "accuracy": 88,
+      "falloff": 29,
+      "shooterPenalty": 5,
+      "targets": {
+        "air": {
+          "power": 10,
+          "range": 120,
+          "affinity": -7,
+          "targetPenalty": 9
+        },
+        "heli": {
+          "power": 9,
+          "range": 112,
+          "affinity": 3,
+          "targetPenalty": 7
+        },
+        "strike": {
+          "power": 10,
+          "range": 120,
+          "affinity": -10,
+          "targetPenalty": 9
+        }
+      }
+    },
+    {
+      "name": "重機銃",
+      "effect": "heavyMG",
+      "delay": 0.4,
+      "accuracy": 86,
+      "falloff": 32,
+      "shooterPenalty": 8,
+      "targets": {
+        "wheel": {
+          "power": 9,
+          "range": 156,
+          "affinity": 6,
+          "targetPenalty": 8
+        },
+        "air": {
+          "power": 7,
+          "range": 160,
+          "affinity": -9,
+          "targetPenalty": 13
+        },
+        "heli": {
+          "power": 6,
+          "range": 125,
+          "affinity": -13,
+          "targetPenalty": 10
+        },
+        "foot": {
+          "power": 10,
+          "range": 156,
+          "affinity": 6,
+          "targetPenalty": 8
+        },
+        "strike": {
+          "power": 7,
+          "range": 160,
+          "affinity": -12,
+          "targetPenalty": 13
+        }
+      }
+    },
+    {
+      "name": "艦砲",
+      "effect": "naval",
+      "delay": 2,
+      "accuracy": 90,
+      "falloff": 31,
+      "shooterPenalty": 10,
+      "targets": {
+        "track": {
+          "power": 34,
+          "range": 229,
+          "affinity": 1,
+          "targetPenalty": 8
+        },
+        "deploy": {
+          "power": 38,
+          "range": 247,
+          "affinity": 4,
+          "targetPenalty": 6
+        },
+        "wheel": {
+          "power": 30,
+          "range": 217,
+          "affinity": -6,
+          "targetPenalty": 11
+        },
+        "boat": {
+          "power": 44,
+          "range": 265,
+          "affinity": 6,
+          "targetPenalty": 9
+        },
+        "armor": {
+          "power": 40,
+          "range": 253,
+          "affinity": -2,
+          "targetPenalty": 14
+        },
+        "foot": {
+          "power": 30,
+          "range": 217,
+          "affinity": -6,
+          "targetPenalty": 11
+        },
+        "ew": {
+          "power": 30,
+          "range": 217,
+          "affinity": -6,
+          "targetPenalty": 11
+        },
+        "aa": {
+          "power": 40,
+          "range": 253,
+          "affinity": -2,
+          "targetPenalty": 14
+        }
+      }
+    },
+    {
+      "name": "対空機銃",
+      "effect": "navalAA",
+      "delay": 0.55,
+      "accuracy": 92,
+      "falloff": 23,
+      "shooterPenalty": 4,
+      "targets": {
+        "air": {
+          "power": 13,
+          "range": 180,
+          "affinity": 1,
+          "targetPenalty": 6
+        },
+        "heli": {
+          "power": 11,
+          "range": 150,
+          "affinity": 4,
+          "targetPenalty": 5
+        },
+        "strike": {
+          "power": 13,
+          "range": 180,
+          "affinity": -2,
+          "targetPenalty": 6
+        }
+      }
+    },
+    {
+      "name": "突入",
+      "effect": "contact",
+      "delay": 1,
+      "accuracy": 100,
+      "falloff": 0,
+      "shooterPenalty": 0,
+      "targets": {
+        "track": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "wheel": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "armor": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "deploy": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "foot": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "boat": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "aa": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        },
+        "ew": {
+          "power": 120,
+          "range": 10,
+          "affinity": 0,
+          "targetPenalty": 0
+        }
+      }
+    },
+    {
+      "name": "対空ミサイル",
+      "effect": "interceptor",
+      "delay": 3.2,
+      "accuracy": 86,
+      "falloff": 32,
+      "shooterPenalty": 10,
+      "targets": {
+        "heli": {
+          "power": 50,
+          "range": 375,
+          "affinity": 0,
+          "targetPenalty": 4
+        }
+      }
+    },
+    {
+      "name": "対空機関砲",
+      "effect": "flak",
+      "delay": 0.5,
+      "accuracy": 92,
+      "falloff": 26,
+      "shooterPenalty": 4,
+      "targets": {
+        "air": {
+          "power": 15,
+          "range": 200,
+          "affinity": 2,
+          "targetPenalty": 6
+        },
+        "strike": {
+          "power": 15,
+          "range": 183,
+          "affinity": 0,
+          "targetPenalty": 6
+        }
+      }
+    }
+  ],
+  "campaign": [
+    {
+      "name": "途絶えた通信",
+      "en": "Broken Contact",
+      "map": 3,
+      "mission": "rescue",
+      "time": 600,
+      "budget": 360,
+      "cpu": 340,
+      "fixed": [7, 0, 7, 7],
+      "random": [],
+      "available": [7, 0],
+      "preset": [7, 7, 0],
+      "zones": [
+        [20, 26, 53, 57],
+        [15, 17, 41, 43]
+      ],
+      "rally": [392, 712, 0],
+      "pace": 1,
+      "theme": "初交戦・救援・帰投",
+      "tip": "偵察車を先頭に、歩兵を分岐へ。初めて敵を発見した時だけ自動で一時停止します。停止中も指示を出せます。"
+    },
+    {
+      "name": "二度鳴る汽笛",
+      "en": "Two Whistles",
+      "map": 4,
+      "mission": "rail",
+      "time": 180,
+      "budget": 440,
+      "cpu": 490,
+      "fixed": [2, 0, 7, 7, 7],
+      "random": [],
+      "available": [7, 0, 2],
+      "preset": [7, 7, 0],
+      "zones": [
+        [40, 46, 50, 54],
+        [10, 12, 9, 11]
+      ],
+      "rally": [520, 600, 0],
+      "pace": 0.5,
+      "theme": "時間防衛",
+      "tip": "装甲車1台で分岐器を固めるか、歩兵と偵察車を1隊ずつ増やして東西に分けるか。追加予算は180です。"
+    },
+    {
+      "name": "麦畑の交差点",
+      "en": "Wheatfield Crossroads",
+      "map": 5,
+      "mission": "crossroads",
+      "time": 300,
+      "budget": 660,
+      "cpu": 910,
+      "fixed": [1, 2, 2, 0, 7, 0, 7],
+      "random": [],
+      "available": [7, 0, 2, 1],
+      "preset": [7, 7, 0, 2],
+      "zones": [[33,39,52,56],[27,31,4,8]],
+      "rally": [520,520,0],
+      "pace": 0.5,
+      "theme": "拠点争奪",
+      "tip": "戦車1両か、装甲車と偵察車を1台ずつ追加できます。拠点に歩兵を残せば毎秒2点。戦車は生垣の切れ目を通ります。"
+    },
+    {
+      "name": "明け渡す谷", "en": "Leaving the Valley", "map": 6, "mission": "evacuation",
+      "time": 780, "budget": 860, "cpu": 1160,
+      "fixed": [1,7,1,7,2,2,5], "random": [],
+      "available": [7,0,2,1,5], "preset": [7,7,1,2],
+      "zones": [[25,30,54,58],[16,20,3,8]], "rally": [536,472,0], "pace": 0.5,
+      "theme": "撤収支援・二方向の護衛",
+      "tip": "西は山道、東は南橋を渡る製材道。主力に戦車を加えるか、偵察車と自走迫撃砲で橋を支援できます。"
+    }
+  ]
+}

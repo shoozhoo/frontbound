@@ -1,0 +1,966 @@
+/* National and local operational maps. */
+.menu main {
+  background:
+    linear-gradient(90deg, #04131dfc, #061923ec 38%, #05121dd1),
+    linear-gradient(#05172590, #03182440);
+}
+.menu header,
+.prep header {
+  background: linear-gradient(#08151df2, #08151d60);
+  border-bottom: 1px solid #a2dbde24;
+  height: clamp(60px, 10vh, 92px);
+}
+.menu .campaign {
+  top: 53%;
+  width: clamp(328px, 30vw, 484px);
+}
+.menu .stage {
+  min-height: clamp(65px, 10.4vh, 106px);
+}
+.menu .campaign small {
+  font-size: 11px;
+}
+.menu .stage em {
+  margin-top: 7px;
+  letter-spacing: 0.09em;
+}
+.theatre {
+  position: absolute;
+  inset: 12% 4.5% 5% max(39%, 375px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  container-type: size;
+}
+.mapHeading {
+  color: #a2bbbf;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+.mapHeading b {
+  color: #f5f9f9;
+  font-size: 16px;
+  font-weight: 600;
+}
+.country {
+  aspect-ratio: 760/590;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #7cbbbc55;
+  line-height: 1;
+}
+.country.large {
+  width: min(100%, calc((100cqh - 104px) * 1.288));
+  flex: none;
+}
+.country svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.country .mapText {
+  paint-order: stroke;
+  stroke: #11272e;
+  stroke-width: 3.7px;
+  stroke-linejoin: round;
+  font-weight: bold;
+}
+.site {
+  color: #d5e4eb;
+  fill: currentColor;
+}
+.site.current {
+  color: #6affda;
+}
+.site circle {
+  stroke: currentColor;
+  fill: #071923ea;
+  stroke-width: 2;
+}
+.site.current circle {
+  stroke-width: 2.7;
+}
+.site circle:first-child {
+  fill: #0414244d;
+  opacity: 0.46;
+  stroke-dasharray: 4 3;
+}
+.site.current circle:first-child {
+  fill: #6affda55;
+  opacity: 1;
+  stroke-dasharray: none;
+}
+.site.current circle:nth-child(2) {
+  fill: currentColor;
+}
+.site.current text:first-of-type {
+  fill: #0c272a;
+}
+.site text {
+  font: bold 15px monospace;
+}
+.site text.mapText {
+  font:
+    700 19px Arial,
+    sans-serif;
+}
+.site.current .mapText {
+  font-size: 22px;
+}
+.mapPoint,
+.mapPoint:hover:enabled {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0;
+  width: min(46px, 5.5%);
+  aspect-ratio: 1;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.mapPoint:hover:enabled,
+.mapPoint:focus-visible {
+  box-shadow: 0 0 0 3px #72ffdf;
+}
+.dispatch {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.dispatch b {
+  color: var(--mint);
+  font-size: 12px;
+  letter-spacing: 0.09em;
+}
+.dispatch strong {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  letter-spacing: 0.09em;
+}
+.menu footer {
+  bottom: 3%;
+}
+@media (max-height: 650px) {
+  .menu .campaign {
+    top: 55%;
+  }
+  .menu .campaign small,
+  .menu footer {
+    display: none;
+  }
+  .menu .cards {
+    gap: 6px;
+  }
+  .menu .stats {
+    margin: 10px 0;
+  }
+  .menu h1 {
+    margin: 0 0 10px;
+    font-size: 24px;
+  }
+  .menu .stage {
+    min-height: clamp(43px, 13vh, 68px);
+  }
+  .menu .stage em {
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  .menu .stage div {
+    font-size: 15px;
+  }
+  .menu .primary {
+    min-height: 42px;
+    font-size: 15px;
+  }
+  .theatre {
+    inset: 15% 3% 3% max(42%, 365px);
+    gap: 6px;
+  }
+  .country.large {
+    width: min(100%, calc((100cqh - 62px) * 1.288));
+  }
+  .dispatch {
+    font-size: 12px;
+  }
+}
+@media (max-width: 770px) and (orientation: landscape) {
+  .menu .campaign {
+    left: 3vw;
+    width: 43vw;
+  }
+  .theatre {
+    left: 49%;
+  }
+  .menu .stats svg {
+    display: none;
+  }
+  .menu .stats div {
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .menu .stage {
+    padding: 0 4%;
+    gap: 4%;
+  }
+  .menu .stage div {
+    padding-left: 4%;
+  }
+}
+@media (max-width: 770px) and (orientation: portrait) {
+  .menu header {
+    height: 60px;
+  }
+  .menu .campaign {
+    inset: auto 5% 3%;
+    width: auto;
+    transform: none;
+  }
+  .menu .campaign small,
+  .menu footer,
+  .menu .dispatch,
+  .menu .mapHeading {
+    display: none;
+  }
+  .menu .stage {
+    min-height: clamp(49px, 8.2vh, 82px);
+  }
+  .menu .cards {
+    gap: 6px;
+  }
+  .menu h1 {
+    font-size: 22px;
+    margin: 0 0 8px;
+  }
+  .menu .primary {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .menu .stats {
+    margin: 12px 0;
+  }
+  .theatre {
+    inset: 65px 5% calc(28vh + 150px);
+  }
+  .country.large {
+    width: min(100%, 128cqh);
+  }
+  .menu .stage em {
+    font-size: 10px;
+    margin-top: 3px;
+  }
+}
+@media (max-height: 360px) {
+  .menu h1 {
+    display: none;
+  }
+  .menu .campaign {
+    top: 58%;
+  }
+  .menu .stage {
+    min-height: 40px;
+  }
+  .menu .stats {
+    margin: 7px 0;
+  }
+  .menu header,
+  .prep header {
+    height: 50px;
+  }
+}
+.prep header {
+  height: 64px;
+}
+.prep .setup {
+  top: 76px;
+  bottom: 14px;
+  left: 2vw;
+  width: clamp(360px, 33vw, 504px);
+  padding: clamp(12px, 1.25vw, 20px);
+  background: #091b26f7;
+  box-shadow: 0 12px 52px #0004;
+}
+.operationTitle h2 {
+  font-size: 22px;
+  margin: 6px 0 12px;
+}
+.operationTitle small {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.briefSteps,
+.briefActions {
+  display: flex;
+  gap: 6px;
+}
+.briefSteps {
+  margin-bottom: 12px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line);
+}
+.briefSteps button {
+  flex: 1;
+  min-height: 39px;
+  padding: 0;
+  font-size: 14px;
+  color: #b5c7ce;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  letter-spacing: 0.05em;
+}
+.briefSteps button[aria-pressed="true"] {
+  box-shadow: 0 2px var(--mint);
+  color: var(--mint);
+  background: #1b413f94;
+}
+.briefActions {
+  gap: 10px;
+  padding-top: 8px;
+}
+.briefActions button {
+  min-height: 47px;
+  padding: 0 10px;
+  font-size: 14px;
+  flex: 1;
+}
+.briefActions .primary {
+  font-size: 16px;
+  flex: 1.45;
+  letter-spacing: 0.04em;
+}
+.briefActions .primary svg {
+  position: static;
+  width: 16px;
+}
+.prep .rows,
+#placements {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding-right: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #53777c transparent;
+}
+#formation {
+  min-height: 100%;
+}
+#situation,
+#placements {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #d3e1e7;
+}
+#situation {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+#situation p,
+#placements p {
+  margin: 5px 0 12px;
+}
+.openMap,
+.openMap:hover:enabled {
+  display: block;
+  background: #0c2534;
+  width: 100%;
+  position: relative;
+  padding: 0;
+  margin-bottom: 14px;
+  border-color: #4c7781;
+}
+.openMap .country {
+  width: min(100%, 31vh);
+  margin: auto;
+}
+.openMap > svg {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  color: #bbdedc;
+}
+.inset .site text.mapText {
+  font-size: 27px;
+}
+.inset .site.current .mapText {
+  font-size: 31px;
+}
+.inset .site text:first-of-type {
+  font-size: 21px;
+}
+.orders {
+  border-left: 3px solid var(--mint);
+  background: #193744;
+  padding: 8px 12px;
+  margin: 8px 0 10px;
+}
+.orders b {
+  color: var(--mint);
+}
+#situation .orders p {
+  margin: 3px 0;
+}
+.orders strong {
+  font-weight: 500;
+  color: #ffe1a2;
+  font-size: 13px;
+}
+.intel b,
+.mapname b {
+  color: #ff9487;
+}
+.prep .mapname {
+  bottom: 12px;
+  right: 2vw;
+  line-height: 1.6;
+  color: #d6e0e0;
+  letter-spacing: 0.06em;
+}
+.prep .summary {
+  position: sticky;
+  top: 0;
+  background: #0e2835;
+  z-index: 1;
+  justify-content: space-around;
+  gap: 2px;
+}
+.deployRoster {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.deployRoster button {
+  width: 100%;
+  padding: 0 10px;
+  justify-content: flex-start;
+}
+.deployRoster button[aria-pressed="true"] {
+  background: #17443f;
+  border-color: var(--mint);
+}
+.deployRoster b {
+  font: 700 15px monospace;
+  color: var(--mint);
+}
+.deployRoster em {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  color: #c1d5df;
+}
+#placements > [data-do="autoPlace"] {
+  font-size: 13px;
+}
+#deployGrid button {
+  position: absolute;
+  translate: -50% -50%;
+  width: var(--sz);
+  min-height: 0;
+  height: var(--sz);
+  padding: 0;
+  color: white;
+  border-radius: 50%;
+  border: 2px solid #6effdb;
+  background: #071820ec;
+  font: bold clamp(10px, 1.1vw, 15px) monospace;
+  box-shadow: 0 2px 4px #0007;
+}
+#deployGrid .chosenPin {
+  color: #04151b;
+  background: #ffe49b;
+  border-color: white;
+  box-shadow:
+    0 0 0 3px #0d1929,
+    0 0 24px #ffdca8;
+}
+#deployGrid .vacant {
+  height: calc(var(--sz) * 0.85);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#deployGrid .vacant:before {
+  content: "";
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #7bffdf;
+  box-shadow: 0 0 0 2px #092429cc;
+}
+#deployGrid .vacant:hover:before {
+  width: 64%;
+  background: white;
+}
+dialog.debrief {
+  width: min(525px, 95vw);
+  padding: clamp(14px, 3vh, 28px);
+  background: linear-gradient(145deg, #193643, #091620);
+  line-height: 1.5;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #83fce1;
+  font-size: 38px;
+}
+.verdict.loss {
+  color: #ff9586;
+}
+.verdict .lucide {
+  height: 23px;
+  width: 23px;
+}
+.debrief h2 {
+  margin-bottom: 6px;
+}
+.outcome,
+.debrief tr {
+  font-size: 14px;
+}
+.outcome {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: #dce7ed;
+}
+.debrief table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.debrief th,
+.debrief td {
+  padding: 7px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.debrief th:first-child {
+  text-align: left;
+  font-weight: 400;
+  color: #aec3cb;
+}
+.debrief thead {
+  background: #08192299;
+}
+.debrief thead th:nth-child(2) {
+  color: var(--mint);
+}
+.debrief thead th:last-child {
+  color: #fe9f95;
+}
+.debrief ul {
+  padding: 0;
+  list-style: none;
+  color: #aebbc4;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 8px 0;
+}
+.debrief .passed {
+  color: var(--mint);
+}
+.record {
+  font-size: 13px;
+  color: #ffd47b;
+}
+.debrief .actions {
+  margin-top: 14px;
+}
+.debrief .actions button {
+  font-size: 14px;
+  padding: 0 10px;
+}
+.debrief .actions button:last-child {
+  background: var(--mint);
+  color: #0c2328;
+}
+@media (max-width: 950px), (max-height: 620px) {
+  .prep header {
+    height: 52px;
+  }
+  .prep .setup {
+    width: min(40vw, 352px);
+    min-width: 305px;
+    left: 1vw;
+    top: 56px;
+    bottom: 6px;
+    padding: 10px;
+  }
+  .operationTitle h2 {
+    display: none;
+  }
+  .operationTitle small {
+    font-size: 10px;
+    margin-bottom: 5px;
+  }
+  .briefSteps button {
+    font-size: 13px;
+    min-height: 32px;
+  }
+  .briefSteps {
+    margin-bottom: 8px;
+  }
+  .briefActions button,
+  .briefActions .primary {
+    font-size: 13px;
+    min-height: 38px;
+  }
+  #situation,
+  #placements {
+    font-size: 13px;
+  }
+  .prep .summary {
+    font-size: 12px;
+  }
+  .prep .summary .remainder b {
+    font-size: 14px;
+  }
+  .prep .rows article {
+    gap: 4px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .prep .setup {
+    inset: 43% 2vw 5px;
+    min-width: 0;
+    width: 96vw;
+  }
+  .prep .mapname {
+    display: none;
+  }
+  .openMap .country {
+    width: 80%;
+  }
+}
+@media (max-width: 370px) {
+  .menu .stats div {
+    gap: 2px;
+  }
+  .menu .stage {
+    padding: 0 3%;
+    gap: 3%;
+  }
+  .menu .stage div {
+    padding-left: 4%;
+  }
+  .menu .stats {
+    font-size: 11px;
+  }
+  .menu .stage div {
+    font-size: 14px;
+  }
+  .debrief .actions button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+}
+#deployGrid span {
+  position: absolute;
+  translate: -50% -50%;
+  font: 600 12px monospace;
+  color: #eafffc;
+  text-shadow:
+    0 1px 3px #001,
+    0 0 4px #001;
+  background: #06191fc7;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.grading {
+  color: #b2c9ce;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+@media (max-height: 500px) {
+  .debrief .actions {
+    position: sticky;
+    bottom: 0;
+    background: #0b202bee;
+    padding: 6px;
+  }
+}
+
+.menu .stage {
+  min-height: clamp(44px, 9vh, 92px);
+  padding: 0 4%;
+  gap: 4%;
+}
+.menu .stage em {
+  margin-top: 3px;
+}
+.menu .storyStage strong {
+  color: #ffdc93;
+}
+.epilogue {
+  white-space: pre-line;
+  line-height: 1.7;
+  border-left: 2px solid #e5c684;
+  padding: 0 12px;
+  color: #ece4d2;
+  font-size: 14px;
+}
+#radioGuide {
+  position: absolute;
+  left: 12px;
+  top: 107px;
+  max-width: min(342px, calc(100vw - 14px));
+  color: #e8f4ed;
+  background: #071a24e8;
+  border-left: 3px solid #eac886;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 9px 10px;
+}
+#radioGuide p {
+  margin: 0 0 6px;
+}
+#radioGuide div {
+  display: flex;
+  gap: 5px;
+}
+#radioGuide button {
+  min-height: 31px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+#radioGuide button:not(:disabled) {
+  color: var(--mint);
+  background: #133338;
+}
+#radioGuide button[data-do="trail"]:not(:disabled) {
+  color: #d4ed86;
+  background: #243926;
+}
+#radioGuide #routeKey {
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.roadKey {
+  color: var(--mint);
+}
+.pathKey {
+  color: #d4ed86;
+}
+#radioGuide [hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  #radioGuide {
+    left: 5px;
+    top: 96px;
+    max-width: min(294px, calc(100vw - 10px));
+    font-size: 12px;
+    padding: 6px 7px;
+  }
+  .battle:has(#radioGuide):has(#objectives):has(#planning) #notice {
+    top: auto;
+    bottom: 115px;
+  }
+}
+@media (max-width: 560px) {
+  .battle:has(#planning:not([hidden])) #radioGuide {
+    top: 143px;
+  }
+}
+@media (orientation: portrait) and (max-width: 770px) {
+  .menu .stage {
+    min-height: clamp(44px, 6.35vh, 73px);
+  }
+
+  .battle:has(#radioGuide):has(#objectives):has(#planning) #notice {
+    bottom: 168px;
+    left: 5px;
+    translate: none;
+  }
+}
+@media (max-height: 520px) {
+  .menu .stage {
+    min-height: 34px;
+    height: clamp(30px, 9.5dvh, 47px);
+  }
+  .menu .campaign {
+    top: 57%;
+  }
+  .menu .stage em {
+    display: none;
+  }
+  .menu h1 {
+    display: none;
+  }
+  #radioGuide {
+    font-size: 11px;
+    max-width: 246px;
+    padding: 5px 7px;
+  }
+  #radioGuide button {
+    font-size: 11px;
+    min-height: 27px;
+    padding: 3px;
+  }
+}
+
+#objectives [data-do="briefing"].breach {
+  background: #9e3828;
+  border-color: #ff9487;
+}
+#objectives .breach .goalLabel {
+  color: white;
+}
+#radioGuide.railGuide button {
+  padding-inline: 6px;
+}
+#departure {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  background: #061921eb;
+  border-top: 2px solid #dab975;
+  color: #eee2be;
+  font-size: 14px;
+  padding: 12px 16px;
+}
+#departure button {
+  margin-left: auto;
+  color: var(--mint);
+}
+@media (max-height: 520px) {
+  #radioGuide.railGuide button {
+    padding-inline: 3px;
+  }
+  .menu .cards {
+    gap: 4px;
+  }
+  .menu .stage {
+    min-height: 0;
+    height: clamp(26px, calc((100dvh - 165px) / 4), 60px);
+  }
+  .menu .stats {
+    margin: 6px 0;
+  }
+  .menu .primary {
+    min-height: 38px;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .menu .campaign {
+    top: 54px;
+    transform: none;
+  }
+  .menu .stage {
+    height: calc((100dvh - 146px) / 4);
+    min-height: 26px;
+  }
+  .menu .stage div {
+    font-size: 13px;
+  }
+}
+#income {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+#income b:first-child {
+  color: var(--mint);
+}
+#income b:nth-child(2) {
+  color: #ff8973;
+}
+#income span {
+  color: #ffdc93;
+}
+.wheatGuide button {
+  flex: 1 0 auto;
+}
+.menu button {
+  transition-property: background-color, color, border-color;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .battle:has(#planning:not([hidden])) .wheatGuide p {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .battle:has(.wheatGuide) #objectives button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+}
+@media (orientation: portrait) and (max-width: 770px) and (max-height: 700px) {
+  .menu .stage em {
+    display: none;
+  }
+}
+
+.forecastKey {
+  display: none;
+}
+@media (max-width: 680px) and (orientation: portrait), (max-height: 565px) {
+  .forecastKey {
+    display: inline-block;
+    margin-left: 1em;
+    color: #ffac98;
+    font-weight: bold;
+    font-size: 12px;
+  }
+}
+#forecast {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  pointer-events: none;
+}
+#forecast .flow {
+  animation: advance-dashes 1s linear infinite;
+}
+@keyframes advance-dashes {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #forecast .march {
+    display: none;
+  }
+  #forecast .flow {
+    animation: none;
+  }
+}
+
+#radioGuide.evacGuide { width: 330px; }
+#radioGuide.evacGuide .convoy { margin-top: 5px; }
+#radioGuide.evacGuide [data-do=locateVan] { color: #ffdb82; }
+#radioGuide.evacGuide [aria-pressed=true] { background: #805224; color: #fff; }
+@media (max-height: 520px) {
+  #radioGuide.evacGuide { max-width: 270px; }
+  #radioGuide.evacGuide button { padding-inline: 3px; }
+}
+@media (orientation: portrait) and (max-width: 770px) {
+  .menu .stage { min-height: clamp(40px,7.5dvh,76px); }
+  .menu .theatre { bottom: calc(30dvh + 173px); }
+}

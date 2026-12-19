@@ -1,0 +1,1811 @@
+import {
+  battleKey,
+  encodeBattle,
+  restoreBattle,
+  type RestoredBattle,
+} from "./autosave";
+import { atlas, stageCode } from "./atlas";
+import { operations, report, grades, forecast } from "./operation";
+import { captureSeconds, targetScore, briefing, radius } from "./missions.ts";
+import { insignia } from "./identity";
+import { loadScenery } from "./terrain";
+import "./style.css";
+import "./operation.css";
+import "./story.css";
+import {
+  bindMatchup,
+  comparison,
+  gallery,
+  inspect,
+  loadFleet,
+  specifications,
+} from "./fleet";
+
+import {
+  createIcons,
+  Settings,
+  BookOpen,
+  Box,
+  LockKeyhole,
+  Star,
+  Clock3,
+  Layers,
+  ArrowRight,
+  ArrowLeft,
+  Flag,
+  Plus,
+  Minus,
+  Play,
+  Pause,
+  Square,
+  FastForward,
+  Map as MapIcon,
+  X,
+  Scan,
+  Check,
+  Focus,
+  Users,
+  Radio,
+  ChevronRight,
+  List,
+  Target,
+  Maximize,
+  Mountain,
+} from "lucide";
+import { departureDuration } from "./railway";
+import { prefs, save, ready, sound, whistle } from "./profile";
+import {
+  campaign as stages,
+  cell,
+  center,
+  step,
+  flying,
+  units,
+  weapons,
+  damage,
+  dist,
+  cost,
+  count,
+  validRoster,
+  validate,
+  type Point,
+} from "./world";
+import {
+  Game,
+  score,
+  maxRange,
+  priorityMode,
+  shotAccuracy,
+  sightOf,
+  reachAt,
+  jamRadius,
+  type Unit,
+} from "./game";
+import { View } from "./view";
+import { Controls, preventPageZoom } from "./input";
+const icons = {
+  Settings,
+  BookOpen,
+  Box,
+  LockKeyhole,
+  Star,
+  Clock3,
+  Layers,
+  ArrowRight,
+  ArrowLeft,
+  Flag,
+  Plus,
+  Minus,
+  Play,
+  Pause,
+  Square,
+  FastForward,
+  Map: MapIcon,
+  X,
+  Scan,
+  Check,
+  Focus,
+  Users,
+  Radio,
+  ChevronRight,
+  List,
+  Target,
+  Maximize,
+  Mountain,
+};
+const icon = (name: string) => '<i data-lucide="' + name + '"></i>';
+const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const main = $("main"),
+  dialog = $<HTMLDialogElement>("dialog");
+const newTrial = () => ({
+  metres: 100,
+  shooterMoving: false,
+  targetMoving: false,
+});
+let trial = newTrial();
+let stopStudio: (() => void) | undefined;
+dialog.addEventListener("close", () => {
+  stopStudio?.();
+  stopStudio = undefined;
+  dialog.classList.remove("hangar", "debrief");
+});
+const paint = () => createIcons({ icons });
+const pad = (n: number) => String(n).padStart(2, "0");
+const time = (sec: number) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
+const logo =
+  '<div class="logo"><svg viewBox="0 0 56 38" fill="currentColor"><path d="M0 35 21 2l21 33H31L21 18 10 35zm36-21 5-8 15 29H46z"/></svg>RIDGELINE</div>';
+const options =
+  '<nav><button data-do="help">' +
+  icon("book-open") +
+  '<span>操作ガイド</span></button><button data-do="settings" aria-label="設定">' +
+  icon("settings") +
+  "</button></nav>";
+const best = (i: number) => prefs.campaignStars[i] ?? 0;
+let index = 0,
+  stage = stages[index],
+  list: number[] = [],
+  view: View,
+  game: Game,
+  input: Controls;
+let screen = "",
+  last = 0,
+  acc = 0,
+  notice: Point | undefined,
+  until = 0,
+  register = false;
+const active = () => screen === "battle" && !dialog.open && !game.result;
+const unlocked = (i: number) =>
+  Number.isInteger(i) && i >= 0 && i < stages.length;
+function stars(n: number) {
+  return (
+    '<span class="stars">' +
+    [1, 2, 3]
+      .map(
+        (i) =>
+          '<span class="' +
+          (i <= n ? "gold" : "") +
+          '">' +
+          icon("star") +
+          "</span>",
+      )
+      .join("") +
+    "</span>"
+  );
+}
+const names = stages.map((s) => s.name);
+let briefingTab = 0,
+  placing = 0;
+let planned: number[] = [];
+function menu() {
+  $("#forecast")?.remove();
+  screen = document.body.className = "menu";
+  stage = stages[index];
+  main.innerHTML = `<header>${logo}${options.replace("<nav>", '<nav><button data-do="inspect" data-i="1" aria-label="機体図鑑">' + icon("box") + "<span>機体図鑑</span></button>")}</header>
+ <section class="campaign">
+ <small>最後の峠　/　第1章　国境の朝</small><h1>ステージ選択</h1>
+ <div class="cards">${stages
+   .map(
+     (
+       s,
+       i,
+     ) => `<button data-do="stage" data-i="${i}" class="stage storyStage ${index === i ? "selected" : ""}" ${unlocked(i) ? "" : "disabled"}>
+ <strong>${stageCode(i)}</strong><div>${s.name}<em>${s.theme.split("・")[0]}　·　${best(i) ? grades[best(i)] : "未クリア"}</em></div>${unlocked(i) ? stars(best(i)) : icon("lock-keyhole")}</button>`,
+   )
+   .join("")}</div>
+ <div class="stats"><div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div></div>
+ <button class="primary" data-do="prepare">ブリーフィングへ${icon("arrow-right")}</button></section>
+ <aside class="theatre"><div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
+ ${atlas(index, names, true)}
+ <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div></aside>
+ <footer><span></span>作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${stages.length}</b></footer>`;
+  paint();
+}
+// Give the browser a paint opportunity before each synchronous WebGL/terrain task.
+function afterPaint() {
+  return new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+}
+async function prepare(reset = true, saved?: RestoredBattle) {
+  const loading = $("#loading");
+  if (!loading.hidden) return;
+  main.inert = true;
+  main.setAttribute("aria-busy", "true");
+  $("#loadingStage").textContent = `本編 ${stageCode(index)}　/　${stage.name}`;
+  $("#loadingStep").textContent = saved
+    ? "中断した戦闘を復元しています"
+    : "地形を生成しています";
+  loading.hidden = false;
+  try {
+    await afterPaint();
+    await buildFormation(reset, saved);
+  } catch (error) {
+    console.error(error);
+    menu();
+    modal(
+      saved ? "戦闘を復元できませんでした" : "部隊編成を開けませんでした",
+      "ステージを選択して、もう一度お試しください。",
+    );
+  } finally {
+    loading.hidden = true;
+    main.removeAttribute("aria-busy");
+    main.inert = false;
+  }
+}
+function missionSummary() {
+  const op = operations[index];
+  const { victory, defeat } = briefing(stage.mission);
+  return `<div class="missionSummary">
+    <div class="ordersText">
+      <h3>戦況</h3><p>${op.situation}</p>
+      <h3>今回の任務</h3><p>${op.order}</p>
+    </div>
+    <div class="conditions">
+      <h3>勝利条件 <span>制限時間 ${time(stage.time)}</span></h3><p>${victory}</p>
+      <h3>敗北条件</h3><p>${defeat}</p>
+    </div>
+  </div>`;
+}
+async function buildFormation(reset: boolean, saved?: RestoredBattle) {
+  if (!view) {
+    try {
+      view = new View();
+    } catch {
+      if (saved) menu();
+      modal(
+        "WebGL 2 が必要です",
+        "ブラウザのハードウェアアクセラレーションを有効にしてください。",
+      );
+      return;
+    }
+    input = new Controls(view, active, refresh);
+    // Dynamic browser chrome can change the playfield without a window resize.
+    new ResizeObserver(() => {
+      const hud = view.hud;
+      if (hud.clientWidth !== hud.width || hud.clientHeight !== hud.height)
+        resize();
+    }).observe(view.hud);
+  }
+  if (saved) {
+    ({ game, list, planned } = saved);
+    view.load(game);
+    enterBattle(saved);
+    return;
+  }
+  if (reset) {
+    list = stage.preset.slice();
+    planned = [];
+  }
+  briefingTab = 0;
+  placing = 0;
+  const op = operations[index];
+  game = new Game(stage, list, planned);
+  view.deploying = false;
+  view.forecast = forecast(game.world, op);
+  view.preview = true;
+  view.load(game);
+  $("#loadingStep").textContent = "戦場を描画しています";
+  await afterPaint();
+  screen = document.body.className = "prep";
+  const forecastKey = "◆ 敵の予想位置　➜ 予想進路";
+  const chapter = "第" + (index + 1) + "戦";
+  main.innerHTML = `<header><button data-do="menu">${icon("arrow-left")}ステージ選択</button>${options}
+  <nav class="storyNav"><button data-do="atlas">${icon("map")}全域図</button><button data-do="brief" data-i="0">作戦地図へ${icon("chevron-right")}</button></nav></header>
+ <section class="setup">
+ <div class="transmission" data-story>
+   <div class="episode"><div class="chapter"><i></i>${chapter}　／　${op.location}</div>
+   <h1>${stage.name}</h1>
+   <div class="dateline">${op.day}<span></span><b id="shotName"></b></div></div>
+   <div id="message" aria-live="polite" aria-atomic="true"></div>
+ </div>
+ <div class="operationTitle"><small>${chapter}　/　${stage.name}</small><h2>${op.location}　${op.title}</h2></div>
+ <div class="briefSteps">${["作戦地図", "部隊編成", "初期配置"].map((title, i) => `<button data-do="brief" data-i="${i}" aria-pressed="${i === 0}">${title}</button>`).join("")}</div>
+ <div class="rows">
+ <div id="situation">
+ ${missionSummary()}
+ <p class="intel"><b>${game.mission.title}の要点</b><br>${game.mission.brief.rules}</p>
+ <div class="orders"><strong>☆ 副任務</strong><p>${game.mission.secondary}</p></div>
+ <p class="intel"><b>敵情と地形</b><span class="forecastKey">${forecastKey}</span><br>${op.intel}</p>
+ <button class="replay" data-do="replay">${icon("radio")}無線を読む</button>
+ <button class="openMap" data-do="atlas" aria-label="エルディア共和国全図を拡大">${atlas(index, names)}${icon("maximize")}</button>
+ <p class="grading">主任務で辛勝。戦力を50％以上残すか、副任務を果たすと勝利。両方達成で大勝。</p>
+ </div>
+ <div id="formation">
+ <div class="summary" aria-live="polite"><span>固定 <b>${cost(stage.preset)}</b></span><span>使用 <b id="cost"></b> / ${stage.budget}</span><span class="remainder">残り <b id="remaining"></b></span></div>
+ <div class="unitHead">固定数は変更不可<span>単価　　配備数</span></div>${stage.available
+   .map((i) => {
+     const u = units[i];
+     return `<article><button class="inspect" data-do="inspect" data-i="${i}"><div>${insignia(u.mode)} ${u.name}<em><span class="fixedCount">${count(stage.preset, i) ? "固定 × " + count(stage.preset, i) : "追加枠"}</span>　<span id="extra${i}"></span></em></div></button><b>${u.cost}</b><button data-do="minus" data-i="${i}" aria-label="${u.name}を減らす">${icon("minus")}</button><strong id="n${i}"></strong><button data-do="plus" data-i="${i}" aria-label="${u.name}を追加">${icon("plus")}</button></article>`;
+   })
+   .join("")}
+   <div class="trialTip">${stage.tip}</div><div class="terrain-key"><b>地上部隊の進路</b>
+   <div><i></i>崖　地上部隊は通行不可</div>
+   <div><i></i>林の縁　車両55％・徒歩90％</div>
+   <div><i></i>未舗装路　速度110％</div><div><i></i>${game.mission.crossroads ? "生垣は歩兵のみ。黄緑の破線は畑の小道" : "密林は徒歩のみ。黄緑の破線は歩兵道"}</div></div></div>
+ </div>
+ <div id="placements" hidden></div>
+ <div class="briefActions">
+   <div class="storyControls">
+     <button data-do="previousLine" aria-label="前の通信">${icon("arrow-left")}</button>
+     <div id="lineNumber"></div>
+   </div>
+   <button data-do="advance">編成へ${icon("arrow-right")}</button><button class="primary" data-do="start">戦闘開始${icon("play")}</button>
+   <button class="nextLine" data-do="nextLine"><span>次へ</span>${icon("chevron-right")}</button>
+ </div></section>
+ <div id="deployGrid"></div>
+ <div class="mapname">${game.mission.rescue ? '<span class="roadKey">━ 街道</span>　<span class="pathKey">┄ 小道</span>' : `<span>${game.mission.title}　/　${time(stage.time)}</span>`}　<b>${forecastKey}</b></div>`;
+  counts();
+  if (reset) showLine(-1);
+  else switchBrief(0);
+  paint();
+}
+let shotIndex = 0,
+  shotBegan = 0,
+  shotFrame = 0;
+const stills = window.matchMedia("(prefers-reduced-motion: reduce)");
+function showLine(n: number) {
+  const story = operations[index].story;
+  if (n >= story.length) {
+    switchBrief(0);
+    return;
+  }
+  if (n < -1) return;
+  const overview = n === -1;
+  briefingTab = -1;
+  document.body.classList.add("inStory");
+  document.body.classList.toggle("overview", overview);
+  shotIndex = n;
+  view.deploying = false;
+  $(".rows").hidden = true;
+  $("#placements").hidden = true;
+  $(".mapname").hidden = true;
+  $("#deployGrid").replaceChildren();
+  const shot = story[Math.max(0, n)];
+  $("#shotName").textContent = overview ? game.mission.title : shot.place;
+  $("#message").innerHTML = overview
+    ? missionSummary()
+    : `<div class="speaker"><span class="signal" aria-hidden="true">${[5, 13, 19, 10, 16, 7, 11, 5].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 0.137}s"></i>`).join("")}</span>${shot.speaker}</div><div class="dialogue">${shot.lines.map((line) => `<span>${line}</span>`).join("")}</div>`;
+  $("#lineNumber").innerHTML = overview
+    ? "作戦概要"
+    : `<b>${pad(n + 1)}</b> ${story.map((_, k) => `<i class="${k <= n ? "heard" : ""}"></i>`).join("")} ${pad(story.length)}`;
+  const previous = $("[data-do=previousLine]");
+  previous.hidden = overview;
+  previous.setAttribute("aria-label", n === 0 ? "作戦概要に戻る" : "前の通信");
+  $(".nextLine span").textContent = overview
+    ? "無線を読む"
+    : n === story.length - 1
+      ? "作戦地図へ"
+      : "次へ";
+  shotBegan = performance.now();
+  resize();
+  shotBegan = performance.now();
+  sound(790, 0.085, 0, 0.07);
+}
+function storyFrame(now: number, force = false) {
+  const t = stills.matches
+    ? 1
+    : Math.min(1, Math.max(0, (now - shotBegan) / 7600));
+  if (!force && (shotFrame === Infinity || now - shotFrame < 1000 / 24)) return;
+  view.storyFrame(operations[index].story[Math.max(0, shotIndex)], t);
+  shotFrame = t === 1 ? Infinity : now;
+}
+function highlightTab(tab: number) {
+  briefingTab = tab;
+  document
+    .querySelectorAll<HTMLElement>(".briefSteps button")
+    .forEach((el, i) => el.setAttribute("aria-pressed", String(i === tab)));
+  $("[data-do=advance]").textContent = ["編成へ →", "配置へ →", "作戦地図へ"][
+    tab
+  ];
+}
+function switchBrief(tab: number) {
+  document.body.classList.remove("inStory", "overview");
+  highlightTab(tab);
+  $("#situation").hidden = tab !== 0;
+  $("#formation").hidden = tab !== 1;
+  view.deploying = tab === 2;
+  $(".rows").hidden = view.deploying;
+  $("#placements").hidden = !view.deploying;
+  $(".mapname").hidden = view.deploying;
+  if (view.deploying) deploymentList();
+  else {
+    const rows = $(".rows");
+    rows.scrollTop = 0;
+  }
+  resize();
+}
+function deploymentList() {
+  const team = game.team(0);
+  placing = Math.min(placing, team.length - 1);
+  const current = team[placing];
+  const panel = $("#placements"),
+    old = panel.scrollTop;
+  panel.innerHTML = `<p>部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。</p>
+  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${String.fromCharCode(65 + Math.floor(u.x / step) - stage.zones[0][0])}${Math.floor(u.z / step) - stage.zones[0][2] + 1}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
+  panel.scrollTop = old;
+  const chosen = $(".deployRoster [aria-pressed=true]");
+  if (
+    chosen.offsetTop < panel.scrollTop ||
+    chosen.offsetTop + chosen.offsetHeight >
+      panel.scrollTop + panel.clientHeight
+  )
+    chosen.scrollIntoView({ block: "nearest" });
+}
+function gridButtons() {
+  const grid = $("#deployGrid");
+  if (!view.deploying) {
+    grid.innerHTML = "";
+    return;
+  }
+  const team = game.team(0),
+    active = team[placing];
+  const occupied = team.map((u) => cell(u));
+  const size = Math.min(46, ((step * view.hud.width) / view.span) * 0.88);
+  const marker = (k: number, i: number) => {
+    const pos = center(k);
+    const [x, y] = view.project(pos, game.world.surface(pos));
+    const label =
+      String.fromCharCode(65 + Math.floor(pos.x / step) - stage.zones[0][0]) +
+      (Math.floor(pos.z / step) - stage.zones[0][2] + 1);
+    return `<button class="${i < 0 ? "vacant" : i === placing ? "chosenPin" : "occupied"}" style="left:${x}px;top:${y}px;--sz:${size}px" data-do="${i < 0 ? "locate" : "piece"}" data-i="${i < 0 ? k : i}" aria-label="${i < 0 ? active.d.name + "を" + label + "に配置" : team[i].d.name + pad(i + 1) + "を選択"}">${i < 0 ? "" : pad(i + 1)}</button>`;
+  };
+  const [x1, x2, z1, z2] = stage.zones[0];
+  let axes = "";
+  const axis = (i: number, j: number, t: string) => {
+    const [x, y] = view.project(
+      { x: (i + 0.5) * step, z: (j + 0.5) * step },
+      7,
+    );
+    return `<span style="left:${x}px;top:${y}px">${t}</span>`;
+  };
+  for (let x = x1; x <= x2; x++)
+    axes += axis(x, z1 - 1, String.fromCharCode(65 + x - x1));
+  for (let z = z1; z <= z2; z++) axes += axis(x1 - 1, z, String(z - z1 + 1));
+  grid.innerHTML =
+    axes +
+    game
+      .deploymentCells(active)
+      .filter((k) => !occupied.includes(k))
+      .map((k) => marker(k, -1))
+      .join("") +
+    occupied.map(marker).join("");
+}
+function changeRoster(type: number, add: boolean) {
+  const next = list.slice();
+  const cells: (number | undefined)[] = game.team(0).map((u) => cell(u));
+  if (add) {
+    cells.splice(next.length, 0, undefined);
+    next.push(type);
+  } else {
+    const i = next.lastIndexOf(type);
+    if (i < stage.preset.length) return;
+    next.splice(i, 1);
+    cells.splice(i, 1);
+  }
+  if (!validRoster(stage, next)) return;
+  try {
+    game = new Game(stage, next, cells);
+  } catch {
+    modal("空き地点がありません", "初期配置で部隊の位置を調整してください。");
+    return;
+  }
+  list = next;
+  placing = add ? list.length - 1 : 0;
+  view.place(game);
+  counts();
+  resize();
+}
+
+function counts() {
+  $("#cost").textContent = String(cost(list));
+  $("#remaining").textContent = String(stage.budget - cost(list));
+  for (const i of stage.available) {
+    const n = list.filter((a) => a === i).length;
+    const base = count(stage.preset, i);
+    $("#extra" + i).textContent = n > base ? "追加 ＋" + (n - base) : "";
+    $("#n" + i).textContent = String(n);
+    $<HTMLButtonElement>('[data-do=minus][data-i="' + i + '"]').disabled =
+      n <= base;
+    $<HTMLButtonElement>('[data-do=plus][data-i="' + i + '"]').disabled =
+      cost(list) + units[i].cost > stage.budget;
+  }
+  $<HTMLButtonElement>("[data-do=start]").disabled = !validRoster(stage, list);
+}
+function overviewFields() {
+  const aspect = view.hud.width / view.hud.height;
+  // Keep the western flag clear of the orders panel, and the starting
+  // formation above the bottom bar when the phone is held sideways.
+  if (view.hud.height < 520) {
+    view.span = Math.max(820, aspect * 510);
+    view.focus(center(46 * 64 + 24));
+  } else if (aspect > 1.2) {
+    view.span = Math.max(1024, aspect * 650);
+    view.focus(center(36 * 64 + 27));
+  } else {
+    view.span = 900;
+    view.focus(center(37 * 64 + 32));
+  }
+}
+function resize() {
+  if (screen !== "prep" && screen !== "battle") return;
+  $("#forecast")?.remove();
+  view.resizeViewport();
+  if (screen === "prep") {
+    if (briefingTab === -1) {
+      storyFrame(performance.now(), true);
+      return;
+    }
+    const r = $(".setup").getBoundingClientRect();
+    const W = view.hud.width,
+      H = view.hud.height,
+      portrait = r.width > W * 0.75;
+    const top = $("header").getBoundingClientRect().bottom;
+    const left = portrait ? 0 : r.right;
+    const w = W - left,
+      h = Math.max(
+        80,
+        (portrait ? r.top : H) - top - (view.deploying || portrait ? 0 : 42),
+      );
+    const [x1, x2, z1, z2] = stage.zones[0];
+    const x = view.deploying ? ((x1 + x2 + 1) * step) / 2 : 512;
+    const z = view.deploying ? ((z1 + z2 + 1) * step) / 2 : 512;
+    const scale = Math.min(
+      w / (view.deploying ? 209 : 1085),
+      h / (view.deploying ? 151 : 867),
+    );
+    view.span = W / scale;
+    view.x = x - left / 2 / scale;
+    view.z =
+      z -
+      (top + h / 2 - H / 2) / scale / Math.sin(view.pitch) -
+      (view.deploying ? 8 : game.mission.rescue ? 75 : 15) /
+        Math.tan(view.pitch);
+    view.update();
+    view.draw();
+    gridButtons();
+  } else if (screen === "battle") {
+    if (
+      (game.mission.crossroads || game.mission.evacuation) &&
+      game.elapsed < 3 &&
+      !game.paused
+    )
+      overviewFields();
+    else if (game.mission.rescue?.choosing) view.showReturnRoutes();
+    else view.update();
+  }
+}
+window.addEventListener("resize", resize);
+function start() {
+  try {
+    planned = game.team(0).map((u) => cell(u));
+    game = new Game(stage, list, planned);
+  } catch (e) {
+    modal("出撃できません", String(e));
+    return;
+  }
+  view.place(game);
+  enterBattle();
+}
+function initialCamera() {
+  view.angle = 0;
+  view.range = "attack";
+  const allies = game.team(0);
+  const xs = allies.map((u) => u.x);
+  const zs = allies.map((u) => u.z);
+  const left = Math.min(...xs),
+    right = Math.max(...xs);
+  view.span = Math.max(
+    (right - left + 60) * 1.58,
+    (view.hud.width / view.hud.height) * 245,
+    350,
+  );
+  view.focus({
+    x: (left + right) / 2 + view.span * 0.048,
+    z: (Math.min(...zs) + Math.max(...zs)) / 2 - 40,
+  });
+  if (game.mission.rescue) {
+    const { home, junction } = game.mission.rescue;
+    view.span = Math.max(405, (view.hud.width / view.hud.height) * 313);
+    view.focus({ x: home.x + 32, z: (home.z + junction.z) / 2 });
+    view.selected = new Set(
+      allies.filter((u) => u.d.mode === "wheel").slice(0, 1),
+    );
+  }
+  if (game.mission.crossroads || game.mission.evacuation) {
+    overviewFields();
+    view.selected = new Set(allies);
+  }
+  if (game.mission.railway) {
+    view.span = Math.max(640, (view.hud.width / view.hud.height) * 610);
+    view.focus(center(41 * 64 + 36));
+    view.selected = new Set(allies);
+  }
+}
+function enterBattle(saved?: RestoredBattle) {
+  $("#forecast")?.remove();
+  screen = document.body.className = "battle";
+  input.reset();
+  view.preview = false;
+  view.deploying = false;
+  view.resizeViewport();
+  if (saved) {
+    const { x, z, span, angle, range, elevation } = saved.view;
+    Object.assign(view, { x, z, span, angle, range, selected: saved.selected });
+    if (view.elevation !== elevation) view.toggleElevation();
+    input.groups = saved.groups;
+    view.update();
+  } else initialCamera();
+  register = false;
+  notice = undefined;
+  until = 0;
+  game.event = (msg, p) => {
+    const [x, y] = view.project(p),
+      pan = (x / view.hud.width) * 2 - 1;
+    if (msg === "着弾" || msg === "発射") {
+      sound(
+        msg === "発射" ? 190 : 80,
+        0.17,
+        pan,
+        0.16 / (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2),
+      );
+      return;
+    }
+    if (msg === "撃破" || msg === "撃破されました")
+      sound(62, 0.63, pan, 0.28 / (1 + pan ** 2));
+    if (
+      msg === "撃破" ||
+      (msg === "発見" && game.mission.rescue && !game.mission.rescue.contacted)
+    )
+      return;
+    const label =
+      msg === "発見"
+        ? "敵機を発見"
+        : msg === "被弾"
+          ? "味方が被弾"
+          : msg === "撃破されました"
+            ? "味方機を喪失"
+            : msg;
+    if (
+      !notice ||
+      performance.now() > until ||
+      $("#notice").textContent !== label
+    )
+      sound(950);
+    notice = msg === "発見" ? p : { x: p.x, z: p.z };
+    until = performance.now() + 2600;
+    $("#notice").textContent = label;
+    $("#notice").hidden = false;
+  };
+  main.innerHTML = `<div class="top"><button data-do="roster" aria-label="機体一覧">${icon("list")}</button><span class="battle-name">${stage.name}</span><b id="timer"></b>
+ <div id="score" role="group" aria-label="残存戦力" title="残存戦力（未発見の敵を含む）">
+ <span>自軍 <strong id="ally-score"></strong></span><span>敵軍 <strong id="enemy-score"></strong></span>
+ </div></div>
+ <div id="objectives">
+   <button data-do="briefing" aria-haspopup="dialog" aria-label="勝利条件" aria-describedby="missionStatus" title="勝利条件と任務の進捗を確認">
+     <span class="goalLabel">${icon("flag")}勝利条件</span><span id="missionStatus"></span>
+   </button>
+   ${game.mission.zones.map((z, i) => `<button data-do="objective" data-i="${i}" title="${z.label}に視点移動">${z.label}</button>`).join("")}${game.mission.transport ? '<button data-do="transport">輸送車</button>' : ""}
+ </div>
+ ${
+   game.mission.rescue
+     ? `<div id="radioGuide">
+ <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車両で迂回</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
+     : game.mission.evacuation
+       ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
+       <p aria-live="polite"></p>
+       <div><button data-do="wing" data-i="0">西隊</button><button data-do="wing" data-i="1">東隊</button>
+       ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${i === 2 ? "橋" : z.label}へ</button>`).join("")}</div>
+       <div class="convoy">${game.mission.evacuation.cars.map((_, i) => `<button data-do="locateVan" data-i="${i}"></button><button data-do="holdVan" data-i="${i}"></button>${i === 0 ? '<button data-do="parkVan" title="救護車Aを西の待避所で待たせる">待避</button>' : ""}`).join("")}</div></div>`
+       : game.mission.crossroads
+         ? `<div id="radioGuide" class="railGuide wheatGuide">
+ <div id="income"></div><p aria-live="polite"></p>
+ <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">別働隊</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
+ </div>`
+         : game.mission.railway
+           ? `<div id="radioGuide" class="railGuide">
+ <p aria-live="polite"></p>
+ <div><button data-do="railOrder" data-i="0">分岐器へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
+ </div>`
+           : ""
+ }
+ <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span>${options}<button data-do="menu">撤退</button></div>
+ <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
+ <div id="probe" hidden><span></span></div>
+ <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false" title="標高と等高線を表示">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
+ <div class="timeControls">
+ <button id="pauseToggle" data-do="pause" aria-label="一時停止">${icon("pause")}一時停止</button>
+ <button id="fastToggle" data-do="fast" aria-pressed="false" title="接敵・拠点の競合や自軍拠点への侵入で等速に戻ります">${icon("fast-forward")}<span>4倍速</span></button>
+ </div>
+ <div class="commands"><div id="chosen"></div><div class="tools">
+ <button data-do="all">${icon("users")}全選択</button><button data-do="box">${icon("scan")}範囲</button><button data-do="clear">${icon("x")}解除</button>
+ <button data-do="stop" aria-keyshortcuts="H" title="選択した部隊を停止（H）">${icon("square")}停止</button>
+ <button data-do="range" title="攻撃圏 → 索敵圏 → 表示OFF"></button><button data-do="fit" aria-label="全景">${icon("maximize")}</button>
+ <button data-do="register">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}">${i}</button>`).join("")}</div></div>`;
+  const map = $<HTMLCanvasElement>("#map");
+  input.bindMinimap(map, view, active);
+  if (saved) {
+    map.hidden = saved.view.mapHidden;
+    $("[data-do=elevation]").setAttribute(
+      "aria-pressed",
+      String(view.elevation),
+    );
+    setPaused(true);
+    $("#planning strong").textContent = "戦闘を復元";
+    $("#planning > span").textContent =
+      "一時停止中です。再開前に指示を出せます";
+  } else {
+    paint();
+    refresh();
+    saveBattle();
+  }
+  sample = last = performance.now();
+  frames = 0;
+  acc = 0;
+}
+function hitLabel(unit: Unit, id: number, enemy: Unit) {
+  const estimate = shotAccuracy(unit, id, enemy);
+  if (!estimate) return "";
+  const { chance, shooterPenalty, targetPenalty, bonus } = estimate;
+  const losses = [
+    estimate.elevation
+      ? "高低差" +
+        (estimate.elevation > 0 ? "＋" : "−") +
+        Math.abs(estimate.elevation)
+      : "",
+    bonus ? "観測＋" + bonus : "",
+    shooterPenalty ? "自機−" + shooterPenalty : "",
+    targetPenalty ? "敵−" + targetPenalty : "",
+  ].filter(Boolean);
+  return (
+    "命中率" +
+    chance +
+    "%" +
+    (losses.length ? "［" + losses.join(" ") + "］" : "")
+  );
+}
+function remainingTime() {
+  return time(Math.ceil(Math.max(0, game.stage.time - game.elapsed)));
+}
+function refresh() {
+  if (screen !== "battle") return;
+  const team = game.team(0);
+  for (const u of view.selected) if (!u.hp) view.selected.delete(u);
+  const chosen = [...view.selected];
+  const label = (u: Unit) =>
+    (game.mission.rescue?.carrier === u ? "記録班" : u.d.name) +
+    " " +
+    (u.id + 1) +
+    (u.mounted ? "（乗車中）" : "");
+  const unit = chosen[0];
+  const names = chosen
+    .map((u) => label(u) + (u.target?.seen ? " → 優先 " + u.target.d.name : ""))
+    .join(" ・ ");
+  let description = chosen.length
+    ? chosen.length + "機選択中　" + names
+    : "自軍の機体を選択";
+  if (view.range === "attack" && chosen.length > 1) {
+    const range = Math.max(...chosen.map(maxRange));
+    description =
+      chosen.length +
+      "機選択中　" +
+      (range ? "基準最大射程 " + range + "m" : "攻撃不可") +
+      "　" +
+      names;
+  } else if (
+    chosen.length === 1 &&
+    ["strike", "air", "ew"].includes(unit.d.mode)
+  ) {
+    const status =
+      unit.d.mode === "ew"
+        ? `自動妨害 ${jamRadius}m`
+        : unit.d.mode === "air"
+          ? "自動観測"
+          : unit.target?.seen
+            ? "突入 → " + unit.target.d.name
+            : "敵を指定して突入（1回）";
+    description = [
+      label(unit),
+      status,
+      (unit.jammed ? "妨害中・" : "") + "索敵 " + sightOf(unit) + "m",
+    ].join("　");
+  } else if (
+    chosen.length === 1 &&
+    view.range === "attack" &&
+    priorityMode(unit)
+  ) {
+    const enemy = unit.target!;
+    const id = unit.d.guns.find((id) => weapons[id].targets[enemy.d.mode]);
+    const profile =
+      id === undefined ? undefined : weapons[id].targets[enemy.d.mode];
+    const blocked = id === undefined ? "" : game.blockedBy(unit, enemy, id);
+    const status =
+      blocked ||
+      (unit.d.mode === "deploy" && id !== undefined
+        ? game.artilleryStatus(unit)
+        : "");
+    const distance = dist(unit, enemy);
+    const estimate =
+      id === undefined || blocked ? "" : hitLabel(unit, id, enemy);
+    description = [
+      "優先 " + enemy.d.name,
+      estimate ? `${Math.round(distance)}m・${estimate}` : "",
+      status,
+      id === undefined || !profile
+        ? "攻撃不可"
+        : weapons[id].name +
+          " " +
+          Math.round(reachAt(unit, profile.range, enemy.y, enemy.d.mode)) +
+          "m　威力" +
+          profile.power +
+          "（ダメージ" +
+          damage(profile.power, enemy.d.armor) +
+          "）",
+      label(unit),
+    ]
+      .filter(Boolean)
+      .join("　");
+  } else if (chosen.length === 1 && unit.d.mode === "deploy") {
+    const range =
+      view.range === "sight"
+        ? "基準索敵 " + unit.d.sight + "m"
+        : view.range === "attack"
+          ? "射程 " + maxRange(unit) + "m"
+          : "";
+    const target = game.acquire(unit, unit.d.guns[0]);
+    const estimate =
+      target && view.range === "attack"
+        ? hitLabel(unit, unit.d.guns[0], target)
+        : undefined;
+    description = [
+      label(unit),
+      game.artilleryStatus(unit),
+      estimate,
+      range,
+      unit.target?.seen ? "→ 優先 " + unit.target.d.name : "",
+    ]
+      .filter(Boolean)
+      .join("　");
+  } else if (unit && chosen.length === 1 && view.range !== "off") {
+    const info =
+      view.range === "sight"
+        ? "基準索敵 " + unit.d.sight + "m"
+        : !unit.d.guns.length
+          ? "非武装"
+          : unit.d.guns
+              .map((id, i) => {
+                const gun = weapons[id];
+                const target = game.acquire(unit, id);
+                const matchup = target && gun.targets[target.d.mode];
+                const name = (i ? "┄ " : "━ ") + gun.name;
+                return target && matchup
+                  ? name +
+                      " " +
+                      Math.round(
+                        reachAt(unit, matchup.range, target.y, target.d.mode),
+                      ) +
+                      "m → " +
+                      target.d.name +
+                      "（威力" +
+                      matchup.power +
+                      "・" +
+                      hitLabel(unit, id, target) +
+                      "）"
+                  : name + " 基準" + gun.range + "m";
+              })
+              .join("　");
+    description =
+      label(unit) +
+      "　" +
+      info +
+      (unit.target?.seen ? " → 優先 " + unit.target.d.name : "");
+  }
+  if (chosen.length === 1 && unit.d.mode === "foot") {
+    const post = game.mission.zones.find(
+      (z) => z.owner === 0 && z.income === 2 && dist(unit, z) <= radius,
+    );
+    if (post) description = post.label + " 守備 ＋2点/秒　" + description;
+  }
+  const march = chosen.find((u) => u.march && u.path.length)?.march;
+  if (
+    march &&
+    team.filter((u) => u.march === march && u.path.length).length > 1
+  )
+    description = "隊形移動　" + description;
+  if (
+    chosen.length === 1 &&
+    unit.d.mode === "foot" &&
+    game.world.tiles[cell(unit)].forest === 2
+  )
+    description = "密林・徒歩　" + description;
+  const solo = chosen.length === 1 && !flying(unit.d.mode);
+  if (solo) {
+    const t = unit.target;
+    const dh = t?.seen && !flying(t.d.mode) ? Math.round(unit.y - t.y) : 0;
+    description =
+      "標高" +
+      Math.round(unit.y - 4) +
+      "m" +
+      (dh
+        ? "（敵より" + Math.abs(dh) + "m" + (dh > 0 ? "高い" : "低い") + "）"
+        : "") +
+      "　" +
+      description;
+  }
+  $("#chosen").textContent = description;
+  $<HTMLButtonElement>("[data-do=stop]").disabled = !chosen.some(
+    (u) => u.path.length || u.target,
+  );
+  $("#reliefKey").hidden = !view.elevation;
+  $("#probe").hidden = !view.elevation;
+  if (view.elevation) {
+    const h = view.centreHeight();
+    const dh = solo && h !== undefined ? h - Math.round(unit.y - 4) : 0;
+    $("#probe span").textContent =
+      h === undefined
+        ? "範囲外"
+        : "標高 " +
+          h +
+          "m" +
+          (dh ? "　自機比 " + (dh > 0 ? "+" : "") + dh + "m" : "");
+  }
+  const metres =
+    [1, 2, 5, 10, 20, 25, 50, 100, 200, 500]
+      .filter(
+        (n) =>
+          (n * view.hud.width) / view.span <=
+          Math.min(110, view.hud.width * 0.19),
+      )
+      .at(-1) ?? 1;
+  const rule = $("#metreRule");
+  rule.style.width = (metres * view.hud.width) / view.span + "px";
+  rule.textContent = metres + " m";
+  $("#timer").textContent = remainingTime();
+  const m = game.mission;
+  if (m.kind !== "classic") {
+    const pts = m.points.map((n) => Math.floor(n + 1e-7));
+    $("#missionStatus").innerHTML = m.evacuation
+      ? `脱出 ${m.evacuation.count}/2`
+      : m.rescue
+        ? m.rescue.status
+        : m.railway
+          ? `防衛　侵入 ${Math.floor(m.railway.points.progress)}/20秒`
+          : m.kind === "control"
+            ? `<b>${pts[0]}</b> 対 <b style="color:#ff8973">${pts[1]}</b>　/ ${targetScore}`
+            : m.kind === "escort"
+              ? `護衛 HP ${Math.ceil(m.transport!.hp)}`
+              : `防衛　侵入 ${Math.floor(m.zones[0].progress)}/20秒`;
+    m.zones.forEach((z, i) => {
+      const btn = $('[data-do=objective][data-i="' + i + '"]');
+      btn.style.color = z.contested
+        ? "#ffc767"
+        : z.owner === 0
+          ? "#61fbe2"
+          : z.owner === 1
+            ? "#ff8973"
+            : "white";
+      btn.textContent =
+        z.label +
+        (z.contested
+          ? " ⚔"
+          : z === m.railway?.signal && z.owner < 0 && !z.progress
+            ? " 消灯"
+            : z.progress && m.kind !== "defend" && z !== m.railway?.points
+              ? " " + Math.floor((z.progress / captureSeconds) * 100) + "%"
+              : z.income
+                ? " +" + z.income
+                : "");
+    });
+  }
+  if (m.crossroads) {
+    const r = m.crossroads;
+    const stats = `<b>自軍 +${r.income(0)}/秒</b><b>敵軍 +${r.income(1)}/秒</b><span>歩兵守備 ${Math.min(2, r.defended(game))}/2</span>`;
+    const income = $("#income");
+    if (income.innerHTML !== stats) income.innerHTML = stats;
+    $<HTMLButtonElement>("[data-do=detach]").disabled =
+      !r.detachment(game).length;
+  }
+  if (m.evacuation) {
+    const r = m.evacuation;
+    const park = $<HTMLButtonElement>("[data-do=parkVan]");
+    park.hidden = !r.canPark;
+    r.cars.forEach((u, i) => {
+      const focus = $<HTMLButtonElement>(`[data-do=locateVan][data-i="${i}"]`);
+      focus.textContent =
+        u.ambulance +
+        " " +
+        (r.delivered[i]
+          ? "脱出"
+          : u.hp
+            ? Math.ceil((u.hp / u.d.hp) * 100) + "%"
+            : "救護所");
+      focus.title = "救護車" + u.ambulance + "の位置へ";
+      const stop = $<HTMLButtonElement>(`[data-do=holdVan][data-i="${i}"]`);
+      stop.disabled = !u.hp;
+      stop.textContent = u.waiting ? "発進" : "停止";
+      stop.setAttribute("aria-label", u.d.name + "を" + stop.textContent);
+      stop.setAttribute("aria-pressed", String(!!u.waiting));
+    });
+    for (const i of [0, 1])
+      $<HTMLButtonElement>(`[data-do=wing][data-i="${i}"]`).disabled = !r.wing(
+        game,
+        i,
+      ).length;
+  }
+  if (m.railway || m.crossroads || m.evacuation) {
+    const r = (m.railway ?? m.crossroads ?? m.evacuation)!;
+    const msg = $("#radioGuide p");
+    const text = r.guidance(game);
+    if (msg.textContent !== text) msg.textContent = text;
+    $("[data-do=briefing]").classList.toggle(
+      "breach",
+      !!m.railway?.points.progress,
+    );
+    for (const b of document.querySelectorAll<HTMLButtonElement>(
+      "[data-do=railOrder],[data-do=siteOrder]",
+    ))
+      b.disabled = !chosen.length;
+  }
+  const speed = $<HTMLButtonElement>("#fastToggle");
+  speed.setAttribute("aria-pressed", String(game.fast));
+  $("#fastToggle span").textContent = game.fast ? "等速へ" : "4倍速";
+  speed.disabled = !game.fast && !game.canAccelerate;
+  if (m.rescue) {
+    const r = m.rescue;
+    const msg = $("#radioGuide p");
+    const guide = r.guidance(game);
+    if (msg.textContent !== guide) msg.textContent = guide;
+    $("[data-do=squads]").textContent = r.carrier
+      ? "記録班を選択"
+      : r.unlocked
+        ? "歩兵1班を選択"
+        : "歩兵を選択";
+    const task = $<HTMLButtonElement>("[data-do=task]");
+    task.disabled =
+      !r.carrier &&
+      (!chosen.length ||
+        (r.unlocked && !chosen.some((u) => u.d.mode === "foot")));
+    task.textContent = r.carrier
+      ? `街道・${r.roadParty(chosen).length}隊`
+      : r.dropped
+        ? "選択班を記録へ"
+        : r.unlocked
+          ? "選択隊を哨所へ"
+          : "選択隊を分岐へ";
+    $("#routeKey").hidden = !r.choosing;
+    $("[data-do=trail]").hidden = !r.carrier;
+  }
+  const allied = score(team),
+    enemy = score(game.team(1));
+  $("#ally-score").textContent = allied.toFixed(1);
+  $("#enemy-score").textContent = enemy.toFixed(1);
+  $("#score").style.setProperty(
+    "--share",
+    (allied + enemy ? (100 * allied) / (allied + enemy) : 50) + "%",
+  );
+  const roster = team
+    .map(
+      (u) =>
+        `<div><button class="${view.selected.has(u) ? "on" : ""}" data-do="unit" data-i="${u.id}">${insignia(u.type === -1 ? "cargo" : u.d.mode)}${u.id + 1}　${u.d.name}　${Math.ceil(u.hp)}</button><button data-do="type" data-i="${u.type}">同種</button></div>`,
+    )
+    .join("");
+  if ($("#roster").dataset.content !== roster) {
+    $("#roster").innerHTML = roster;
+    $("#roster").dataset.content = roster;
+  }
+  const rangeButton = $("[data-do=range]");
+  rangeButton.dataset.range = view.range;
+  rangeButton.textContent = {
+    attack: "攻撃圏",
+    sight: "索敵圏",
+    off: "表示OFF",
+  }[view.range];
+  for (const [id, on] of [
+    ["box", input.box],
+    ["register", register],
+  ] as const)
+    $("[data-do=" + id + "]").classList.toggle("on", on);
+  document.querySelectorAll("[data-do=group]").forEach((b, i) =>
+    b.classList.toggle(
+      "on",
+      input.groups[i].some((u) => u.hp),
+    ),
+  );
+  if (
+    performance.now() > until ||
+    (notice &&
+      "seen" in notice &&
+      (!(notice as Unit).seen || !(notice as Unit).hp))
+  ) {
+    $("#notice").hidden = true;
+    notice = undefined;
+  }
+}
+function modal(title: string, body: string, buttons = "") {
+  dialog.innerHTML = `<h2>${title}</h2>${body}<div class="actions">${buttons || '<button data-do="close">閉じる</button>'}</div>`;
+  paint();
+  if (!dialog.open) dialog.showModal();
+}
+function setPaused(paused: boolean) {
+  if (
+    !active() ||
+    (game.paused === paused && $("#planning").hidden === !paused)
+  )
+    return;
+  game.paused = paused;
+  input.stop();
+  view.area = undefined;
+  const button = $(paused ? '[data-do="pause"]' : '[data-do="resume"]');
+  button.dataset.do = paused ? "resume" : "pause";
+  button.setAttribute("aria-label", paused ? "再開" : "一時停止");
+  button.innerHTML =
+    icon(paused ? "play" : "pause") + (paused ? "再開" : "一時停止");
+  $("#planning strong").textContent = "一時停止中";
+  $("#planning > span").textContent = "指示は再開後に実行";
+  $("#planning").hidden = !paused;
+  $("#perf").hidden = paused;
+  paint();
+  sample = last = performance.now();
+  frames = 0;
+  refresh();
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    screen === "prep" &&
+    briefingTab === -1 &&
+    !dialog.open &&
+    !main.inert &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey
+  ) {
+    if (["Space", "ArrowRight", "ArrowLeft", "Escape"].includes(e.code)) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.code === "Escape") switchBrief(0);
+      else showLine(shotIndex + (e.code === "ArrowLeft" ? -1 : 1));
+    }
+    return;
+  }
+  if (!active() || e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey)
+    return;
+  e.preventDefault();
+  if (!e.repeat) setPaused(!game.paused);
+});
+// A small synchronous write can finish during pagehide, even if the browser
+// suspends the tab before an asynchronous database transaction can commit.
+let lastSave: string | null = null;
+let saveFailed = false;
+function saveWarning(message: string) {
+  if (saveFailed) return;
+  saveFailed = true;
+  until = performance.now() + 6000;
+  notice = undefined;
+  $("#notice").textContent = message;
+  $("#notice").hidden = false;
+}
+function saveBattle() {
+  if (screen !== "battle" || game.result) return;
+  try {
+    // A suspended tab must not overwrite a battle resumed in another tab.
+    if (localStorage.getItem(battleKey) !== lastSave)
+      return saveWarning(
+        "別のタブで戦闘が更新されたため、この画面の自動保存を停止しました",
+      );
+    const { x, z, angle, span, range, elevation, selected } = view;
+    const data = encodeBattle(game, planned, {
+      x,
+      z,
+      angle,
+      span,
+      range,
+      elevation,
+      mapHidden: $("#map").hidden,
+      selected: [...selected].map((u) => u.id),
+      groups: input.groups.map((group) => group.map((u) => u.id)),
+    });
+    if (data !== lastSave) localStorage.setItem(battleKey, data);
+    lastSave = data;
+    saveFailed = false;
+  } catch (error) {
+    if (!saveFailed) console.warn("戦闘を保存できませんでした", error);
+    saveWarning(
+      "自動保存できません。ブラウザの空き容量や設定を確認してください",
+    );
+  }
+}
+function clearBattle() {
+  try {
+    if (localStorage.getItem(battleKey) === lastSave)
+      localStorage.removeItem(battleKey);
+    lastSave = null;
+  } catch (error) {
+    console.warn("中断データを削除できませんでした", error);
+  }
+  saveFailed = false;
+}
+function suspendBattle() {
+  if (screen !== "battle" || game.result) return;
+  setPaused(true);
+  saveBattle();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) suspendBattle();
+});
+window.addEventListener("pagehide", suspendBattle);
+window.setInterval(() => {
+  if (!document.hidden) saveBattle();
+}, 5000);
+preventPageZoom();
+function finish() {
+  screen = "result";
+  const firstClear = !best(index);
+  const {
+    sides,
+    won: win,
+    stars: n,
+    grade,
+    secondary,
+    retained,
+  } = report(game);
+  const [ours, theirs] = sides;
+  const mission = game.mission;
+  const epilogue =
+    mission.rescue?.epilogue ??
+    mission.railway?.epilogue ??
+    mission.crossroads?.epilogue ??
+    mission.evacuation?.epilogue;
+  const row = (title: string, a: string | number, b: string | number) =>
+    `<tr><th>${title}</th><td>${a}</td><td>${b}</td></tr>`;
+  const check = (ok: boolean, text: string) =>
+    `<li class="${ok ? "passed" : ""}">${ok ? "✓" : "―"}　${text}</li>`;
+  let ok = true;
+  if (win) {
+    prefs.campaignStars[index] = Math.max(n, best(index));
+    ok = save();
+  }
+  main.innerHTML = "";
+  dialog.classList.add("debrief");
+  modal(
+    `<small>本編 ${stageCode(index)}　/　${stage.name}</small><div class="verdict ${win ? "" : "loss"}">${grade} ${stars(n)}</div>`,
+    `<div class="outcome"><strong>${mission.title}　${game.result === "引き分け" ? "同点・任務未達" : mission.reason}</strong><span>経過 ${time(Math.floor(game.elapsed))}</span></div>
+    <table><thead><tr><th>戦闘記録</th><th>自軍</th><th>敵軍</th></tr></thead><tbody>
+      ${mission.kind === "control" ? row("制圧点", Math.floor(mission.points[0] + 1e-7), Math.floor(mission.points[1] + 1e-7)) : ""}
+      ${row("残存戦力", ours.power.toFixed(1), theirs.power.toFixed(1))}
+      ${row("戦力残存率", Math.floor(ours.ratio * 100) + "%", Math.floor(theirs.ratio * 100) + "%")}
+      ${row("生存数 / 出撃数", ours.remaining + " / " + ours.count, theirs.remaining + " / " + theirs.count)}
+      ${row("損失数", ours.lost, theirs.lost)}
+    </tbody></table>
+    <ul>${check(win, "主任務を達成")}${check(retained, "自軍の戦力を50%以上維持")}${check(secondary, mission.secondary)}</ul>
+    ${win && epilogue ? `<p class="epilogue">${epilogue}</p>` : ""}
+    <div class="record">${!win ? "主任務未達のため星なし　" : ""}${!ok ? "保存できませんでした" : win && firstClear ? "初回クリア　" : ""}最高評価　${best(index) ? grades[best(index)] : "未クリア"}</div>`,
+    '<button data-do="menu">ステージ選択</button><button data-do="retry">再挑戦</button>' +
+      (win && index < stages.length - 1
+        ? '<button data-do="next">次へ</button>'
+        : ""),
+  );
+}
+dialog.oncancel = (e) => {
+  e.preventDefault();
+  dialog
+    .querySelector<HTMLButtonElement>("[data-do=close],[data-do=resume]")
+    ?.click();
+};
+document.addEventListener("click", (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>("button[data-do]");
+  if (
+    !b &&
+    screen === "prep" &&
+    briefingTab === -1 &&
+    !main.inert &&
+    !dialog.open &&
+    (e.target as Element).closest("[data-story]")
+  ) {
+    showLine(shotIndex + 1);
+    return;
+  }
+  if (!b || b.disabled || main.inert) return;
+  const i = Number(b.dataset.i),
+    action = b.dataset.do;
+  switch (action) {
+    case "compare": {
+      stopStudio?.();
+      stopStudio = undefined;
+      const show = (k = 1) => {
+        dialog.innerHTML = comparison(i, k);
+        const sort = $<HTMLSelectElement>("#sortMetric");
+        sort.onchange = () => {
+          show(Number(sort.value));
+          $("#sortMetric").focus({ preventScroll: true });
+        };
+      };
+      show();
+      dialog.scrollTop = 0;
+      break;
+    }
+    case "inspect": {
+      stopStudio?.();
+      dialog.classList.add("hangar");
+      if (b.closest(".carousel")) {
+        const opponent = $<HTMLSelectElement>("#opponent");
+        $(".specs").innerHTML = specifications(
+          i,
+          Number(opponent.disabled ? opponent.dataset.target : opponent.value),
+        );
+        $(".galleryBar [data-do=compare]").dataset.i = String(i);
+        dialog
+          .querySelectorAll(".carousel button")
+          .forEach((btn) => btn.classList.toggle("on", btn === b));
+      } else {
+        trial = newTrial();
+        dialog.innerHTML = gallery(i);
+        dialog.scrollTop = 0;
+        if (!dialog.open) dialog.showModal();
+      }
+      bindMatchup($(".specs"), i, trial);
+      try {
+        stopStudio = inspect($(".turntable"), i);
+      } catch (e) {
+        dialog.classList.remove("hangar");
+        modal(
+          "機体図鑑",
+          "WebGL 2 の描画に失敗しました。ブラウザの設定を確認してください。",
+        );
+        console.error(e);
+      }
+      break;
+    }
+    case "debrief":
+      if (screen === "departure") finish();
+      break;
+    case "stage":
+      if (unlocked(i)) {
+        index = i;
+        menu();
+      }
+      break;
+    case "menu":
+      if (screen === "battle") clearBattle();
+      dialog.close();
+      menu();
+      break;
+    case "next":
+      dialog.close();
+      index++;
+      stage = stages[index];
+      prepare();
+      break;
+    case "prepare":
+      prepare();
+      break;
+    case "retry":
+      dialog.close();
+      prepare(false);
+      break;
+    case "atlas":
+      modal("エルディア共和国　全域図", atlas(index, names));
+      break;
+    case "nextLine":
+      showLine(shotIndex + 1);
+      break;
+    case "previousLine":
+      showLine(shotIndex - 1);
+      break;
+    case "replay":
+      showLine(0);
+      break;
+    case "brief":
+      switchBrief(i);
+      break;
+    case "advance":
+      switchBrief(briefingTab < 0 ? 1 : (briefingTab + 1) % 3);
+      break;
+    case "piece":
+      placing = i;
+      deploymentList();
+      gridButtons();
+      break;
+    case "locate":
+      if (game.reposition(game.team(0)[placing], i)) {
+        deploymentList();
+        resize();
+      }
+      break;
+    case "autoPlace":
+      game = new Game(stage, list);
+      view.place(game);
+      deploymentList();
+      resize();
+      break;
+    case "plus":
+    case "minus":
+      changeRoster(i, action === "plus");
+      break;
+    case "start":
+      start();
+      break;
+    case "pause":
+    case "resume":
+      setPaused(action === "pause");
+      break;
+    case "close":
+      dialog.close();
+      break;
+    case "help":
+      modal(
+        "操作ガイド",
+        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。任務達成で★1・辛勝。残存戦力50%以上と副任務達成で各★1を追加し、★2は勝利、★3は大勝です。固定配備は削除できません。予算を残しても出撃できます。制圧戦では占領した拠点を離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。未発見の敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。接敵、拠点の競合、自軍拠点への侵入時は自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上同士では高い側ほど索敵と直射が有利です。30m高いと索敵＋30％、直射の射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。稜線の裏と急な崖の直下は死角です。航空機が関わる判定と迫撃砲の間接射撃にはこの距離・命中補正はありません。</p><p><b>攻撃圏</b>　味方を選ぶと、橙の実線で主武器、破線で副武器の地形に応じた射程の外縁を表示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。橙の塗りは味方が索敵済みで射線の通る対地範囲の目安です。攻撃可能な敵の印には装填中も橙の枠が付きます。展開前の砲台は点線で予定射程を示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は停止3秒で展開。味方が発見した目標へ崖や森を越えて間接射撃します。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。制圧戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが視認中の敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動命令や失探で中止します。電子戦車両は半径180mの敵ドローンの索敵を半減。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
+      );
+      break;
+    case "settings":
+      modal(
+        "設定",
+        ["マスター音量", "効果音", "BGM"]
+          .map(
+            (s, i) =>
+              `<label>${s}<input type="range" min="0" max="100" value="${prefs.volume[i]}"></label>`,
+          )
+          .join("") +
+          `<label>画面端スクロール<input type="checkbox" id="edgeScroll"></label><label>スクロール速度 <output id="speedValue"></output><input id="speed" type="range" min="25" max="200" step="5"></label><label>描画解像度<select id="quality"><option value="0.7">軽量</option><option value="1">標準</option><option value="1.5">高精細</option></select></label><label>戦闘中のFPS表示<input type="checkbox" id="meter"></label>`,
+      );
+      const quality = $<HTMLSelectElement>("#quality"),
+        meter = $<HTMLInputElement>("#meter");
+      const edge = $<HTMLInputElement>("#edgeScroll"),
+        speed = $<HTMLInputElement>("#speed");
+      edge.checked = prefs.edgeScroll;
+      edge.onchange = () => {
+        prefs.edgeScroll = edge.checked;
+        save();
+      };
+      speed.value = String(prefs.scrollSpeed);
+      $("#speedValue").textContent = speed.value + "%";
+      speed.oninput = () => {
+        prefs.scrollSpeed = Number(speed.value);
+        $("#speedValue").textContent = speed.value + "%";
+      };
+      speed.onchange = save;
+      quality.value = String(prefs.resolution);
+      quality.onchange = () => {
+        prefs.resolution = Number(quality.value);
+        resize();
+        save();
+      };
+      meter.checked = prefs.meter;
+      meter.onchange = () => {
+        prefs.meter = meter.checked;
+        save();
+      };
+      dialog
+        .querySelectorAll<HTMLInputElement>('input[type="range"]:not(#speed)')
+        .forEach(
+          (el, i) =>
+            (el.oninput = () => {
+              prefs.volume[i] = +el.value;
+              save();
+            }),
+        );
+      break;
+    default:
+      if (!active()) return;
+      switch (action) {
+        case "briefing": {
+          setPaused(true);
+          const m = game.mission;
+          modal(
+            `${m.title}<span>残り ${remainingTime()}</span>`,
+            `<div class="battleBrief" tabindex="0" aria-label="任務の詳細">
+              ${missionSummary()}
+              ${m.kind === "classic" ? "" : `<b>現在　${$("#missionStatus").textContent}</b>`}
+              <p>${m.brief.rules}</p>
+              ${m.secondary ? `<div class="orders"><strong>☆ 副任務　${m.bonus(game) ? "現在達成中" : "未達成"}</strong><p>${m.secondary}</p></div>` : ""}
+            </div>`,
+            '<span>一時停止中　閉じた後は左下の「再開」で続行</span><button data-do="close">閉じる</button>',
+          );
+          break;
+        }
+        case "wing":
+          view.selected = new Set(game.mission.evacuation!.wing(game, i));
+          break;
+        case "locateVan": {
+          const r = game.mission.evacuation!;
+          view.focus(r.delivered[i] ? r.zones[3] : r.cars[i]);
+          break;
+        }
+        case "parkVan":
+          game.mission.evacuation!.park(game);
+          break;
+        case "holdVan": {
+          const car = game.mission.evacuation!.cars[i];
+          if (car.hp) car.waiting = !car.waiting;
+          break;
+        }
+        case "detach":
+          view.selected = new Set(game.mission.crossroads!.detachment(game));
+          break;
+        case "siteOrder":
+        case "railOrder": {
+          game.move([...view.selected], game.mission.zones[i]);
+          view.span = Math.max(
+            view.span,
+            500,
+            (view.hud.width / view.hud.height) * 380,
+          );
+          view.focus(game.mission.zones[i]);
+          break;
+        }
+        case "train":
+          view.focusTrain();
+          break;
+        case "fast":
+          game.fast = !game.fast && game.canAccelerate;
+          break;
+        case "squads": {
+          const r = game.mission.rescue!;
+          const squad = r.carrier
+            ? [r.carrier]
+            : game.team(0).filter((u) => u.d.mode === "foot");
+          if (r.unlocked && !r.carrier && squad.length > 1) {
+            const goal = r.dropped ?? r.post;
+            squad.sort((a, b) => dist(a, goal) - dist(b, goal));
+            squad.length = 1;
+          }
+          view.selected = new Set(squad);
+          if (squad[0]) view.focus(squad[0]);
+          break;
+        }
+        case "trail":
+        case "task": {
+          const r = game.mission.rescue!;
+          if (r.carrier) {
+            if (action === "trail") {
+              view.selected = new Set([r.carrier]);
+              r.takeTrail(game);
+            } else {
+              const party = r.roadParty([...view.selected]);
+              view.selected = new Set(party);
+              game.move(party, r.home, false, "road");
+            }
+            view.showReturnRoutes();
+          } else {
+            const goal = r.dropped ?? (r.unlocked ? r.post : r.junction);
+            game.move([...view.selected], goal);
+            view.span = Math.max(
+              view.span,
+              325,
+              (view.hud.width / view.hud.height) * 240,
+            );
+            if (goal === r.post) view.showReturnRoutes();
+            else view.focus(goal);
+          }
+          break;
+        }
+        case "objective":
+          if (game.mission.zones[i].headquarters) {
+            // Leave room for the building and the ring after a close-up.
+            view.span = Math.max(
+              view.span,
+              190,
+              (view.hud.width / view.hud.height) * 164,
+            );
+          }
+          view.focus(game.mission.zones[i]);
+          break;
+        case "transport":
+          if (game.mission.transport?.hp) {
+            view.selected = new Set([game.mission.transport]);
+            view.focus(game.mission.transport);
+          }
+          break;
+        case "all":
+          view.selected = new Set(game.team(0));
+          break;
+        case "stop":
+          game.stop(view.selected);
+          break;
+        case "clear":
+          view.selected.clear();
+          input.box = false;
+          break;
+        case "unit":
+          view.selected = new Set([game.all[i]]);
+          view.span = Math.max(88, view.hud.width * 0.098);
+          view.focus(game.all[i]);
+          $("#roster").classList.remove("open");
+          break;
+        case "type":
+          view.selected = new Set(game.team(0).filter((u) => u.type === i));
+          break;
+        case "elevation":
+          view.toggleElevation();
+          b.setAttribute("aria-pressed", String(view.elevation));
+          break;
+        case "map":
+          $("#map").hidden = !$("#map").hidden;
+          break;
+        case "roster":
+          $("#roster").classList.toggle("open");
+          break;
+        case "range":
+          view.range =
+            view.range === "attack"
+              ? "sight"
+              : view.range === "sight"
+                ? "off"
+                : "attack";
+          break;
+        case "fit":
+          view.focus({ x: 512, z: 512 });
+          view.angle = 0;
+          view.fit();
+          break;
+        case "notice":
+          if (notice) view.focus(notice);
+          break;
+        case "box":
+          input.box = !input.box;
+          break;
+        case "register":
+          register = !register;
+          break;
+        case "group":
+          if (register) {
+            input.groups[i] = [...view.selected];
+            register = false;
+          } else view.selected = new Set(input.groups[i].filter((u) => u.hp));
+          break;
+      }
+      refresh();
+  }
+});
+let sample = 0,
+  frames = 0;
+let ui = 0,
+  engine = 0;
+function frame(now: number) {
+  if (active()) {
+    const dt = Math.max(0, (now - last) / 1000);
+    last = now;
+    frames++;
+    if (now - sample >= 1000 && frames >= 3) {
+      const canvas = view.renderer.domElement;
+      $("#perf").textContent = prefs.meter
+        ? Math.round((frames * 1000) / (now - sample)) +
+          " FPS · " +
+          ((now - sample) / frames).toFixed(1) +
+          " ms · " +
+          canvas.width +
+          "×" +
+          canvas.height +
+          " · 表示 " +
+          game.visible.length +
+          "機"
+        : "";
+      sample = now;
+      frames = 0;
+    }
+    if (!game.paused) acc += dt * (game.fast ? 4 : 1);
+    input.pan(view, dt);
+    while (!game.paused && acc >= 1 / 60 && !game.result) {
+      const rescue = game.mission.rescue;
+      const recovered = rescue?.recovered;
+      const railway = game.mission.railway;
+      const count = railway?.whistles,
+        fast = game.fast;
+      game.tick(1 / 60);
+      if (railway && railway.whistles !== count) whistle();
+      if (fast && !game.fast) acc = Math.min(acc, 1 / 60);
+      if (rescue?.recovered && !recovered) view.showReturnRoutes();
+      acc -= 1 / 60;
+      if (game.paused) {
+        acc = 0;
+        setPaused(true);
+        const contact = game.team(1).find((u) => u.seen);
+        if (contact && game.mission.rescue) {
+          const { junction } = game.mission.rescue;
+          view.focus({
+            x: (contact.x + junction.x) / 2,
+            z: (contact.z + junction.z) / 2,
+          });
+        }
+      }
+    }
+    const updateUI = now > ui;
+    if (updateUI) {
+      refresh();
+      ui = now + 130;
+    }
+    if (!game.paused && now > engine) {
+      const moving = game.visible.find((u) => u.v > 0);
+      if (moving) {
+        const [x, y] = view.project(moving, moving.y);
+        const pan = (x / view.hud.width) * 2 - 1;
+        sound(
+          moving.d.mode === "air" ? 260 : moving.d.mode === "heli" ? 118 : 72,
+          0.32,
+          pan,
+          0.06 /
+            (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2 + view.span / 800),
+        );
+      }
+      engine = now + 300;
+    }
+    view.draw();
+    if (updateUI) view.mini($("#map"));
+    if (game.result) {
+      clearBattle();
+      if (
+        (game.mission.railway || game.mission.crossroads) &&
+        game.result === "勝利"
+      ) {
+        screen = "departure";
+        input.stop();
+        view.selected.clear();
+        view.range = "off";
+        view.span = Math.max(225, (view.hud.width / view.hud.height) * 185);
+        const rail = game.mission.railway;
+        view.focus(rail?.points ?? game.mission.crossroads!.exit);
+        main.innerHTML = `<div id="departure"><strong>${rail ? "二度目の汽笛" : "麦畑の交差点"}</strong><span>${rail ? "楡川駅　避難列車発車" : game.mission.crossroads?.millSafe ? "風車前　救急車通過" : "南の農道　救急車通過"}</span><button data-do="debrief">戦果へ</button></div>`;
+        view.draw();
+      } else if (game.effects.some((e) => e.blastSize)) {
+        main.inert = true;
+        view.mini($("#map"));
+        refresh();
+      } else finish();
+    }
+  } else if (
+    screen === "prep" &&
+    briefingTab === -1 &&
+    !dialog.open &&
+    !document.hidden
+  ) {
+    storyFrame(now);
+  } else if (screen === "departure") {
+    const sequence = (game.mission.railway ?? game.mission.crossroads)!;
+    sequence.departure += Math.max(0, (now - last) / 1000);
+    last = now;
+    view.draw();
+    if (sequence.departure >= (game.mission.railway ? departureDuration : 6))
+      finish();
+  } else if (screen === "battle" && game.result) {
+    // Let the last blast finish without advancing combat or the score.
+    game.fadeEffects(Math.max(0, (now - last) / 1000));
+    last = now;
+    view.draw();
+    if (!game.effects.some((e) => e.blastSize)) {
+      main.inert = false;
+      finish();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+stages.forEach(validate);
+Promise.all([ready, loadFleet(), loadScenery()])
+  .then(async () => {
+    try {
+      lastSave = localStorage.getItem(battleKey);
+    } catch (error) {
+      console.warn("自動保存を利用できません", error);
+    }
+    if (lastSave) {
+      try {
+        const saved = restoreBattle(lastSave);
+        index = saved.index;
+        stage = saved.game.stage;
+        await prepare(false, saved);
+      } catch (error) {
+        console.warn("戦闘を復元できませんでした", error);
+        clearBattle();
+        menu();
+        modal(
+          "戦闘を復元できませんでした",
+          "中断データを読み込めません。ステージを選んでください。",
+        );
+      }
+    } else menu();
+    requestAnimationFrame(frame);
+  })
+  .catch((e) => {
+    main.textContent =
+      "ゲーム素材を読み込めません。Ridgeline.html を開いてください。";
+    console.error(e);
+  });

@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>RIDGELINE ｜ 機種別の相性と編成比較</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #dfebed;
+      background: #0a151d;
+      font:
+        15px/1.65 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 36px 24px 65px;
+    }
+    header {
+      border-bottom: 1px solid #294552;
+      padding-bottom: 15px;
+    }
+    small {
+      color: #6ee3c9;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 34px);
+      letter-spacing: 0.04em;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 32px 0 8px;
+    }
+    h3 {
+      font-size: 16px;
+      color: #ebf7f9;
+    }
+    p,
+    summary {
+      color: #b5cbd4;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      touch-action: manipulation;
+    }
+    button:focus-visible {
+      outline: 3px solid white;
+      outline-offset: -3px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    nav button {
+      background: #162f3e;
+      border: 1px solid #2c4b5d;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 14px;
+    }
+    nav [aria-pressed="true"] {
+      background: #7df1d5;
+      color: #102c32;
+      font-weight: bold;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+    aside,
+    article {
+      border: 1px solid #254351;
+      border-radius: 9px;
+      padding: 18px;
+      background: #10232e;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    table {
+      width: 100%;
+      border-spacing: 3px;
+      font-size: 14px;
+    }
+    th {
+      text-align: center;
+      font-size: 13px;
+      color: #b4cdd6;
+      font-weight: 500;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    td {
+      padding: 0;
+      text-align: center;
+    }
+    #matrix {
+      table-layout: fixed;
+    }
+    #matrix td button,
+    #matrix td span {
+      width: 100%;
+      height: 40px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-weight: 650;
+    }
+    #matrix td button:hover {
+      box-shadow: inset 0 0 0 2px #cce8f5;
+    }
+    #matrix [aria-pressed="true"] {
+      outline: 2px solid white;
+      outline-offset: -3px;
+    }
+    #matrix td span {
+      color: #57727f;
+      background: #10232e;
+    }
+    .hi {
+      color: #b8ffea;
+      background: #125249;
+    }
+    .up {
+      color: #abf3e2;
+      background: #1a4243;
+    }
+    .mid {
+      background: #54442c;
+      color: #ffdf98;
+    }
+    .lo {
+      background: #512e32;
+      color: #ffc9bd;
+    }
+    .down {
+      background: #3e2d34;
+      color: #fcd5ca;
+    }
+    .none {
+      background: #163142;
+      color: #b0cedc;
+    }
+    strong {
+      color: #78eed4;
+    }
+    .big {
+      font-size: 32px;
+      font-weight: 740;
+      color: white;
+      margin: 3px 0;
+    }
+    .bar {
+      height: 8px;
+      background: #967c45;
+      display: flex;
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 3px 0;
+    }
+    .bar i {
+      background: #6ce3c0;
+    }
+    .bar b {
+      background: #e48777;
+      margin-left: auto;
+    }
+    .line {
+      padding: 9px 0;
+      border-top: 1px solid #2a4754;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #bed2db;
+    }
+    .line b {
+      color: white;
+    }
+    #stage td,
+    #stage th {
+      border-bottom: 1px solid #223b4a;
+      padding: 8px;
+    }
+    #stage td:first-child {
+      text-align: left;
+    }
+    #stage {
+      border-collapse: collapse;
+    }
+    #stage tr:nth-child(even) {
+      background: #112632;
+    }
+    .wrap {
+      overflow-x: auto;
+    }
+    summary {
+      color: #80dfc9;
+    }
+    details {
+      margin-top: 22px;
+    }
+    article {
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding: 20px 12px;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 6px 9px;
+      }
+      #matrix {
+        font-size: 12px;
+        border-spacing: 2px;
+      }
+      #matrix th {
+        font-size: clamp(8px, 2.5vw, 11px);
+        padding-inline: 0;
+      }
+      #matrix td button {
+        padding: 0;
+      }
+      #stage {
+        font-size: 12px;
+        min-width: 490px;
+      }
+      #stage td,
+      #stage th {
+        padding: 6px;
+      }
+      p {
+        font-size: 13px;
+      }
+      aside {
+        padding: 12px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      #matrix th:first-child {
+        width: 46px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <small>RIDGELINE　/　戦闘分析　　2026.12.18</small>
+      <h1>機種別の相性と編成比較</h1>
+      <p>
+        中型戦車は地上戦で優勢です。戦車を狙うヘリには水上艇の対空機銃が有効です。移動式砲台は味方の索敵と待ち伏せで評価が大きく変わります。
+      </p>
+    </header>
+    <h2>1対1の勝率</h2>
+    <nav id="modes" aria-label="対戦条件"></nav>
+    <p id="caption"></p>
+    <div class="grid">
+      <div>
+        <table id="matrix" aria-label="行の機体が列の機体に勝った割合"></table>
+        <p>
+          左の機種が上の機種に勝った割合（%）。数字を選ぶと内訳を表示します。各500戦で、相討ちは勝利に含みません。「不可」は双方に有効な武器がない組み合わせです。
+        </p>
+      </div>
+      <aside id="detail" aria-live="polite"></aside>
+    </div>
+    <article>
+      <h3>距離で変わる有利・不利</h3>
+      <p id="notes"></p>
+    </article>
+    <h2>ステージ別の編成比較</h2>
+    <nav id="stages" aria-label="ステージ"></nav>
+    <p id="orders"></p>
+    <div class="wrap"><table id="stage"></table></div>
+    <p>
+      各編成24戦。残存率は、終了時の自軍スコアを編成コストで割った値の全試合平均です。★3は勝利・残存率50%以上・副任務達成をすべて満たした回数です。編成順も初期位置に影響します。
+    </p>
+    <details>
+      <summary>試験条件と読み方</summary>
+      <p>
+        ゲーム本体の戦闘処理を毎秒60回実行。1対1は異なる機種、耐久満タン、装填済みの状態で開始し、発射・命中・移動・飛翔・衝突・装甲・撃破を判定しました。移動中の自機と敵にはそれぞれの補正が入ります。実験用の平坦な場所で地形・通行制限を外しており、水上艇も同じ条件で比較しています。実際のマップでは水上艇は水域限定です。
+      </p>
+      <p>
+        接近試験では各機が70mずつ直進します。待ち伏せでは敵だけが220m直進します。移動を終えた機体はその場で戦闘を継続します。砲台は停止開始時は展開済み、移動後には3秒の展開が必要です。索敵支援は発見情報だけを与え、援護射撃はありません。対戦コストは同額にそろえていません。500戦の勝率は50%付近で概ね±4ポイントのばらつきがあり、0%や100%もこの試行での結果です。
+      </p>
+      <p>
+        編成比較には実際の地形、敵AI、索敵、作戦ルールを使用。各編成で同じ24通りの乱数シードを使い、ステージごとに定めた命令を再生しました。戦闘の展開に応じた個別操作はしていません。初期配置、戦術、敵編成で結果は変わります。
+      </p>
+    </details>
+  </main>
+  <script>
+    const D = {
+        units: [
+          {
+            name: "偵察車",
+            model: "Lynx",
+            mode: "wheel",
+            cost: 100,
+            hp: 95,
+            armor: 1,
+            speed: 14.4,
+            sight: 207,
+            size: 5,
+            guns: [0],
+            description:
+              "広い視野を持つ六輪の偵察車。軽機銃で敵を牽制するが、戦車には攻撃できない。",
+            acceleration: 23,
+            turnRate: 3.1,
+            scale: 1.53,
+            stepLimit: 6,
+            transition: 0,
+          },
+          {
+            name: "中型戦車",
+            model: "Atlas",
+            mode: "track",
+            cost: 200,
+            hp: 270,
+            armor: 6,
+            speed: 7.65,
+            sight: 139,
+            size: 7,
+            guns: [1, 7],
+            description:
+              "戦車砲で戦車・砲台・ホバー車・水上艇を攻撃。偵察車・輸送車・航空機には重機銃を使う。",
+            acceleration: 11,
+            turnRate: 2.2,
+            scale: 1.39,
+            stepLimit: 10,
+            transition: 0,
+          },
+          {
+            name: "ホバー車",
+            model: "Ray",
+            mode: "hover",
+            cost: 150,
+            hp: 155,
+            armor: 3,
+            speed: 11.7,
+            sight: 163,
+            size: 6,
+            guns: [2],
+            description:
+              "水陸両用の機体。速射砲は全機種を狙え、特に水上艇に強い。",
+            acceleration: 19,
+            turnRate: 3.4,
+            scale: 1.47,
+            stepLimit: 16,
+            transition: 0,
+          },
+          {
+            name: "偵察ドローン",
+            model: "Kite",
+            mode: "air",
+            cost: 110,
+            hp: 72,
+            armor: 0,
+            speed: 19.8,
+            sight: 260,
+            size: 5,
+            guns: [4],
+            description:
+              "高空から敵の位置を共有。自衛機銃の対象は偵察車・輸送車・ホバー車・ドローンのみ。",
+            acceleration: 32,
+            turnRate: 5,
+            scale: 1.04,
+            stepLimit: 200,
+            transition: 0,
+          },
+          {
+            name: "水上艇",
+            model: "Skiff",
+            mode: "boat",
+            cost: 120,
+            hp: 185,
+            armor: 2,
+            speed: 13.5,
+            sight: 180,
+            size: 6,
+            guns: [8, 9],
+            description:
+              "艦砲で川岸の車両や水上艇を狙い、対空機銃でドローンとヘリを迎撃する。",
+            acceleration: 17,
+            turnRate: 2.8,
+            scale: 1.25,
+            stepLimit: 6,
+            transition: 0,
+          },
+          {
+            name: "移動式砲台",
+            model: "Mesa",
+            mode: "deploy",
+            cost: 220,
+            hp: 144,
+            armor: 2,
+            speed: 6.75,
+            sight: 140,
+            size: 7,
+            guns: [3],
+            description:
+              "静止して3秒で展開する長距離砲。地上・水上の敵を狙える。移動前に格納が必要。",
+            acceleration: 9,
+            turnRate: 1.9,
+            scale: 1.36,
+            stepLimit: 9,
+            transition: 3,
+          },
+          {
+            name: "攻撃ヘリ",
+            model: "Kestrel",
+            mode: "heli",
+            cost: 220,
+            hp: 132,
+            armor: 2,
+            speed: 16.2,
+            sight: 150,
+            size: 7,
+            guns: [5, 6],
+            description:
+              "味方の索敵を活かし、対地ミサイルで戦車を優先攻撃。機関砲は近距離の対空用。",
+            acceleration: 19,
+            turnRate: 2.5,
+            scale: 1.24,
+            stepLimit: 200,
+            transition: 0,
+          },
+        ],
+        weapons: [
+          {
+            name: "軽機銃",
+            delay: 0.75,
+            accuracy: 87,
+            falloff: 30,
+            shooterPenalty: 10,
+            targets: {
+              wheel: { power: 12, range: 164, affinity: 5, targetPenalty: 8 },
+              hover: { power: 10, range: 145, affinity: -4, targetPenalty: 11 },
+              deploy: { power: 10, range: 150, affinity: 4, targetPenalty: 5 },
+              boat: { power: 9, range: 140, affinity: 0, targetPenalty: 7 },
+              air: { power: 11, range: 155, affinity: -10, targetPenalty: 12 },
+              heli: { power: 8, range: 112, affinity: -13, targetPenalty: 10 },
+            },
+          },
+          {
+            name: "戦車砲",
+            delay: 2.4,
+            accuracy: 94,
+            falloff: 24,
+            shooterPenalty: 16,
+            targets: {
+              track: { power: 58, range: 216, affinity: 4, targetPenalty: 8 },
+              deploy: { power: 54, range: 216, affinity: 3, targetPenalty: 6 },
+              hover: { power: 48, range: 200, affinity: -9, targetPenalty: 15 },
+              boat: { power: 50, range: 206, affinity: -3, targetPenalty: 10 },
+            },
+          },
+          {
+            name: "速射砲",
+            delay: 1.25,
+            accuracy: 89,
+            falloff: 26,
+            shooterPenalty: 6,
+            targets: {
+              track: { power: 17, range: 172, affinity: 4, targetPenalty: 6 },
+              deploy: { power: 22, range: 184, affinity: 5, targetPenalty: 4 },
+              wheel: { power: 21, range: 185, affinity: 1, targetPenalty: 9 },
+              hover: { power: 21, range: 185, affinity: -2, targetPenalty: 10 },
+              boat: { power: 24, range: 195, affinity: 7, targetPenalty: 7 },
+              air: { power: 20, range: 182, affinity: -5, targetPenalty: 12 },
+              heli: { power: 19, range: 166, affinity: -4, targetPenalty: 9 },
+            },
+          },
+          {
+            name: "長距離砲",
+            delay: 3.6,
+            accuracy: 91,
+            falloff: 32,
+            shooterPenalty: 0,
+            targets: {
+              track: { power: 72, range: 365, affinity: 4, targetPenalty: 12 },
+              deploy: { power: 68, range: 365, affinity: 7, targetPenalty: 9 },
+              wheel: { power: 48, range: 320, affinity: -8, targetPenalty: 17 },
+              hover: {
+                power: 55,
+                range: 335,
+                affinity: -12,
+                targetPenalty: 20,
+              },
+              boat: { power: 62, range: 365, affinity: -2, targetPenalty: 14 },
+            },
+          },
+          {
+            name: "自衛機銃",
+            delay: 1.2,
+            accuracy: 82,
+            falloff: 28,
+            shooterPenalty: 8,
+            targets: {
+              wheel: { power: 9, range: 110, affinity: 3, targetPenalty: 9 },
+              hover: { power: 7, range: 90, affinity: -5, targetPenalty: 11 },
+              air: { power: 8, range: 100, affinity: -10, targetPenalty: 12 },
+            },
+          },
+          {
+            name: "対地ミサイル",
+            delay: 3,
+            accuracy: 95,
+            falloff: 18,
+            shooterPenalty: 0,
+            targets: {
+              track: { power: 62, range: 232, affinity: 4, targetPenalty: 3 },
+              deploy: { power: 56, range: 226, affinity: 2, targetPenalty: 2 },
+              wheel: { power: 38, range: 190, affinity: -6, targetPenalty: 5 },
+              hover: { power: 48, range: 212, affinity: -4, targetPenalty: 6 },
+              boat: { power: 54, range: 220, affinity: 1, targetPenalty: 4 },
+            },
+          },
+          {
+            name: "機関砲",
+            delay: 1,
+            accuracy: 88,
+            falloff: 29,
+            shooterPenalty: 5,
+            targets: {
+              air: { power: 10, range: 120, affinity: -7, targetPenalty: 9 },
+              heli: { power: 9, range: 112, affinity: 3, targetPenalty: 7 },
+            },
+          },
+          {
+            name: "重機銃",
+            delay: 0.4,
+            accuracy: 86,
+            falloff: 32,
+            shooterPenalty: 8,
+            targets: {
+              wheel: { power: 9, range: 160, affinity: 6, targetPenalty: 8 },
+              air: { power: 7, range: 164, affinity: -9, targetPenalty: 13 },
+              heli: { power: 6, range: 128, affinity: -13, targetPenalty: 10 },
+            },
+          },
+          {
+            name: "艦砲",
+            delay: 2,
+            accuracy: 90,
+            falloff: 25,
+            shooterPenalty: 10,
+            targets: {
+              track: { power: 34, range: 186, affinity: 1, targetPenalty: 8 },
+              deploy: { power: 38, range: 200, affinity: 4, targetPenalty: 6 },
+              wheel: { power: 30, range: 176, affinity: -6, targetPenalty: 11 },
+              hover: { power: 40, range: 205, affinity: -2, targetPenalty: 14 },
+              boat: { power: 44, range: 215, affinity: 6, targetPenalty: 9 },
+            },
+          },
+          {
+            name: "対空機銃",
+            delay: 0.55,
+            accuracy: 92,
+            falloff: 23,
+            shooterPenalty: 4,
+            targets: {
+              air: { power: 13, range: 180, affinity: 1, targetPenalty: 6 },
+              heli: { power: 11, range: 150, affinity: 4, targetPenalty: 5 },
+            },
+          },
+        ],
+        stageNames: ["翠嶺渓谷", "潮見河口", "白峰高地"],
+        teams: [
+          [
+            {
+              stage: 0,
+              name: "標準",
+              list: [1, 1, 0, 2, 2],
+              cost: 800,
+              n: 24,
+              wins: 24,
+              left: 66.5,
+              stars: 24,
+              time: 76,
+              shots: [11.9, 24.7, 16.9, 0, 0, 0, 0],
+            },
+            {
+              stage: 0,
+              name: "戦車4",
+              list: [1, 1, 1, 1],
+              cost: 800,
+              n: 24,
+              wins: 24,
+              left: 80.2,
+              stars: 24,
+              time: 90,
+              shots: [0, 62, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 0,
+              name: "戦車3＋偵察車2",
+              list: [1, 1, 1, 0, 0],
+              cost: 800,
+              n: 24,
+              wins: 24,
+              left: 72.1,
+              stars: 24,
+              time: 75,
+              shots: [22.8, 33.2, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 0,
+              name: "戦車1＋ホバー4",
+              list: [1, 2, 2, 2, 2],
+              cost: 800,
+              n: 24,
+              wins: 24,
+              left: 71.6,
+              stars: 24,
+              time: 77,
+              shots: [0, 19.1, 46.1, 0, 0, 0, 0],
+            },
+            {
+              stage: 0,
+              name: "ホバー4＋偵察車2",
+              list: [2, 2, 2, 2, 0, 0],
+              cost: 800,
+              n: 24,
+              wins: 24,
+              left: 49.2,
+              stars: 14,
+              time: 80,
+              shots: [24.7, 0, 55.3, 0, 0, 0, 0],
+            },
+          ],
+          [
+            {
+              stage: 1,
+              name: "標準",
+              list: [1, 1, 1, 0, 0, 5],
+              cost: 1020,
+              n: 24,
+              wins: 22,
+              left: 33.8,
+              stars: 1,
+              time: 238,
+              shots: [28.9, 78.7, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 1,
+              name: "戦車5",
+              list: [1, 1, 1, 1, 1],
+              cost: 1000,
+              n: 24,
+              wins: 24,
+              left: 72,
+              stars: 24,
+              time: 238,
+              shots: [0, 85.6, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 1,
+              name: "戦車4＋偵察車1＋ホバー1",
+              list: [1, 1, 1, 1, 0, 2],
+              cost: 1050,
+              n: 24,
+              wins: 24,
+              left: 61.2,
+              stars: 24,
+              time: 241,
+              shots: [10.1, 79, 14.7, 0, 0, 0, 0],
+            },
+            {
+              stage: 1,
+              name: "戦車3＋ホバー3",
+              list: [1, 1, 1, 2, 2, 2],
+              cost: 1050,
+              n: 24,
+              wins: 22,
+              left: 61.1,
+              stars: 21,
+              time: 238,
+              shots: [0, 67, 24.5, 0, 0, 0, 0],
+            },
+            {
+              stage: 1,
+              name: "砲台を橋に残す",
+              list: [1, 1, 1, 0, 0, 5],
+              cost: 1020,
+              n: 24,
+              wins: 22,
+              left: 33.8,
+              stars: 1,
+              time: 238,
+              shots: [28.9, 78.7, 0, 0, 0, 0, 0],
+            },
+          ],
+          [
+            {
+              stage: 2,
+              name: "標準",
+              list: [0, 1, 1, 2, 3, 5, 6],
+              cost: 1200,
+              n: 24,
+              wins: 24,
+              left: 58.7,
+              stars: 17,
+              time: 188,
+              shots: [12.8, 42.6, 18.5, 1, 0, 7.8, 19.2],
+            },
+            {
+              stage: 2,
+              name: "戦車6",
+              list: [1, 1, 1, 1, 1, 1],
+              cost: 1200,
+              n: 24,
+              wins: 22,
+              left: 50.3,
+              stars: 16,
+              time: 225,
+              shots: [0, 185.6, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車5＋偵察車2",
+              list: [1, 1, 1, 1, 1, 0, 0],
+              cost: 1200,
+              n: 24,
+              wins: 17,
+              left: 51.7,
+              stars: 17,
+              time: 203,
+              shots: [25.7, 122.3, 0, 0, 0, 0, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車5＋ドローン1",
+              list: [1, 1, 1, 1, 1, 3],
+              cost: 1110,
+              n: 24,
+              wins: 19,
+              left: 45,
+              stars: 15,
+              time: 197,
+              shots: [0, 171.7, 0, 0.8, 0, 0, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車4＋ホバー2＋偵察車1",
+              list: [1, 1, 1, 1, 2, 2, 0],
+              cost: 1200,
+              n: 24,
+              wins: 24,
+              left: 57.3,
+              stars: 16,
+              time: 235,
+              shots: [9.7, 75.4, 34.6, 0, 0, 0, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車4＋水上艇2＋ホバー1",
+              list: [1, 1, 1, 1, 4, 4, 2],
+              cost: 1190,
+              n: 24,
+              wins: 23,
+              left: 59.9,
+              stars: 20,
+              time: 196,
+              shots: [0, 53.5, 18, 0, 30, 0, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車3＋ドローン1＋砲台2",
+              list: [1, 1, 1, 3, 5, 5],
+              cost: 1150,
+              n: 24,
+              wins: 16,
+              left: 26.4,
+              stars: 5,
+              time: 186,
+              shots: [0, 125, 0, 1, 0, 10.5, 0],
+            },
+            {
+              stage: 2,
+              name: "戦車3＋ドローン1＋ヘリ2",
+              list: [1, 1, 1, 3, 6, 6],
+              cost: 1150,
+              n: 24,
+              wins: 21,
+              left: 47.2,
+              stars: 14,
+              time: 197,
+              shots: [0, 74.1, 0, 0.9, 0, 0, 46.4],
+            },
+            {
+              stage: 2,
+              name: "戦車3＋ドローン1＋砲台1＋ヘリ1",
+              list: [1, 1, 1, 3, 5, 6],
+              cost: 1150,
+              n: 24,
+              wins: 19,
+              left: 37.7,
+              stars: 11,
+              time: 202,
+              shots: [0, 99.8, 0, 1.2, 0, 3.5, 25.3],
+            },
+            {
+              stage: 2,
+              name: "戦車3＋偵察車1＋ヘリ2",
+              list: [1, 1, 1, 0, 6, 6],
+              cost: 1140,
+              n: 24,
+              wins: 21,
+              left: 47.6,
+              stars: 15,
+              time: 194,
+              shots: [9.9, 68.3, 0, 0, 0, 0, 44.1],
+            },
+            {
+              stage: 2,
+              name: "戦車3＋偵察車1＋砲台2",
+              list: [1, 1, 1, 0, 5, 5],
+              cost: 1140,
+              n: 24,
+              wins: 16,
+              left: 35.4,
+              stars: 11,
+              time: 213,
+              shots: [15.2, 105, 0, 0, 0, 10.1, 0],
+            },
+          ],
+        ],
+        duels: [
+          [
+            { mode: "still", i: 0, j: 1, n: 500, wins: [0, 500, 0], mean: 6.5 },
+            { mode: "still", i: 0, j: 2, n: 500, wins: [0, 500, 0], mean: 7.2 },
+            { mode: "still", i: 0, j: 3, n: 500, wins: [500, 0, 0], mean: 8.7 },
+            { mode: "still", i: 0, j: 4, n: 500, wins: [1, 499, 0], mean: 9.5 },
+            {
+              mode: "still",
+              i: 0,
+              j: 5,
+              n: 500,
+              wins: [42, 450, 8],
+              mean: 11.4,
+            },
+            { mode: "still", i: 0, j: 6, n: 500, wins: [0, 500, 0], mean: 8.5 },
+            {
+              mode: "still",
+              i: 1,
+              j: 2,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 10.7,
+            },
+            { mode: "still", i: 1, j: 3, n: 500, wins: [500, 0, 0], mean: 7.6 },
+            { mode: "still", i: 1, j: 4, n: 500, wins: [499, 1, 0], mean: 9.9 },
+            { mode: "still", i: 1, j: 5, n: 500, wins: [498, 0, 2], mean: 6.1 },
+            {
+              mode: "still",
+              i: 1,
+              j: 6,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 13.6,
+            },
+            { mode: "still", i: 2, j: 3, n: 500, wins: [500, 0, 0], mean: 6.1 },
+            {
+              mode: "still",
+              i: 2,
+              j: 4,
+              n: 500,
+              wins: [141, 328, 31],
+              mean: 10.5,
+            },
+            {
+              mode: "still",
+              i: 2,
+              j: 5,
+              n: 500,
+              wins: [240, 260, 0],
+              mean: 9.9,
+            },
+            {
+              mode: "still",
+              i: 2,
+              j: 6,
+              n: 500,
+              wins: [145, 350, 5],
+              mean: 10.8,
+            },
+            { mode: "still", i: 3, j: 4, n: 500, wins: [0, 500, 0], mean: 3.8 },
+            { mode: "still", i: 3, j: 5, n: 0, label: "mutual disarm" },
+            {
+              mode: "still",
+              i: 3,
+              j: 6,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 13.2,
+            },
+            { mode: "still", i: 4, j: 5, n: 500, wins: [480, 20, 0], mean: 8 },
+            {
+              mode: "still",
+              i: 4,
+              j: 6,
+              n: 500,
+              wins: [308, 192, 0],
+              mean: 9.5,
+            },
+            { mode: "still", i: 5, j: 6, n: 500, wins: [0, 500, 0], mean: 7.5 },
+          ],
+          [
+            {
+              mode: "march",
+              i: 0,
+              j: 1,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 12.4,
+            },
+            {
+              mode: "march",
+              i: 0,
+              j: 2,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 11.2,
+            },
+            {
+              mode: "march",
+              i: 0,
+              j: 3,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 12.5,
+            },
+            {
+              mode: "march",
+              i: 0,
+              j: 4,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 13.9,
+            },
+            {
+              mode: "march",
+              i: 0,
+              j: 5,
+              n: 500,
+              wins: [268, 232, 0],
+              mean: 22.9,
+            },
+            {
+              mode: "march",
+              i: 0,
+              j: 6,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 12.6,
+            },
+            {
+              mode: "march",
+              i: 1,
+              j: 2,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 17.9,
+            },
+            {
+              mode: "march",
+              i: 1,
+              j: 3,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 13.1,
+            },
+            {
+              mode: "march",
+              i: 1,
+              j: 4,
+              n: 500,
+              wins: [497, 3, 0],
+              mean: 16.8,
+            },
+            {
+              mode: "march",
+              i: 1,
+              j: 5,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 14.8,
+            },
+            {
+              mode: "march",
+              i: 1,
+              j: 6,
+              n: 500,
+              wins: [1, 499, 0],
+              mean: 18.4,
+            },
+            { mode: "march", i: 2, j: 3, n: 500, wins: [500, 0, 0], mean: 9.9 },
+            {
+              mode: "march",
+              i: 2,
+              j: 4,
+              n: 500,
+              wins: [215, 285, 0],
+              mean: 14.8,
+            },
+            { mode: "march", i: 2, j: 5, n: 500, wins: [495, 5, 0], mean: 17 },
+            {
+              mode: "march",
+              i: 2,
+              j: 6,
+              n: 500,
+              wins: [125, 346, 29],
+              mean: 14.8,
+            },
+            { mode: "march", i: 3, j: 4, n: 500, wins: [0, 500, 0], mean: 6.6 },
+            { mode: "march", i: 3, j: 5, n: 0, label: "mutual disarm" },
+            {
+              mode: "march",
+              i: 3,
+              j: 6,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 17.4,
+            },
+            {
+              mode: "march",
+              i: 4,
+              j: 5,
+              n: 500,
+              wins: [500, 0, 0],
+              mean: 12.7,
+            },
+            {
+              mode: "march",
+              i: 4,
+              j: 6,
+              n: 500,
+              wins: [287, 213, 0],
+              mean: 13.2,
+            },
+            {
+              mode: "march",
+              i: 5,
+              j: 6,
+              n: 500,
+              wins: [0, 500, 0],
+              mean: 12.2,
+            },
+          ],
+          [
+            { mode: "spot", i: 0, j: 1, n: 500, wins: [0, 500, 0], mean: 11.7 },
+            { mode: "spot", i: 0, j: 2, n: 500, wins: [0, 500, 0], mean: 10.8 },
+            { mode: "spot", i: 0, j: 3, n: 500, wins: [500, 0, 0], mean: 12.5 },
+            { mode: "spot", i: 0, j: 4, n: 500, wins: [0, 500, 0], mean: 13.9 },
+            {
+              mode: "spot",
+              i: 0,
+              j: 5,
+              n: 500,
+              wins: [268, 232, 0],
+              mean: 22.9,
+            },
+            { mode: "spot", i: 0, j: 6, n: 500, wins: [0, 500, 0], mean: 11.2 },
+            { mode: "spot", i: 1, j: 2, n: 500, wins: [500, 0, 0], mean: 16.2 },
+            { mode: "spot", i: 1, j: 3, n: 500, wins: [500, 0, 0], mean: 12.5 },
+            { mode: "spot", i: 1, j: 4, n: 500, wins: [495, 5, 0], mean: 15.2 },
+            { mode: "spot", i: 1, j: 5, n: 500, wins: [500, 0, 0], mean: 11.5 },
+            { mode: "spot", i: 1, j: 6, n: 500, wins: [0, 500, 0], mean: 15.3 },
+            { mode: "spot", i: 2, j: 3, n: 500, wins: [500, 0, 0], mean: 9.4 },
+            { mode: "spot", i: 2, j: 4, n: 500, wins: [200, 300, 0], mean: 14 },
+            { mode: "spot", i: 2, j: 5, n: 500, wins: [496, 4, 0], mean: 16 },
+            {
+              mode: "spot",
+              i: 2,
+              j: 6,
+              n: 500,
+              wins: [101, 399, 0],
+              mean: 13.3,
+            },
+            { mode: "spot", i: 3, j: 4, n: 500, wins: [0, 500, 0], mean: 6.5 },
+            { mode: "spot", i: 3, j: 5, n: 0, label: "mutual disarm" },
+            { mode: "spot", i: 3, j: 6, n: 500, wins: [0, 500, 0], mean: 17.4 },
+            { mode: "spot", i: 4, j: 5, n: 500, wins: [500, 0, 0], mean: 12 },
+            {
+              mode: "spot",
+              i: 4,
+              j: 6,
+              n: 500,
+              wins: [168, 332, 0],
+              mean: 11.9,
+            },
+            { mode: "spot", i: 5, j: 6, n: 500, wins: [0, 500, 0], mean: 9.2 },
+          ],
+          [
+            { mode: "hold", i: 0, j: 1, n: 500, wins: [0, 500, 0], mean: 31.5 },
+            { mode: "hold", i: 0, j: 2, n: 500, wins: [0, 500, 0], mean: 21.7 },
+            { mode: "hold", i: 0, j: 3, n: 500, wins: [500, 0, 0], mean: 18 },
+            { mode: "hold", i: 0, j: 4, n: 500, wins: [0, 500, 0], mean: 22.2 },
+            {
+              mode: "hold",
+              i: 0,
+              j: 5,
+              n: 500,
+              wins: [307, 193, 0],
+              mean: 44.2,
+            },
+            { mode: "hold", i: 0, j: 6, n: 500, wins: [0, 500, 0], mean: 19.9 },
+            { mode: "hold", i: 1, j: 0, n: 500, wins: [500, 0, 0], mean: 20 },
+            { mode: "hold", i: 1, j: 2, n: 500, wins: [500, 0, 0], mean: 27.5 },
+            { mode: "hold", i: 1, j: 3, n: 500, wins: [500, 0, 0], mean: 17.9 },
+            { mode: "hold", i: 1, j: 4, n: 500, wins: [497, 3, 0], mean: 24.6 },
+            { mode: "hold", i: 1, j: 5, n: 500, wins: [500, 0, 0], mean: 34.4 },
+            { mode: "hold", i: 1, j: 6, n: 500, wins: [1, 499, 0], mean: 24.9 },
+            { mode: "hold", i: 2, j: 0, n: 500, wins: [500, 0, 0], mean: 19.6 },
+            { mode: "hold", i: 2, j: 1, n: 500, wins: [0, 500, 0], mean: 36.8 },
+            { mode: "hold", i: 2, j: 3, n: 500, wins: [500, 0, 0], mean: 15.4 },
+            {
+              mode: "hold",
+              i: 2,
+              j: 4,
+              n: 500,
+              wins: [144, 356, 0],
+              mean: 22.8,
+            },
+            { mode: "hold", i: 2, j: 5, n: 500, wins: [500, 0, 0], mean: 36.3 },
+            {
+              mode: "hold",
+              i: 2,
+              j: 6,
+              n: 500,
+              wins: [142, 358, 0],
+              mean: 21.9,
+            },
+            { mode: "hold", i: 3, j: 0, n: 500, wins: [0, 500, 0], mean: 21.5 },
+            { mode: "hold", i: 3, j: 1, n: 500, wins: [0, 500, 0], mean: 32.7 },
+            { mode: "hold", i: 3, j: 2, n: 500, wins: [0, 500, 0], mean: 20.7 },
+            { mode: "hold", i: 3, j: 4, n: 500, wins: [0, 500, 0], mean: 15.3 },
+            { mode: "hold", i: 3, j: 5, n: 0, label: "mutual disarm" },
+            { mode: "hold", i: 3, j: 6, n: 500, wins: [0, 500, 0], mean: 26.3 },
+            { mode: "hold", i: 4, j: 0, n: 500, wins: [500, 0, 0], mean: 21.3 },
+            {
+              mode: "hold",
+              i: 4,
+              j: 1,
+              n: 500,
+              wins: [33, 467, 0],
+              mean: 35.5,
+            },
+            {
+              mode: "hold",
+              i: 4,
+              j: 2,
+              n: 500,
+              wins: [312, 188, 0],
+              mean: 24.8,
+            },
+            { mode: "hold", i: 4, j: 3, n: 500, wins: [500, 0, 0], mean: 11.8 },
+            { mode: "hold", i: 4, j: 5, n: 500, wins: [500, 0, 0], mean: 30.6 },
+            {
+              mode: "hold",
+              i: 4,
+              j: 6,
+              n: 500,
+              wins: [275, 225, 0],
+              mean: 20.7,
+            },
+            {
+              mode: "hold",
+              i: 5,
+              j: 0,
+              n: 500,
+              wins: [436, 57, 7],
+              mean: 24.8,
+            },
+            { mode: "hold", i: 5, j: 1, n: 500, wins: [1, 499, 0], mean: 31.7 },
+            {
+              mode: "hold",
+              i: 5,
+              j: 2,
+              n: 500,
+              wins: [128, 372, 0],
+              mean: 25.4,
+            },
+            { mode: "hold", i: 5, j: 3, n: 0, label: "mutual disarm" },
+            {
+              mode: "hold",
+              i: 5,
+              j: 4,
+              n: 500,
+              wins: [10, 490, 0],
+              mean: 20.1,
+            },
+            { mode: "hold", i: 5, j: 6, n: 500, wins: [0, 500, 0], mean: 18.6 },
+            { mode: "hold", i: 6, j: 0, n: 500, wins: [500, 0, 0], mean: 21.5 },
+            { mode: "hold", i: 6, j: 1, n: 500, wins: [500, 0, 0], mean: 36.9 },
+            {
+              mode: "hold",
+              i: 6,
+              j: 2,
+              n: 500,
+              wins: [305, 195, 0],
+              mean: 25.9,
+            },
+            { mode: "hold", i: 6, j: 3, n: 500, wins: [500, 0, 0], mean: 24.2 },
+            {
+              mode: "hold",
+              i: 6,
+              j: 4,
+              n: 500,
+              wins: [223, 277, 0],
+              mean: 22.6,
+            },
+            { mode: "hold", i: 6, j: 5, n: 500, wins: [500, 0, 0], mean: 33.5 },
+          ],
+          [
+            { mode: "spot", i: 0, j: 1, n: 500, wins: [0, 500, 0], mean: 31.5 },
+            { mode: "spot", i: 0, j: 2, n: 500, wins: [0, 500, 0], mean: 21.7 },
+            { mode: "spot", i: 0, j: 3, n: 500, wins: [500, 0, 0], mean: 18 },
+            { mode: "spot", i: 0, j: 4, n: 500, wins: [0, 500, 0], mean: 22.2 },
+            {
+              mode: "spot",
+              i: 0,
+              j: 5,
+              n: 500,
+              wins: [307, 193, 0],
+              mean: 44.2,
+            },
+            { mode: "spot", i: 0, j: 6, n: 500, wins: [0, 500, 0], mean: 19.9 },
+            { mode: "spot", i: 1, j: 0, n: 500, wins: [500, 0, 0], mean: 18.8 },
+            { mode: "spot", i: 1, j: 2, n: 500, wins: [500, 0, 0], mean: 24 },
+            { mode: "spot", i: 1, j: 3, n: 500, wins: [500, 0, 0], mean: 16.9 },
+            { mode: "spot", i: 1, j: 4, n: 500, wins: [500, 0, 0], mean: 20.6 },
+            { mode: "spot", i: 1, j: 5, n: 500, wins: [500, 0, 0], mean: 24.1 },
+            { mode: "spot", i: 1, j: 6, n: 500, wins: [1, 499, 0], mean: 24.9 },
+            { mode: "spot", i: 2, j: 0, n: 500, wins: [500, 0, 0], mean: 18.2 },
+            { mode: "spot", i: 2, j: 1, n: 500, wins: [0, 500, 0], mean: 37 },
+            { mode: "spot", i: 2, j: 3, n: 500, wins: [500, 0, 0], mean: 14.6 },
+            { mode: "spot", i: 2, j: 4, n: 500, wins: [255, 245, 0], mean: 22 },
+            { mode: "spot", i: 2, j: 5, n: 500, wins: [500, 0, 0], mean: 33.7 },
+            {
+              mode: "spot",
+              i: 2,
+              j: 6,
+              n: 500,
+              wins: [173, 327, 0],
+              mean: 21.9,
+            },
+            { mode: "spot", i: 3, j: 0, n: 500, wins: [0, 500, 0], mean: 21.5 },
+            { mode: "spot", i: 3, j: 1, n: 500, wins: [0, 500, 0], mean: 32.7 },
+            { mode: "spot", i: 3, j: 2, n: 500, wins: [0, 500, 0], mean: 20.7 },
+            { mode: "spot", i: 3, j: 4, n: 500, wins: [0, 500, 0], mean: 15.3 },
+            { mode: "spot", i: 3, j: 5, n: 0, label: "mutual disarm" },
+            { mode: "spot", i: 3, j: 6, n: 500, wins: [0, 500, 0], mean: 26.3 },
+            { mode: "spot", i: 4, j: 0, n: 500, wins: [500, 0, 0], mean: 21.3 },
+            {
+              mode: "spot",
+              i: 4,
+              j: 1,
+              n: 500,
+              wins: [29, 471, 0],
+              mean: 35.6,
+            },
+            {
+              mode: "spot",
+              i: 4,
+              j: 2,
+              n: 500,
+              wins: [391, 109, 0],
+              mean: 23.6,
+            },
+            { mode: "spot", i: 4, j: 3, n: 500, wins: [500, 0, 0], mean: 11.8 },
+            { mode: "spot", i: 4, j: 5, n: 500, wins: [500, 0, 0], mean: 28 },
+            {
+              mode: "spot",
+              i: 4,
+              j: 6,
+              n: 500,
+              wins: [275, 225, 0],
+              mean: 20.7,
+            },
+            {
+              mode: "spot",
+              i: 5,
+              j: 0,
+              n: 500,
+              wins: [486, 14, 0],
+              mean: 18.5,
+            },
+            {
+              mode: "spot",
+              i: 5,
+              j: 1,
+              n: 500,
+              wins: [409, 74, 17],
+              mean: 24.4,
+            },
+            {
+              mode: "spot",
+              i: 5,
+              j: 2,
+              n: 500,
+              wins: [362, 138, 0],
+              mean: 20.5,
+            },
+            { mode: "spot", i: 5, j: 3, n: 0, label: "mutual disarm" },
+            {
+              mode: "spot",
+              i: 5,
+              j: 4,
+              n: 500,
+              wins: [279, 221, 0],
+              mean: 17.6,
+            },
+            { mode: "spot", i: 5, j: 6, n: 500, wins: [0, 500, 0], mean: 18.6 },
+            { mode: "spot", i: 6, j: 0, n: 500, wins: [500, 0, 0], mean: 19.1 },
+            { mode: "spot", i: 6, j: 1, n: 500, wins: [500, 0, 0], mean: 27.1 },
+            {
+              mode: "spot",
+              i: 6,
+              j: 2,
+              n: 500,
+              wins: [433, 67, 0],
+              mean: 22.5,
+            },
+            { mode: "spot", i: 6, j: 3, n: 500, wins: [500, 0, 0], mean: 24.2 },
+            {
+              mode: "spot",
+              i: 6,
+              j: 4,
+              n: 500,
+              wins: [425, 75, 0],
+              mean: 19.4,
+            },
+            { mode: "spot", i: 6, j: 5, n: 500, wins: [500, 0, 0], mean: 23.1 },
+          ],
+        ],
+      },
+      U = D.units,
+      short = [
+        "偵察車",
+        "戦車",
+        "ホバー",
+        "ドローン",
+        "水上艇",
+        "砲台",
+        "ヘリ",
+      ],
+      el = (id) => document.getElementById(id);
+    const modes = [
+      "100mで停止",
+      "240mから接近",
+      "接近＋双方に索敵支援",
+      "待ち伏せ",
+      "待ち伏せ＋索敵支援",
+    ];
+    const captions = [
+      "両機とも停止したまま射撃します。砲台は展開済みです。",
+      "双方が240mから100mまで接近。各機の索敵距離が初弾のタイミングを左右します。",
+      "両軍とも相手を発見した状態で240mから100mまで接近します。",
+      "左の機体は停止し、上の機体が320mから100mまで接近。双方とも自力で索敵します。",
+      "左の機体だけが味方から敵の位置を受信。上の機体が320mから100mまで接近します。",
+    ];
+    const orders = [
+      "全機を拠点Aへ移動。",
+      "戦闘部隊は橋を経由して目的地へ。輸送車は開始130秒後に出発。最後の編成では標準編成の砲台だけを橋で停止。",
+      "地上機と航空機を司令部へ。水上艇は司令部東側の川へ個別に移動。",
+    ];
+    let mode = 0,
+      a = 1,
+      b = 6,
+      stage = 2;
+    function tabs(id, names, index, cb) {
+      el(id).replaceChildren(
+        ...names.map((name, i) => {
+          let t = document.createElement("button");
+          t.textContent = name;
+          t.setAttribute("aria-pressed", i === index);
+          t.onclick = () => cb(i);
+          return t;
+        }),
+      );
+    }
+    const pct = (n) => (n % 5 ? (n / 5).toFixed(1) : String(n / 5));
+    function data(m, i, j) {
+      let r = D.duels[m].find((r) => r.i === i && r.j === j);
+      if (!r && m < 3) {
+        r = D.duels[m].find((r) => r.i === j && r.j === i);
+        if (r?.wins) return { ...r, wins: [r.wins[1], r.wins[0], r.wins[2]] };
+      }
+      return r;
+    }
+    function rate(m, i, j) {
+      return pct(data(m, i, j).wins[0]) + "%";
+    }
+    function gun(i, j) {
+      const u = U[i],
+        v = U[j],
+        w = u.guns.map((k) => D.weapons[k]).find((w) => w.targets[v.mode]),
+        t = w?.targets[v.mode];
+      return (
+        '<div class="line"><b>' +
+        u.name +
+        "</b>　コスト" +
+        u.cost +
+        "・索敵" +
+        u.sight +
+        "m<br>" +
+        (t
+          ? w.name +
+            "　射程" +
+            t.range +
+            "m・" +
+            w.delay +
+            "秒間隔<br>命中時 " +
+            Math.max(1, t.power - v.armor) +
+            "ダメージ　撃破に" +
+            Math.ceil(v.hp / Math.max(1, t.power - v.armor)) +
+            "発の命中が必要"
+          : "相手を攻撃できる武器なし") +
+        "</div>"
+      );
+    }
+    function select(i, j) {
+      a = i;
+      b = j;
+      document
+        .querySelectorAll("#matrix button")
+        .forEach((t) =>
+          t.setAttribute("aria-pressed", t.dataset.key === i + "-" + j),
+        );
+      const r = data(mode, i, j),
+        w = r.wins;
+      el("detail").innerHTML =
+        "<h3>" +
+        U[i].name +
+        " → " +
+        U[j].name +
+        "</h3>" +
+        (w
+          ? '<div class="big">' +
+            pct(w[0]) +
+            '%</div><div class="bar"><i style="width:' +
+            pct(w[0]) +
+            '%"></i><b style="width:' +
+            pct(w[1]) +
+            '%"></b></div><p>' +
+            w[0] +
+            "勝　" +
+            w[1] +
+            "敗　相討ち" +
+            w[2] +
+            "回<br>平均決着時間 " +
+            r.mean +
+            "秒</p>"
+          : "<p>双方とも攻撃不可。試行対象外です。</p>") +
+        gun(i, j) +
+        gun(j, i);
+    }
+    function panel(m) {
+      mode = m;
+      tabs("modes", modes, m, panel);
+      el("caption").textContent = captions[m];
+      el("matrix").innerHTML =
+        "<thead><tr><th>自＼敵</th>" +
+        short
+          .map((s, i) => '<th title="' + U[i].name + '">' + s + "</th>")
+          .join("") +
+        "</tr></thead><tbody>" +
+        short
+          .map(
+            (s, i) =>
+              '<tr><th title="' +
+              U[i].name +
+              '">' +
+              s +
+              "</th>" +
+              short
+                .map((v, j) => {
+                  if (i === j) return "<td><span>—</span></td>";
+                  const w = data(m, i, j).wins,
+                    n = w ? w[0] / 5 : -1;
+                  return (
+                    '<td><button data-key="' +
+                    i +
+                    "-" +
+                    j +
+                    '" class="' +
+                    (n < 0
+                      ? "none"
+                      : n >= 80
+                        ? "hi"
+                        : n >= 55
+                          ? "up"
+                          : n >= 45
+                            ? "mid"
+                            : n >= 20
+                              ? "down"
+                              : "lo") +
+                    '" aria-label="' +
+                    U[i].name +
+                    " 対 " +
+                    U[j].name +
+                    " " +
+                    (w ? n + "%" : "攻撃不可") +
+                    '">' +
+                    (w ? pct(w[0]) : "不可") +
+                    "</button></td>"
+                  );
+                })
+                .join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody>";
+      select(a, b);
+    }
+    el("matrix").onclick = (e) => {
+      if (e.target.dataset.key)
+        select(...e.target.dataset.key.split("-").map(Number));
+    };
+    function formation(s) {
+      stage = s;
+      tabs("stages", D.stageNames, s, formation);
+      el("orders").textContent = orders[s];
+      el("stage").innerHTML =
+        "<thead><tr><th>編成</th><th>コスト</th><th>勝利</th><th>★3</th><th>残存率</th><th>平均時間</th></tr></thead><tbody>" +
+        D.teams[s]
+          .map(
+            (r) =>
+              "<tr><td>" +
+              (r.name === "標準"
+                ? "標準（" + r.list.map((k) => short[k]).join("・") + "）"
+                : r.name) +
+              "</td><td>" +
+              r.cost +
+              "</td><td><strong>" +
+              r.wins +
+              "/24</strong></td><td>" +
+              r.stars +
+              "</td><td>" +
+              r.left +
+              "%</td><td>" +
+              r.time +
+              "秒</td></tr>",
+          )
+          .join("") +
+        "</tbody>";
+    }
+    el("notes").innerHTML =
+      "水上艇が攻撃ヘリに勝つ割合は、100mでの停止射撃で<strong>" +
+      rate(0, 4, 6) +
+      "</strong>、双方に索敵支援がある接近戦で<strong>" +
+      rate(2, 4, 6) +
+      "</strong>。対空機銃の射程は150mですが、ヘリの対艦射程は220mです。<br>展開済みの砲台が接近する戦車に勝つ割合は、単独で<strong>" +
+      rate(3, 5, 1) +
+      "</strong>、索敵支援があると<strong>" +
+      rate(4, 5, 1) +
+      "</strong>。射線を確保し、味方が前方の敵を発見できる配置が重要です。";
+    panel(0);
+    formation(2);
+  </script>
+</html>

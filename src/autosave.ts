@@ -1,0 +1,196 @@
+import { Game, type Shot, type Unit } from "./game.ts";
+import { campaign, cost, weapons } from "./world.ts";
+import type { Waypoint } from "./formation.ts";
+
+export const battleKey = "ridgeline.battle";
+const version = 1;
+
+export type BattleView = {
+  x: number;
+  z: number;
+  angle: number;
+  span: number;
+  range: "attack" | "sight" | "off";
+  elevation: boolean;
+  mapHidden: boolean;
+  selected: number[];
+  groups: number[][];
+};
+
+// Route endpoints can also be objectives. Only the coordinates and formation
+// spacing belong in a route. References between combatants use stable unit IDs.
+const waypoint = ({ x, z, marchScale }: Waypoint) => ({ x, z, marchScale });
+const projectile = ({ from, contact, ...shot }: Shot) => ({
+  ...shot,
+  from: from.id,
+  contact: contact?.id,
+});
+function snapshot(g: Game, planned: number[], view: BattleView) {
+  const { zones, bridgeHeld, points, rescue, railway, crossroads } = g.mission;
+  return {
+    version,
+    stage: g.stage.name,
+    planned,
+    view,
+    elapsed: g.elapsed,
+    nextCPU: g.nextCPU,
+    nextScan: g.nextScan,
+    marchId: g.marchId,
+    fast: g.fast,
+    units: g.all.map(({ d, target, goal, path, ...u }) => ({
+      ...u,
+      goal: waypoint(goal),
+      path: path.map(waypoint),
+      target: target?.id,
+    })),
+    shots: g.shots.map(projectile),
+    effects: g.effects.map(({ shot, ...effect }) => ({
+      ...effect,
+      shot: projectile(shot),
+    })),
+    zones: zones.map(
+      ({ label, owner, claim, progress, rate, contested, income }) => ({
+        label,
+        owner,
+        claim,
+        progress,
+        rate,
+        contested,
+        income,
+      }),
+    ),
+    points,
+    bridgeHeld,
+    rescue: rescue?.checkpoint(),
+    railway: railway?.checkpoint(),
+    crossroads: crossroads?.checkpoint(),
+    evacuation: g.mission.evacuation?.checkpoint(),
+  };
+}
+
+export function encodeBattle(g: Game, planned: number[], view: BattleView) {
+  return JSON.stringify(snapshot(g, planned, view));
+}
+
+function check(ok: unknown): asserts ok {
+  if (!ok)
+    throw Error("中断データが破損しているか、現在のステージと一致しません。");
+}
+
+export function restoreBattle(raw: string) {
+  const s: ReturnType<typeof snapshot> = JSON.parse(raw);
+  const index = campaign.findIndex((stage) => stage.name === s?.stage);
+  check(index >= 0 && s.version === version);
+  const stage = campaign[index];
+  const { view, planned } = s;
+  check(
+    [
+      s.elapsed,
+      s.nextScan,
+      s.nextCPU,
+      s.marchId,
+      view.x,
+      view.z,
+      view.span,
+      view.angle,
+    ].every(Number.isFinite),
+  );
+  check(s.elapsed >= 0 && s.elapsed <= stage.time && view.span > 0);
+  check(
+    ["attack", "sight", "off"].includes(view.range) && view.groups.length === 3,
+  );
+  const list = s.units
+    .filter((u) => !u.side && !u.support && u.type !== -1)
+    .map((u) => u.type);
+  const enemies = s.units.filter((u) => u.side).map((u) => u.type);
+  check(stage.fixed.every((t, i) => enemies[i] === t));
+  check(
+    enemies.slice(stage.fixed.length).every((t) => stage.random.includes(t)) &&
+      cost(enemies) <= stage.cpu,
+  );
+  check(
+    planned.length === list.length + Number(stage.mission === "escort") &&
+      planned.every(Number.isInteger),
+  );
+
+  // Recreate the map, definitions and scenario objects as at deployment.
+  // Mutate the existing instances so that the transport, patrol and objective
+  // pointers held by the scenario and game all refer to the same objects.
+  const game = new Game(stage, list, planned, enemies);
+  const m = game.mission;
+  check(
+    game.all.length === s.units.length && m.zones.length === s.zones.length,
+  );
+  const unit = (id: number): Unit => {
+    check(Number.isInteger(id) && game.all[id]);
+    return game.all[id];
+  };
+  for (const [i, { target, ...u }] of s.units.entries()) {
+    const live = unit(i);
+    check(
+      u.id === i &&
+        live.type === u.type &&
+        live.side === u.side &&
+        live.support === u.support,
+    );
+    check([u.x, u.y, u.z, u.hp, u.goal.x, u.goal.z].every(Number.isFinite));
+    check(u.hp >= 0 && u.hp <= live.d.hp && u.cool.length === live.cool.length);
+    check(u.path.every((p) => Number.isFinite(p.x) && Number.isFinite(p.z)));
+    Object.assign(live, u, {
+      d: live.d,
+      target: target === undefined ? undefined : unit(target),
+    });
+  }
+  const shot = ({
+    from,
+    contact,
+    ...data
+  }: ReturnType<typeof projectile>): Shot => {
+    check(weapons[data.weapon]);
+    return {
+      ...data,
+      from: unit(from),
+      contact: contact === undefined ? undefined : unit(contact),
+    };
+  };
+  game.shots = s.shots.map(shot);
+  game.effects = s.effects.map((e) => ({ ...e, shot: shot(e.shot) }));
+  game.elapsed = s.elapsed;
+  game.nextScan = s.nextScan;
+  game.nextCPU = s.nextCPU;
+  game.marchId = s.marchId;
+  game.paused = true;
+  check(s.points.length === 2 && s.points.every(Number.isFinite));
+  m.points = s.points;
+  m.bridgeHeld = s.bridgeHeld;
+  s.zones.forEach((z, i) => Object.assign(m.zones[i], z));
+  if (m.rescue) {
+    check(s.rescue);
+    const { carrier, ...state } = s.rescue;
+    Object.assign(m.rescue, state);
+    m.rescue.carrier = carrier === undefined ? undefined : unit(carrier);
+  }
+  if (m.railway) {
+    check(s.railway);
+    Object.assign(m.railway, s.railway);
+  }
+  if (m.evacuation) {
+    check(s.evacuation);
+    Object.assign(m.evacuation, s.evacuation);
+  }
+  if (m.crossroads) {
+    check(s.crossroads);
+    Object.assign(m.crossroads, s.crossroads);
+  }
+  game.fast = s.fast && game.canAccelerate;
+  const friendly = (id: number) => {
+    const u = unit(id);
+    check(!u.side && !u.support);
+    return u;
+  };
+  const selected = new Set(view.selected.map(friendly).filter((u) => u.hp));
+  const groups = view.groups.map((group) => group.map(friendly));
+  return { game, index, list, planned, view, selected, groups };
+}
+
+export type RestoredBattle = ReturnType<typeof restoreBattle>;

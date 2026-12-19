@@ -1,0 +1,918 @@
+import {
+  heightDelta,
+  sightFactor,
+  shotDelta,
+  directFactor,
+  aimPoints,
+  underLedge,
+} from "./elevation.ts";
+import { planFormation, setMarchPace, type Waypoint } from "./formation.ts";
+import { Mission, radius } from "./missions.ts";
+import {
+  World,
+  units,
+  transport,
+  damage,
+  accuracyAt,
+  weaponRange,
+  weapons,
+  stars,
+  validate,
+  validRoster,
+  cell,
+  center,
+  cost,
+  dist,
+  clamp,
+  flying,
+  width,
+  step,
+  type Stage,
+  type Point,
+} from "./world.ts";
+export const blastDuration = 1.1;
+export type Unit = Point & {
+  id: number;
+  side: number;
+  support?: boolean;
+  ambulance?: string;
+  waiting?: boolean;
+  type: number;
+  d: (typeof units)[number];
+  hp: number;
+  y: number;
+  yaw: number;
+  aim?: number;
+  secondaryAim?: number;
+  wreckUntil?: number;
+  v: number;
+  moving: boolean;
+  path: Waypoint[];
+  march?: number;
+  pace?: number;
+  goal: Point;
+  seen: boolean;
+  observed?: boolean;
+  jammed?: boolean;
+  mounted?: boolean;
+  onFootUntil?: number;
+  target?: Unit;
+  cool: number[];
+  deploy: number;
+};
+export const deployed = (u: Unit) =>
+  u.d.mode !== "deploy" || (u.deploy >= 1 && !u.path.length);
+export const priorityMode = (u: Unit) =>
+  u.target?.seen && u.target.hp ? u.target.d.mode : undefined;
+export const rangeAgainst = (u: Unit, mode?: string) =>
+  Math.max(0, ...u.d.guns.map((id) => weaponRange(id, mode)));
+export const maxRange = (u: Unit) => rangeAgainst(u, priorityMode(u));
+// Combat hit tolerances are independent of physical spacing on the map.
+const separation = (u: Unit) =>
+  u.mounted ? 2.9 : Math.max(u.d.dimensions[0], u.d.dimensions[2]) / 2 + 0.25;
+export const jamRadius = 180;
+export const sightOf = (u: Unit) => u.d.sight * (u.jammed ? 0.5 : 1);
+export const sightAt = (u: Unit, y: number, mode?: string) =>
+  sightOf(u) * sightFactor(heightDelta(u.d.mode, u.y, y, mode));
+export const reachAt = (u: Unit, range: number, y: number, mode?: string) =>
+  range * directFactor(shotDelta(u.d.mode, u.y, y, mode));
+export const shotAccuracy = (u: Unit, id: number, target: Unit) => {
+  const delta = shotDelta(u.d.mode, u.y, target.y, target.d.mode);
+  const elevation = aimPoints(delta);
+  const stats = accuracyAt(
+    id,
+    target.d.mode,
+    dist(u, target),
+    {
+      shooterMoving: u.moving,
+      targetMoving: target.moving,
+    },
+    directFactor(delta),
+    elevation,
+  );
+  if (!stats) return;
+  const bonus =
+    target.observed && u.d.mode !== "strike"
+      ? Math.min(100 - stats.chance, u.d.mode === "deploy" ? 15 : 10)
+      : 0;
+  return { ...stats, elevation, bonus, chance: stats.chance + bonus };
+};
+export type Shot = Point & {
+  y: number;
+  dx: number;
+  dy: number;
+  dz: number;
+  weapon: number;
+  launchY: number;
+  travelled: number;
+  missile?: boolean;
+  contact?: Unit;
+  duration: number;
+  arc?: { height: number };
+  missed?: boolean;
+  from: Unit;
+  left: number;
+};
+// Use the same parabola for the physical shell and every point on its trail.
+export function shotHeight(s: Shot, age: number) {
+  const t = age / s.duration;
+  return s.launchY + s.dy * age + (s.arc ? 4 * s.arc.height * t * (1 - t) : 0);
+}
+export type EventName =
+  | "発見"
+  | "被弾"
+  | "撃破されました"
+  | "到達できません"
+  | "発射"
+  | "着弾"
+  | "撃破";
+export const score = (list: Unit[]) =>
+  list.reduce((n, u) => n + (u.d.cost * u.hp) / u.d.hp, 0);
+export const rating = (fraction: number) =>
+  1 + stars.filter((t) => fraction >= t).length;
+function enemy(s: Stage) {
+  const list = s.fixed.slice();
+  while (true) {
+    const pool = s.random.filter((i) => cost(list) + units[i].cost <= s.cpu);
+    if (!pool.length) return list;
+    list.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+}
+export class Game {
+  world: World;
+  stage: Stage;
+  all: Unit[] = [];
+  shots: Shot[] = [];
+  effects: (Point & {
+    y: number;
+    life: number;
+    duration: number;
+    shot: Shot;
+    hit: boolean;
+    blastSize?: number;
+  })[] = [];
+  elapsed = 0;
+  nextScan = 0;
+  nextCPU = 0;
+  paused = false;
+  fast = false;
+  get canAccelerate() {
+    return (
+      !this.result &&
+      this.elapsed < this.stage.time &&
+      !this.all.some((u) => u.side && u.hp && u.seen) &&
+      !this.mission.zones.some(
+        (z) => z.contested || (z.owner === 0 && z.claim === 1),
+      )
+    );
+  }
+  result = "";
+  initial: number;
+  event: (msg: EventName, p: Point) => void = () => {};
+  mission: Mission;
+  roll = Math.random;
+  constructor(
+    s: Stage,
+    list: number[],
+    initialCells: (number | undefined)[] = [],
+    opponents?: number[],
+  ) {
+    this.mission = new Mission(s);
+    validate(s);
+    this.stage = s;
+    this.world = new World(s.map, [
+      ...this.mission.zones.flatMap((z) => z.post ?? []),
+      ...(this.mission.railway?.stations ?? []),
+      ...(this.mission.crossroads?.stations ?? []),
+      ...(this.mission.evacuation?.stations ?? []),
+      ...(this.mission.rescue?.landmarks.map((p) => p.cell) ?? []),
+    ]);
+    if (!validRoster(s, list))
+      throw Error("固定配備・使用機種・予算を確認してください");
+    this.initial = cost(list);
+    const escort = this.mission.kind === "escort";
+    const teams = [escort ? [...list, -1] : list, opponents ?? enemy(s)];
+    teams.forEach((team, side) => {
+      const scenario =
+        this.mission.rescue ??
+        this.mission.railway ??
+        this.mission.crossroads ??
+        this.mission.evacuation;
+      const slots =
+        side && scenario
+          ? scenario.positions.map((i) => ({ i, point: center(i) }))
+          : this.spawnSlots(side);
+      team.forEach((type, k) => {
+        const d = type === -1 ? transport : units[type];
+        const requested = side ? undefined : initialCells[k];
+        const p = slots.find(
+          ({ i }) =>
+            (requested === undefined
+              ? side ||
+                initialCells.every(
+                  (k) =>
+                    k === undefined ||
+                    dist(center(k), center(i)) >= step * Math.SQRT2,
+                )
+              : requested === i) && this.freeSlot(i, d.mode),
+        )?.point;
+        if (!p)
+          throw Error(
+            "配置できない地点です。空いている配備地点を選択してください。",
+          );
+        const u = {
+          ...p,
+          type,
+          d,
+          id: this.all.length,
+          side,
+          hp: d.hp,
+          y: 0,
+          yaw: side ? 0 : Math.PI,
+          v: 0,
+          moving: false,
+          path: [],
+          goal: p,
+          seen: false,
+          cool: d.guns.map(() => 0),
+          deploy: 0,
+        };
+        u.y = this.alt(u);
+        this.all.push(u);
+        if (type === -1) this.mission.transport = u;
+      });
+    });
+    this.mission.rescue?.setup(this);
+    this.mission.railway?.setup(this);
+    this.mission.evacuation?.setup(this);
+  }
+  private spawnSlots(side: number) {
+    const [x1, x2, z1, z2] = this.stage.zones[side];
+    // Each stage places the zone on one shore. Keep even aircraft and
+    // drones over land, reserving the adjoining water for boats.
+    const ideal = {
+      x: ((x1 + x2 + 1) * step) / 2,
+      z: ((z1 + z2 + 1) * step) / 2,
+    };
+    return this.world.tiles
+      .flatMap((t, i) =>
+        t.x >= x1 &&
+        t.x <= x2 &&
+        t.z >= z1 &&
+        t.z <= z2 &&
+        !t.cliff &&
+        !t.forest &&
+        t.y < 28
+          ? [{ i, point: center(i), water: t.water }]
+          : [],
+      )
+      .map((slot) => {
+        const t = this.world.tiles[slot.i];
+        // Prefer clear ground or open water over the rocky shoreline.
+        const margin = Math.abs(this.world.shore(t.x, t.z));
+        return {
+          ...slot,
+          rank: dist(slot.point, ideal) + (margin < 0.65 ? step * 1.5 : 0),
+        };
+      })
+      .sort((a, b) => a.rank - b.rank);
+  }
+  private freeSlot(i: number, mode: string, except?: Unit) {
+    const point = center(i);
+    return (
+      this.world.tiles[i].water === (mode === "boat") &&
+      this.world.mainRegion(mode).has(i) &&
+      this.all.every((u) => u === except || dist(u, point) >= step * Math.SQRT2)
+    );
+  }
+  deploymentCells(u: Unit) {
+    if (u.support || u.side || this.elapsed || !this.all.includes(u)) return [];
+    return this.spawnSlots(0)
+      .filter((s) => this.freeSlot(s.i, u.d.mode, u))
+      .map((s) => s.i);
+  }
+  reposition(u: Unit, i: number) {
+    if (!this.deploymentCells(u).includes(i)) return false;
+    Object.assign(u, center(i));
+    u.goal = center(i);
+    u.y = this.alt(u);
+    return true;
+  }
+  alt(u: Unit) {
+    if (u.d.mode === "strike") {
+      const clearance = u.target ? clamp(dist(u, u.target) * 0.55, 4, 33) : 33;
+      return Math.max(5, this.world.height(u)) + clearance;
+    }
+    if (u.d.mode === "heli") return this.world.helicopterHeight(u);
+    if (u.d.mode === "air") return Math.max(76, this.world.height(u) + 30);
+    return Math.max(5, this.world.height(u)) + 4;
+  }
+  team(side: number, includeSupport = false) {
+    return this.all.filter(
+      (u) =>
+        u.hp > 0 &&
+        u.side === side &&
+        (!u.support ||
+          (includeSupport && (u.ambulance || this.mission.rescue?.repaired))),
+    );
+  }
+  get visible() {
+    return this.all.filter((u) => u.hp > 0 && (!u.side || u.seen));
+  }
+  marchId = 0;
+  move(
+    group: Unit[],
+    point: Point,
+    append = false,
+    preference: "auto" | "road" = "auto",
+  ) {
+    if (this.result) return;
+    if (point.x < 0 || point.x >= width || point.z < 0 || point.z >= width)
+      return;
+    group = group.filter((u) => !u.support && u.hp);
+    // Commands on a structure target the open capture area alongside it.
+    const objective = this.mission.zones.find((z) =>
+      z.post?.includes(cell(point)),
+    );
+    if (objective) point = { x: objective.x, z: objective.z };
+    // An explicit road order keeps even a lone squad on the vehicle route.
+    const road = preference === "road";
+    const plans =
+      group.length > 1
+        ? planFormation(this.world, group, point, append, road)
+        : undefined;
+    const march = plans && plans.size > 1 ? ++this.marchId : undefined;
+    for (const u of group) {
+      const start = append ? (u.path.at(-1) ?? u) : u;
+      const route = plans
+        ? plans.get(u)
+        : this.world.path(
+            start,
+            point,
+            road && this.world.pass(cell(start), "wheel") ? "wheel" : u.d.mode,
+            u.d.size,
+          );
+      if (!route) {
+        if (!u.side) this.event("到達できません", point);
+        continue;
+      }
+      u.path = append ? u.path.concat(route) : route;
+      u.goal = route[route.length - 1];
+      u.target = undefined;
+      u.march = march;
+      u.pace = undefined;
+    }
+  }
+  // Cancel the player's orders, leaving automatic fire and reloads intact.
+  // Scenario vehicles (including the ambulances) have their own controls.
+  stop(group: Iterable<Unit>) {
+    if (this.result) return;
+    for (const u of group) {
+      if (u.side || u.support || !u.hp) continue;
+      u.path = [];
+      u.goal = { x: u.x, z: u.z };
+      u.march = undefined;
+      u.pace = undefined;
+      u.target = undefined;
+      u.v = 0;
+      u.moving = false;
+      if (u.d.mode === "foot") u.mounted = false;
+      if (u.d.mode === "strike") u.y = this.alt(u);
+    }
+  }
+  order(group: Unit[], target: Unit) {
+    if (this.result || !target.seen || !target.hp) return;
+    for (const u of group)
+      if (!u.support && u.d.guns.length) {
+        if (u.d.mode === "strike") {
+          if (!rangeAgainst(u, target.d.mode)) continue;
+          u.path = [];
+          u.march = undefined;
+          u.pace = undefined;
+        }
+        u.target = target;
+      }
+  }
+  clear(a: Unit, b: Point & { y: number; d?: { mode: string } }) {
+    const range = dist(a, b),
+      steps = Math.ceil(range / 5);
+    if (
+      !flying(a.d.mode) &&
+      !flying(b.d?.mode ?? "ground") &&
+      underLedge(a.y - b.y, range)
+    )
+      return false;
+    let foliage = 0;
+    for (let i = 1; i < steps; i++) {
+      const f = i / steps,
+        p = { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+      const ground = this.world.height(p),
+        ray = a.y + (b.y - a.y) * f;
+      if (ground > ray) return false;
+      const forest = this.world.tiles[cell(p)]?.forest;
+      if (forest && ray < ground + 11) {
+        foliage += range / steps;
+        if (foliage >= (forest === 2 ? 12 : 24)) return false;
+      }
+    }
+    return true;
+  }
+  scan() {
+    const living = [this.team(0, true), this.team(1)];
+    for (const u of this.all)
+      u.jammed =
+        (u.d.mode === "air" || u.d.mode === "strike") &&
+        living[1 - u.side].some(
+          (v) => v.d.mode === "ew" && dist(u, v) <= jamRadius,
+        );
+    for (const u of this.all) {
+      const concealed =
+        u.d.mode === "foot" && !u.mounted && this.world.tiles[cell(u)].forest;
+      const observers =
+        u.hp && (!u.support || u.ambulance || this.mission.rescue?.repaired)
+          ? living[1 - u.side].filter(
+              (v) =>
+                dist(u, v) <=
+                  sightAt(v, u.y, u.d.mode) * (concealed ? 0.65 : 1) &&
+                this.clear(v, u),
+            )
+          : [];
+      const found = observers.length > 0;
+      u.observed = observers.some((v) => v.d.mode === "air");
+      if (found && !u.seen && u.side) this.event("発見", u);
+      u.seen = found;
+    }
+    for (const u of this.all)
+      if (u.target && !u.target.seen) {
+        u.target = undefined;
+        if (u.d.mode === "strike") u.path = [];
+      }
+  }
+  cpu() {
+    if (this.mission.evacuation) return this.mission.evacuation.cpu(this);
+    if (this.mission.crossroads) return this.mission.crossroads.cpu(this);
+    if (this.mission.railway) return this.mission.railway.cpu(this);
+    if (this.mission.rescue) return this.mission.rescue.cpu(this);
+    const known = this.team(0).filter((u) => u.seen);
+    const allies = this.team(1);
+    for (const u of allies) {
+      const objective = this.mission.objective(this, u);
+      if (u.d.mode === "strike") {
+        const target = known
+          .filter((t) => !flying(t.d.mode))
+          .sort((a, b) => dist(a, u) - dist(b, u))[0];
+        if (target) {
+          this.order([u], target);
+          continue;
+        }
+      }
+      // Air support cannot occupy the HQ. Scout from outside gun range
+      // and let helicopters engage from their current firing position.
+      if (
+        (u.d.mode === "air" &&
+          known.some(
+            (t) =>
+              dist(u, t) <= sightAt(u, t.y, t.d.mode) &&
+              this.clear(u, t) &&
+              allies.some(
+                (a) =>
+                  a.d.mode !== "air" &&
+                  a.d.guns.some((id) => this.inRange(a, t, id)),
+              ),
+          )) ||
+        (u.d.mode === "heli" &&
+          known.some((t) => u.d.guns.some((id) => this.inRange(u, t, id))))
+      ) {
+        u.path = [];
+        u.goal = { x: u.x, z: u.z };
+        continue;
+      }
+      const target = known
+        .filter((t) => rangeAgainst(u, t.d.mode) > 0)
+        .sort((a, b) => dist(a, u) - dist(b, u))[0];
+      if (
+        target &&
+        (!objective || u.d.mode === "deploy" || dist(u, objective) < 46) &&
+        dist(target, u) <
+          reachAt(u, rangeAgainst(u, target.d.mode), target.y, target.d.mode) *
+            0.9 &&
+        (u.d.mode === "deploy" || this.clear(u, target))
+      ) {
+        u.path = [];
+        u.goal = { x: u.x, z: u.z };
+        continue;
+      }
+      if (
+        objective
+          ? dist(u, objective) < 28 ||
+            (u.path.length && dist(u.goal, objective) < 48)
+          : !target &&
+            u.path.length &&
+            !(
+              this.elapsed >= this.stage.rally[2] &&
+              this.elapsed < this.stage.rally[2] + this.stage.pace
+            )
+      )
+        continue;
+      const rally = this.stage.rally;
+      const goal =
+        objective ??
+        target ??
+        (this.elapsed < rally[2]
+          ? {
+              x: rally[0] + ((u.id % 4) - 2) * 32,
+              z: rally[1] + (u.id % 3) * 22,
+            }
+          : {
+              x:
+                ((this.stage.zones[0][0] + this.stage.zones[0][1] + 1) * step) /
+                  2 +
+                Math.sin(u.id * 4 + this.elapsed * 0.05) * 70,
+              z: 890,
+            });
+      const near: Point[] = [];
+      const wanted = 1 + (u.id % 5);
+      for (const i of this.world.mainRegion(u.d.mode)) {
+        const point = center(i);
+        if (
+          near.length === wanted &&
+          dist(point, goal) >= dist(near[wanted - 1], goal)
+        )
+          continue;
+        near.push(point);
+        near.sort((a, b) => dist(a, goal) - dist(b, goal));
+        if (near.length > wanted) near.pop();
+      }
+      if (near.length) this.move([u], near[near.length - 1]);
+    }
+  }
+  // The carrier is part of the squad, with no separate HP, slot or orders.
+  private updateCarrier(u: Unit) {
+    if (
+      this.all.some(
+        (t) => t.side !== u.side && t.hp && t.seen && dist(u, t) <= u.d.sight,
+      )
+    )
+      u.onFootUntil = this.elapsed + 4;
+    const remaining = dist(u, u.goal);
+    u.mounted =
+      u.path.length > 0 &&
+      remaining >= (u.mounted ? 24 : 96) &&
+      this.world.tiles[cell(u)].forest !== 2 &&
+      this.world.tiles[cell(u.path[0])].forest !== 2 &&
+      this.elapsed >= (u.onFootUntil ?? 0) &&
+      !this.mission.zones.some((z) => dist(u, z) <= radius);
+  }
+  private travelSpeed(u: Unit) {
+    const m = u.d.mode,
+      t = this.world.tiles[cell(u)];
+    return (
+      (u.mounted ? u.d.carrierSpeed! : u.d.speed) *
+      (flying(m) || m === "boat"
+        ? 1
+        : t.road
+          ? 1.3
+          : t.forest
+            ? m === "foot" && !u.mounted
+              ? t.footpath
+                ? 1
+                : t.forest === 2
+                  ? 0.65
+                  : 0.9
+              : 0.55
+            : t.trail
+              ? 1.1
+              : t.y > 12
+                ? 0.75
+                : 1)
+    );
+  }
+  drive(u: Unit, dt: number) {
+    u.moving = false;
+    if (u.waiting) {
+      u.v = 0;
+      return;
+    }
+    const m = u.d.mode;
+    if (m === "foot") this.updateCarrier(u);
+    if (m === "strike" && u.target) {
+      if (u.target.hp && u.target.seen) {
+        const { x, z } = u.target;
+        u.path = [{ x, z }];
+        u.goal = u.path[0];
+      } else {
+        u.target = undefined;
+        u.path = [];
+      }
+    }
+    if (m === "deploy") {
+      // Snap the endpoints so 180 simulation steps complete a 3s transition.
+      const next = u.deploy + (u.path.length ? -dt : dt) / u.d.transition;
+      u.deploy = next >= 1 - 1e-9 ? 1 : next <= 1e-9 ? 0 : next;
+      if (!u.deploy) u.aim = undefined;
+      if (u.deploy > 0) {
+        u.v = 0;
+        return;
+      }
+    }
+    // Vehicles sharing a trail need not occupy the exact same intermediate
+    // point. Keep the last destination precise and never skip a blocked turn.
+    // Boats must complete every turn to avoid cutting across the bank.
+    if (
+      m !== "boat" &&
+      u.path.length > 1 &&
+      (u.path[0].marchScale === undefined
+        ? cell(u) === cell(u.path[0])
+        : dist(u, u.path[0]) < 5)
+    )
+      u.path.shift();
+    const p = u.path[0];
+    if (!p) {
+      if (m === "heli" && u.aim !== undefined) {
+        const delta = u.aim - u.yaw;
+        u.yaw += clamp(
+          Math.atan2(Math.sin(delta), Math.cos(delta)),
+          -u.d.turnRate * dt,
+          u.d.turnRate * dt,
+        );
+      }
+      if (m === "strike") u.y = this.alt(u);
+      u.v = 0;
+      return;
+    }
+    const speed = Math.min(u.pace ?? Infinity, this.travelSpeed(u));
+    const r = dist(u, p),
+      angle = Math.atan2(p.x - u.x, p.z - u.z) - u.yaw;
+    u.yaw += clamp(
+      Math.atan2(Math.sin(angle), Math.cos(angle)),
+      -u.d.turnRate * dt,
+      u.d.turnRate * dt,
+    );
+    u.v = Math.min(
+      speed,
+      u.v + u.d.acceleration * dt,
+      u.path.length === 1 ? Math.sqrt(80 * r) : speed,
+    );
+    // Rotate into a new course before accelerating along it.
+    const alignment = Math.max(0, Math.cos(angle));
+    const f = r ? Math.min(1, (u.v * dt * alignment) / r) : 1;
+    const next = { x: u.x + (p.x - u.x) * f, z: u.z + (p.z - u.z) * f };
+    if (
+      !flying(m) &&
+      (!this.world.can(cell(u), cell(next), m) ||
+        (m === "boat" && !this.world.boatFits(next)))
+    ) {
+      const detour = this.world.path(u, p, m, u.d.size);
+      if (detour) u.path.splice(0, 1, ...detour);
+      else u.path = [];
+      return;
+    }
+    // Drive speed can be positive while turning in place or waiting on a detour.
+    u.moving = dist(next, u) > 1e-7;
+    u.x = next.x;
+    u.z = next.z;
+    u.y = this.alt(u);
+    if (f === 1) u.path.shift();
+    if (
+      u.mounted &&
+      (!u.path.length ||
+        this.world.tiles[cell(u)].forest === 2 ||
+        this.mission.zones.some((z) => dist(u, z) <= radius))
+    )
+      u.mounted = false;
+  }
+  // The map and fire control share the same checks, including direct sight
+  // from the firing unit even when another ally detected the enemy.
+  blockedBy(u: Unit, target: Unit, weaponId: number) {
+    if (!target.hp || !target.seen) return "敵未発見";
+    const profile = weapons[weaponId].targets[target.d.mode];
+    if (!profile) return flying(target.d.mode) ? "対空不可" : "対象外";
+    if (dist(target, u) > reachAt(u, profile.range, target.y, target.d.mode))
+      return "射程外";
+    if (
+      u.d.mode !== "deploy" &&
+      u.d.mode !== "strike" &&
+      !this.clear(u, target)
+    )
+      return "射線遮断";
+    return "";
+  }
+  inRange(u: Unit, target: Unit, weaponId: number) {
+    return !this.blockedBy(u, target, weaponId);
+  }
+  artilleryStatus(u: Unit) {
+    const seconds = (t: number) =>
+      (Math.ceil(t * 10 - 1e-8) / 10).toFixed(1) + "秒";
+    if (u.path.length)
+      return u.deploy
+        ? "格納中 " + seconds(u.deploy * u.d.transition)
+        : "移動中";
+    if (!deployed(u))
+      return "展開中 " + seconds((1 - u.deploy) * u.d.transition);
+    if (u.cool[0] > 0) return "装填中 " + seconds(u.cool[0]);
+    const id = u.d.guns[0];
+    const reasons = this.team(1 - u.side, true)
+      .filter((t) => t.seen)
+      .map((t) => this.blockedBy(u, t, id));
+    if (reasons.includes("")) return "発射可能";
+    if (u.target?.seen && u.target.hp) return this.blockedBy(u, u.target, id);
+    return (
+      (["射線遮断", "射程外", "対空不可"] as const).find((reason) =>
+        reasons.includes(reason),
+      ) ?? "敵未発見"
+    );
+  }
+  // Predict the next target for one mount, even during its reload.
+  acquire(u: Unit, id: number): Unit | undefined {
+    if (u.d.mode === "strike")
+      return u.target && this.inRange(u, u.target, id) ? u.target : undefined;
+    return this.team(1 - u.side, true)
+      .filter((t) => this.inRange(u, t, id))
+      .sort((a, b) => {
+        if (a === u.target) return -1;
+        if (b === u.target) return 1;
+        if (u.d.mode === "heli" && id === u.d.guns[0]) {
+          const priority =
+            Number(b.d.mode === "track") - Number(a.d.mode === "track");
+          if (priority) return priority;
+        }
+        return dist(u, a) - dist(u, b);
+      })[0];
+  }
+  fire(u: Unit, dt: number) {
+    u.d.guns.forEach((id, k) => {
+      // Reload time elapses during travel. Only a deployed gun may shoot.
+      u.cool[k] = Math.max(0, u.cool[k] - dt);
+      if (u.cool[k] > 1e-9 || !deployed(u)) return;
+      u.cool[k] = 0;
+      const w = weapons[id];
+      const b = this.acquire(u, id);
+      if (!b) return;
+      if (k === 0) u.aim = Math.atan2(b.x - u.x, b.z - u.z);
+      else u.secondaryAim = Math.atan2(b.x - u.x, b.z - u.z);
+      u.cool[k] = w.delay;
+      const distance = dist(u, b);
+      const { chance } = shotAccuracy(u, id, b)!;
+      const roll = this.roll();
+      const missed = roll >= chance / 100;
+      // Use the same roll to send misses to either side of the target.
+      const offset = missed
+        ? (roll < (1 + chance / 100) / 2 ? -1 : 1) * (b.d.size + 7)
+        : 0;
+      const dx = b.x - u.x + (distance ? (b.z - u.z) / distance : 1) * offset;
+      const dz = b.z - u.z - (distance ? (b.x - u.x) / distance : 0) * offset;
+      const impact = u.d.mode === "strike",
+        indirect = u.d.mode === "deploy";
+      const time = impact
+        ? dt
+        : indirect
+          ? 0.6 + distance / 260
+          : Math.max(0.02, Math.hypot(dx, dz, b.y - u.y) / 420);
+      if (impact) u.hp = 0;
+      this.shots.push({
+        x: u.x,
+        y: u.y,
+        z: u.z,
+        dx: dx / time,
+        dy: (b.y - u.y) / time,
+        dz: dz / time,
+        missed,
+        weapon: id,
+        launchY: u.y,
+        travelled: 0,
+        missile: (u.d.mode === "heli" || u.d.mode === "aa") && k === 0,
+        duration: time,
+        arc: indirect ? { height: Math.max(60, distance * 0.45) } : undefined,
+        from: u,
+        contact: impact ? b : undefined,
+        left: time,
+      });
+      if (!u.side || u.seen) this.event("発射", u);
+    });
+  }
+  fadeEffects(dt: number) {
+    this.effects = this.effects.filter((e) => (e.life -= dt) > 0);
+  }
+  tick(dt: number) {
+    if (this.paused || this.result) return;
+    this.elapsed += dt;
+    if (this.elapsed >= this.nextScan) {
+      this.scan();
+      this.nextScan = this.elapsed + 0.15;
+      if (this.mission.rescue?.firstContact(this)) {
+        this.fast = false;
+        this.paused = true;
+        return;
+      }
+    }
+    if (this.elapsed >= this.nextCPU) {
+      this.cpu();
+      this.nextCPU = this.elapsed + this.stage.pace;
+    }
+    setMarchPace(this.all, (u) => this.travelSpeed(u));
+    // Both teams fire from the same tick's positions and movement states.
+    for (const u of this.all) if (u.hp) this.drive(u, dt);
+    for (const u of this.all)
+      if (u.hp && (!u.support || this.mission.rescue?.repaired))
+        this.fire(u, dt);
+    for (const a of this.all)
+      for (const b of this.all) {
+        if (a.id >= b.id || !a.hp || !b.hp || Math.abs(a.y - b.y) > 10)
+          continue;
+        const r = dist(a, b),
+          gap = separation(a) + separation(b) - r;
+        if (gap <= 0) continue;
+        for (const u of [a, b]) {
+          if (u.support) continue;
+          const f = ((u === a ? 1 : -1) * gap) / 2;
+          const p = {
+            x: clamp(u.x + f * (r ? (a.x - b.x) / r : 1)),
+            z: clamp(u.z + f * (r ? (a.z - b.z) / r : 0)),
+          };
+          if (
+            this.world.can(cell(u), cell(p), u.d.mode) &&
+            this.world.fits(p, u.d.mode, Math.min(u.d.size, separation(u)))
+          ) {
+            Object.assign(u, p);
+            if (u.mounted && this.world.tiles[cell(u)].forest === 2)
+              u.mounted = false;
+            u.y = this.alt(u);
+          }
+        }
+      }
+    this.fadeEffects(dt);
+    this.shots = this.shots.filter((s) => {
+      const f = Math.min(dt, s.left);
+      s.left -= f;
+      s.x += s.dx * f;
+      s.z += s.dz * f;
+      if (s.arc) s.y = shotHeight(s, s.duration - s.left);
+      else s.y += s.dy * f;
+      if (s.arc && s.left > 1e-8) return true;
+      // An intercepted round must use the actual victim's profile.
+      const w = weapons[s.weapon];
+      s.travelled += Math.hypot(s.dx, s.dz) * f;
+      const hit = s.missed
+        ? undefined
+        : s.contact
+          ? s.contact.hp
+            ? s.contact
+            : undefined
+          : this.team(1 - s.from.side, true).find((t) => {
+              if (Math.hypot(dist(t, s), t.y - s.y) >= t.d.size + 2)
+                return false;
+              const profile = w.targets[t.d.mode];
+              if (!profile) return false;
+              const factor = directFactor(
+                shotDelta(s.from.d.mode, s.launchY, t.y, t.d.mode),
+              );
+              return s.travelled <= profile.range * factor + 1e-6;
+            });
+      if (!hit && s.left > 1e-8 && s.y > this.world.height(s)) return true;
+      if (hit) {
+        const power = w.targets[hit.d.mode]!.power;
+        if (hit.d.mode === "foot") {
+          hit.mounted = false;
+          hit.onFootUntil = this.elapsed + 4;
+        }
+        hit.hp = Math.max(0, hit.hp - damage(power, hit.d.armor));
+        if (!hit.hp && !hit.side) hit.wreckUntil = this.elapsed + 2.4;
+        if (!hit.side) this.event(hit.hp ? "被弾" : "撃破されました", hit);
+        else if (hit.seen && !hit.hp) this.event("撃破", hit);
+      }
+      if ((!s.from.side || s.from.seen) && (!hit?.side || hit.seen)) {
+        const destroyed = hit?.side && !hit.hp ? hit : undefined;
+        // The hit tolerance extends beyond the mesh. Anchor sparks to the
+        // actual victim (including an interceptor), not the edge of that circle.
+        const center = hit ?? s;
+        const duration =
+          destroyed || s.contact
+            ? blastDuration
+            : s.arc || s.missile || (hit && !hit.hp)
+              ? 0.8
+              : ["tank", "naval"].includes(weapons[s.weapon].effect)
+                ? 0.55
+                : 0.24;
+        this.effects.push({
+          x: center.x,
+          z: center.z,
+          y: center.y,
+          blastSize: destroyed?.d.size ?? (s.contact ? 4 : undefined),
+          shot: s,
+          hit: !!hit,
+          duration,
+          life: duration,
+        });
+        this.event("着弾", s);
+      }
+      return false;
+    });
+    if (this.mission.kind === "classic") {
+      const a = score(this.team(0)),
+        b = score(this.team(1));
+      if (!a || !b || this.elapsed + 1e-8 >= this.stage.time)
+        this.result = a === b ? "引き分け" : a > b ? "勝利" : "敗北";
+    } else this.mission.tick(this, dt);
+    if (this.fast && !this.canAccelerate) this.fast = false;
+  }
+}

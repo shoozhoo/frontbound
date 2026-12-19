@@ -1,0 +1,9 @@
+node_modules/
+dist/
+/Ridgeline-source.zip
+*.blend[0-9]*
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

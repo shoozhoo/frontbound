@@ -1,0 +1,503 @@
+import { identity, insignia } from "./identity";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clamp, units, weapons, transport, damage, accuracyAt } from "./world";
+const library = new Map<string, T.Object3D>();
+const paints = new Map<string, T.MeshStandardMaterial>();
+// Tileable microtexture projected in local modelling space. Shared between teams.
+function finishTexture() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 1024;
+  const c = tile.getContext("2d")!;
+  let state = 23;
+  const rng = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const layer = document.createElement("canvas");
+  for (const [dim, strength] of [
+    [12, 0.25],
+    [32, 0.27],
+    [128, 0.34],
+    [512, 0.47],
+    [1024, 0.45],
+  ]) {
+    layer.width = layer.height = dim;
+    const d = layer.getContext("2d")!,
+      pixels = d.createImageData(dim, dim);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const shade = 135 + rng() * 120;
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
+      pixels.data[i + 3] = 255;
+    }
+    d.putImageData(pixels, 0, 0);
+    c.globalAlpha = dim === 12 ? 1 : strength;
+    c.drawImage(layer, 0, 0, 1024, 1024);
+  }
+  c.globalAlpha = 1;
+  for (let n = 0; n < 4500; n++) {
+    c.fillStyle = rng() > 0.44 ? "#3a392c6b" : "#ffffff8a";
+    c.fillRect(
+      rng() * 1024,
+      rng() * 1024,
+      1 + Math.pow(rng(), 8) * 16,
+      1 + rng() * 2,
+    );
+  }
+  for (let n = 0; n < 90; n++) {
+    const x = rng() * 1024,
+      y = rng() * 1024;
+    c.fillStyle = "#232e302a";
+    c.fillRect(x, y, 12 + rng() * 160, 1);
+    c.fillStyle = "#fff5";
+    c.fillRect(x, y + 1, 16 + rng() * 80, 1);
+  }
+  const map = new T.CanvasTexture(tile);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
+function mapSurface(o: T.Mesh, map: T.CanvasTexture) {
+  const m = o.material as T.MeshStandardMaterial;
+  if (["Canopy", "Lamp"].includes(m.name)) return;
+  const g = o.geometry,
+    p = g.attributes.position,
+    n = g.attributes.normal;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const X = Math.abs(n.getX(i)),
+      Y = Math.abs(n.getY(i)),
+      Z = Math.abs(n.getZ(i));
+    uv[i * 2] = (X > Y && X > Z ? z : x) * 0.31;
+    uv[i * 2 + 1] = (Y >= X && Y > Z ? z : y) * 0.31;
+  }
+  g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+  m.map = map;
+  m.bumpMap = map;
+  m.bumpScale = 0.0045;
+}
+
+export async function loadFleet() {
+  const surface = finishTexture();
+  const inline = document.querySelector("#fleet-data")?.textContent;
+  const bytes = inline
+    ? Uint8Array.from(atob(inline), (x) => x.charCodeAt(0)).buffer
+    : await (await fetch("./fleet.glb")).arrayBuffer();
+  const { scene } = await new GLTFLoader().parseAsync(bytes, "");
+  for (const u of units) {
+    const asset = scene.getObjectByName(u.model);
+    if (!asset) throw Error(u.model);
+    asset.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      o.castShadow = o.receiveShadow = true;
+      const m = o.material;
+      m.side = T.FrontSide;
+      mapSurface(o, surface);
+      if (["Team", "Lamp"].includes(m.name))
+        m.emissive.copy(m.color).multiplyScalar(0.28);
+      if (m.name === "Canopy") {
+        m.color.set("#276481");
+        m.metalness = 0.28;
+      }
+      if (!paints.has(m.name)) {
+        const rival = m.clone();
+        if (m.name === "Team") {
+          rival.color.set("#ff4424");
+          rival.emissive.set("#961b08");
+        }
+        if (["Hull", "Slate", "Ceramic"].includes(m.name))
+          rival.color.lerp(new T.Color("#aa4d37"), 0.46);
+        paints.set(m.name, rival);
+      }
+    });
+    library.set(u.model, asset);
+    library.set("LOD_" + u.model, scene.getObjectByName("LOD_" + u.model)!);
+  }
+}
+export function vehicle(name: string, side = 0) {
+  const obj = library.get(name)!.clone();
+  const role = units.find((u) => u.model === name.replace(/^LOD_/, ""))!;
+  obj.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const slot = o.material.name;
+    const base = side ? paints.get(slot)! : o.material;
+    if (!["Ceramic", "Slate", "Hull"].includes(slot)) {
+      o.material = base;
+      return;
+    }
+    // Both levels of detail share a class-specific paint, leaving the
+    // faction stripe, running gear and canopy untouched.
+    const key = role.mode + side + slot;
+    if (!paints.has(key)) {
+      const coat = base.clone();
+      const tint = new T.Color(identity[role.mode].color);
+      const amount =
+        role.mode === "heli"
+          ? slot === "Ceramic"
+            ? 0.23
+            : 0.045
+          : slot === "Ceramic"
+            ? 0.83
+            : role.mode === "track"
+              ? 0.08
+              : 0.31;
+      coat.color.lerp(tint, amount * (side ? 0.57 : 1));
+      paints.set(key, coat);
+    }
+    o.material = paints.get(key)!;
+  });
+  return obj;
+}
+export function lighting(scene: T.Scene) {
+  const key = new T.DirectionalLight(0xffefda, 2.05);
+  key.position.set(-5, 9, 4);
+  const rim = new T.DirectionalLight(0xb2e2ff, 1.3);
+  rim.position.set(4, 3, -5);
+  scene.add(new T.HemisphereLight(0xeaf6ff, 0x8b8581, 1.1), key, rim);
+  return key;
+}
+let studio: T.WebGLRenderer;
+let scene: T.Scene;
+let camera: T.OrthographicCamera;
+let specimen: T.Object3D;
+const size = new T.Vector3(),
+  origin = new T.Vector3();
+function setupStudio() {
+  studio = new T.WebGLRenderer({ alpha: true, antialias: true });
+  studio.setPixelRatio(Math.min(2, devicePixelRatio));
+  studio.shadowMap.enabled = true;
+  studio.shadowMap.type = T.PCFShadowMap;
+  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
+  scene = new T.Scene();
+  const pmrem = new T.PMREMGenerator(studio);
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.52;
+  room.dispose();
+  pmrem.dispose();
+  studio.toneMapping = T.ACESFilmicToneMapping;
+  studio.toneMappingExposure = 0.96;
+  const key = lighting(scene);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1536, 1536);
+  Object.assign(key.shadow.camera, {
+    left: -9,
+    right: 9,
+    top: 9,
+    bottom: -9,
+    near: 0.1,
+    far: 34,
+  });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.normalBias = 0.014;
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(50, 50),
+    new T.ShadowMaterial({ opacity: 0.6 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const grid = new T.GridHelper(32, 32, "#50747a", "#50747a");
+  grid.material.transparent = true;
+  grid.material.opacity = 0.18;
+  scene.add(grid);
+}
+export function inspect(host: HTMLElement, i: number) {
+  if (!studio) setupStudio();
+  const u = units[i];
+  if (specimen) scene.remove(specimen);
+  specimen = vehicle(u.model);
+  const bounds = new T.Box3().setFromObject(specimen);
+  bounds.getSize(size);
+  bounds.getCenter(origin);
+  specimen.position.set(-origin.x, -bounds.min.y + 0.04, -origin.z);
+  if (u.mode === "deploy")
+    specimen.getObjectByName("Mesa_Lift")!.rotation.x = -0.29;
+  scene.add(specimen);
+  if (studio.domElement.parentElement !== host) host.append(studio.domElement);
+  let angle = -0.76,
+    pitch = 0.43,
+    zoom = u.mode === "heli" ? 1.12 : 1;
+  const render = () => {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h) return;
+    const extent = Math.max(size.x, size.z);
+    const half =
+      Math.max(extent * (i === 0 ? 0.585 : 0.46), (extent * 0.69 * h) / w) /
+      zoom;
+    Object.assign(camera, {
+      left: (-half * w) / h,
+      right: (half * w) / h,
+      top: half,
+      bottom: -half,
+    });
+    const rise = size.y * 0.48;
+    camera.position.set(
+      21 * Math.sin(angle) * Math.cos(pitch),
+      rise + 21 * Math.sin(pitch),
+      21 * Math.cos(angle) * Math.cos(pitch),
+    );
+    camera.lookAt(0, rise, 0);
+    camera.updateProjectionMatrix();
+    studio.setSize(w, h);
+    studio.render(scene, camera);
+  };
+  const pointers = new Map<number, number[]>();
+  const distance = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+  host.onpointerdown = (e) => {
+    host.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  };
+  host.onpointermove = (e) => {
+    const a = pointers.get(e.pointerId);
+    if (!a) return;
+    const d = pointers.size === 2 ? distance() : 0;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (d) zoom = clamp((zoom * distance()) / d, 0.75, 2.5);
+    else {
+      angle -= (e.clientX - a[0]) * 0.011;
+      pitch = clamp(pitch + (e.clientY - a[1]) * 0.009, 0.025, 1.54);
+    }
+    render();
+  };
+  host.onpointercancel = host.onpointerup = (e) => pointers.delete(e.pointerId);
+  host.onwheel = (e) => {
+    e.preventDefault();
+    zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.75, 2.5);
+    render();
+  };
+  const observer = new ResizeObserver(render);
+  observer.observe(host);
+  render();
+  return () => observer.disconnect();
+}
+const ratings = units.map((u) => {
+  const guns = u.guns.map((id) => weapons[id]);
+  return [
+    Math.max(0, ...guns.map((g) => g.power)),
+    u.mode === "strike"
+      ? 0
+      : Math.max(0, ...guns.map((g) => g.power / g.delay)),
+    Math.max(0, ...guns.map((g) => g.range)),
+    u.hp,
+    u.armor,
+    u.speed,
+    u.sight,
+    u.cost,
+  ];
+});
+const metrics = [
+  "最大威力",
+  "最大秒間火力",
+  "最大射程",
+  "耐久値",
+  "装甲",
+  "基本速度",
+  "索敵距離",
+  "編成コスト",
+].map((label, k) => ({
+  label,
+  unit: ["", " DPS", " m", "", "", " m/s", " m", ""][k],
+  max: Math.max(...ratings.map((row) => row[k])),
+  color:
+    k < 3 ? "#ffbd73" : k < 5 ? "#91c9ff" : k < 7 ? "var(--mint)" : "#d4b6f9",
+}));
+function meter(i: number, k: number) {
+  const m = metrics[k],
+    v = ratings[i][k];
+  if (k === 1 && units[i].mode === "strike")
+    return '<span class="meter"></span><strong>単発</strong>';
+  return `<span class="meter" aria-hidden="true"><i style="width:${(v / m.max) * 100}%;background:${m.color}"></i></span><strong>${k === 1 ? v.toFixed(1) : v}${m.unit}</strong>`;
+}
+const note = `<p class="scaleNote">棒は全機種の最大値を基準に表示。最大秒間火力は全弾命中した場合の理論値で、敵の装甲を引く前の値です。</p>`;
+function galleryBar(i: number, compare = false) {
+  return `<div class="galleryBar"><small>機体図鑑</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? "機体詳細に戻る" : `全${units.length}種を比較`}</button><button data-do="close" aria-label="閉じる">✕</button></div>`;
+}
+export function comparison(i: number, k = 1) {
+  const order = units
+    .map((_, id) => id)
+    .sort((a, b) => (ratings[b][k] - ratings[a][k]) * (k === 7 ? -1 : 1));
+  const cell = (j: number) => (j === k ? 'class="metricSelected"' : "");
+  return (
+    galleryBar(i, true) +
+    `<div class="sortBar"><b>性能比較</b><label>並び順<select id="sortMetric">${metrics.map((m, j) => `<option value="${j}" ${j === k ? "selected" : ""}>${m.label}が${j === 7 ? "低い" : "高い"}順</option>`).join("")}</select></label></div>
+ <table class="comparison"><thead><tr><th>機体</th>${metrics.map((m, j) => `<th ${cell(j)}>${m.label}</th>`).join("")}</tr></thead><tbody>${order
+   .map((id) => {
+     const u = units[id];
+     return `<tr class="${id === i ? "current" : ""}"><th scope="row"><button data-do="inspect" data-i="${id}">${insignia(u.mode)}<span>${u.name}<br><em>${u.model}</em></span></button></th>${metrics.map((_, j) => `<td ${cell(j)}>${meter(id, j)}</td>`).join("")}</tr>`;
+   })
+   .join("")}</tbody></table>${note}`
+  );
+}
+const targets = [...units, transport];
+function armament(i: number, target: number) {
+  const enemy = targets[target];
+  const guns = units[i].guns;
+  const rows = guns.map((id) => {
+    const gun = weapons[id];
+    const stats = enemy ? gun.targets[enemy.mode] : gun;
+    if (!stats)
+      return `<tr class="unarmed"><th>${gun.name}</th><td colspan="4">使用不可</td></tr>`;
+    const effect = enemy
+      ? damage(stats.power, enemy.armor)
+      : gun.targets.air || gun.targets.heli
+        ? "可"
+        : "不可";
+    return `<tr><th>${gun.name}</th><td>${stats.power}</td><td>${units[i].mode === "strike" ? "1回" : gun.delay + " 秒"}</td><td>${stats.range} m</td><td>${effect}</td></tr>`;
+  });
+  if (!guns.length)
+    rows.push(
+      '<tr class="unarmed"><th>支援</th><td colspan="4">非武装</td></tr>',
+    );
+  if (guns.length <= 1)
+    rows.push(
+      '<tr class="unarmed"><th>副武器</th><td colspan="4">搭載なし</td></tr>',
+    );
+  return `<thead><tr><th>武装</th><th>攻撃力</th><th>発射間隔</th><th>射程</th><th>${enemy ? "ダメージ" : "対空"}</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+}
+// All current loadouts assign at most one weapon to a given enemy class.
+export function bindMatchup(
+  host: HTMLElement,
+  i: number,
+  trial: { metres: number; shooterMoving: boolean; targetMoving: boolean },
+) {
+  const select = host.querySelector<HTMLSelectElement>("#opponent")!;
+  const table = host.querySelector<HTMLElement>(".armament")!;
+  const panel = host.querySelector<HTMLElement>(".forecast")!;
+  const update = () => {
+    if (!units[i].guns.length) {
+      select.disabled = true;
+      table.innerHTML = armament(i, -1);
+      panel.innerHTML =
+        units[i].mode === "air"
+          ? `<div class="forecastEmpty"><b>自動観測　索敵${units[i].sight}m</b><span>命中率 ＋10ポイント（迫撃砲 ＋15）</span><span>複数機の補正は重複しません</span></div>`
+          : '<div class="forecastEmpty"><b>自動妨害　半径180m</b><span>敵の偵察・攻撃ドローンの索敵を半減</span><span>ヘリ・味方は対象外</span></div>';
+      return;
+    }
+    const index = Number(select.value);
+    const enemy = targets[index];
+    table.innerHTML = armament(i, index);
+    const id =
+      enemy && units[i].guns.find((id) => weapons[id].targets[enemy.mode]);
+    if (id === undefined) {
+      panel.innerHTML = `<div class="forecastEmpty"><b>${enemy ? "この敵に使える武器はありません" : "攻撃対象を選ぶと命中率を確認できます"}</b><span>攻撃力 − 敵の装甲 ＝ 命中時のダメージ</span></div>`;
+      return;
+    }
+    const stats = weapons[id].targets[enemy.mode]!;
+    const amount = damage(stats.power, enemy.armor);
+    if (units[i].mode === "strike") {
+      panel.innerHTML = `<div class="forecastEmpty"><b>敵を指定して突入　1回限り</b><span>威力 ${stats.power} − 敵の装甲 ${enemy.armor} ＝ ${amount} ダメージ</span><span>接触判定は ${stats.range}m以内。撃墜されると不発</span></div>`;
+      return;
+    }
+    const fixed = units[i].mode === "deploy";
+    const loss = (n: number) => (n ? "−" + n : "±0");
+    panel.innerHTML = `<div class="damageMath">
+      <div>攻撃力<strong>${stats.power}</strong></div><span>−</span>
+      <div>敵の装甲<strong>${enemy.armor}</strong></div><span>＝</span>
+      <div>命中時のダメージ<strong>${amount}</strong></div>
+      </div>
+      <label class="shotDistance">距離 <output id="metres" for="shotDistance"></output>
+      <input id="shotDistance" type="range" min="0" max="${stats.range}" step="1" value="${Math.min(trial.metres, stats.range)}" aria-label="敵までの距離（m）">
+      </label>
+      <div class="motionOptions">
+        <label><input id="shooterMoving" type="checkbox" ${fixed ? "disabled" : ""}>${fixed ? "展開時のみ射撃" : `自機が移動中 <span>${loss(weapons[id].shooterPenalty)}</span>`}</label>
+        <label><input id="targetMoving" type="checkbox">敵が移動中 <span>${loss(stats.targetPenalty)}</span></label>
+      </div>
+      <div class="hitStats"><span class="factors"></span><span>命中率 <output id="hitChance" for="shotDistance shooterMoving targetMoving"></output></span></div>`;
+    const slider = panel.querySelector<HTMLInputElement>("#shotDistance")!;
+    const shooter = panel.querySelector<HTMLInputElement>("#shooterMoving")!;
+    const target = panel.querySelector<HTMLInputElement>("#targetMoving")!;
+    shooter.checked = !fixed && trial.shooterMoving;
+    target.checked = trial.targetMoving;
+    const preview = () => {
+      const value = slider.valueAsNumber;
+      const { base, affinity, penalty, chance } = accuracyAt(
+        id,
+        enemy.mode,
+        value,
+        { shooterMoving: shooter.checked, targetMoving: target.checked },
+      )!;
+      panel.querySelector("#metres")!.textContent = value + " m";
+      panel.querySelector(".factors")!.textContent =
+        `基本 ${base}%　相性 ${affinity > 0 ? "+" : ""}${affinity}　距離 −${penalty}`;
+      panel.querySelector("#hitChance")!.textContent = chance + "%";
+    };
+    slider.oninput = () => {
+      trial.metres = slider.valueAsNumber;
+      preview();
+    };
+    shooter.onchange = target.onchange = () => {
+      if (!fixed) trial.shooterMoving = shooter.checked;
+      trial.targetMoving = target.checked;
+      preview();
+    };
+    preview();
+  };
+  select.onchange = update;
+  update();
+}
+export function specifications(
+  i: number,
+  target = units[i].mode === "aa"
+    ? 6
+    : units[i].guns.some((id) => weapons[id].targets.track)
+      ? 1
+      : 0,
+) {
+  const u = units[i];
+  return ` <div class="modelName"><h2>${u.model}</h2><b>${insignia(u.mode)} ${u.name}</b></div><p class="modelDescription">${units.map((v, k) => `<span ${i === k ? "" : 'aria-hidden="true"'}>${v.description}</span>`).join("")}</p>
+ ${metrics.map((m, k) => `<div class="rating">${m.label}${meter(i, k)}</div>`).join("")}
+ <label class="matchup">攻撃対象<select id="opponent" data-target="${target}"><option value="-1">${u.guns.length ? "全機種での最大値" : "非武装"}</option>${targets.map((t, n) => `<option value="${n}" ${u.guns.length && n === target ? "selected" : ""}>${t.name}　敵の装甲 ${t.armor}</option>`).join("")}</select></label>
+ <table class="armament" aria-live="polite"></table>
+ <div class="forecast"></div>
+ <p class="scaleNote"><span ${u.guns.length ? "" : 'aria-hidden="true"'}>命中時は最低1、外れは0。支援を除いた基本値です。</span><span ${u.guns.length ? 'aria-hidden="true"' : ""}>支援効果は戦場で自動的に発動します。</span></p>`;
+}
+export function gallery(i: number) {
+  return (
+    galleryBar(i) +
+    `
+ <div class="galleryBody"><div class="turntable"></div><div class="specs">${specifications(i)}</div></div>
+ <div class="carousel">${units.map((v, k) => `<button class="${i === k ? "on" : ""}" data-do="inspect" data-i="${k}">${v.model}<span>${v.name}</span></button>`).join("")}</div>
+ <div class="hint">ドラッグで回転　・　ホイール / ピンチで拡大</div>`
+  );
+}
+// At strategic scales small fittings are subpixel. Batch the visible shells
+// of each articulated part once and share their geometry across the fleet.
+const tactical = new Map<string, T.Object3D>();
+const paint = new T.MeshLambertMaterial({ vertexColors: true });
+export function fieldModel(name: string, side: number) {
+  const id = name + side;
+  if (!tactical.has(id)) {
+    const source = vehicle("LOD_" + name, side);
+    const result = new T.Group();
+    for (const part of source.children) {
+      const pieces: T.BufferGeometry[] = [];
+      part.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        o.updateMatrix();
+        const geo = o.geometry.clone();
+        if (o !== part) geo.applyMatrix4(o.matrix);
+        const positions = geo.attributes.position,
+          colors = new Float32Array(positions.count * 3);
+        const c = o.material.color;
+        for (let i = 0; i < positions.count; i++) c.toArray(colors, i * 3);
+        geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+        geo.deleteAttribute("uv");
+        pieces.push(geo);
+      });
+      const mesh = new T.Mesh(mergeGeometries(pieces), paint);
+      mesh.name = part.name;
+      mesh.position.copy(part.position);
+      mesh.quaternion.copy(part.quaternion);
+      result.add(mesh);
+    }
+    tactical.set(id, result);
+  }
+  return tactical.get(id)!.clone();
+}

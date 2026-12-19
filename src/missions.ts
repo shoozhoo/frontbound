@@ -1,0 +1,317 @@
+import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
+import { Evacuation } from "./evacuation.ts";
+import { Crossroads } from "./crossroads.ts";
+import { Railway } from "./railway.ts";
+import { Rescue } from "./rescue.ts";
+import type { Game, Unit } from "./game.ts";
+
+export const radius = 56,
+  captureSeconds = 8,
+  targetScore = 500;
+// Control centres stay clear. Each relay occupies two grid cells,
+// starting at the mast and extending in the specified direction to its cabin.
+function station(x: number, z: number, dx: number, dz: number) {
+  const start = z * grid + x;
+  return [start, start + dx + dz * grid];
+}
+const bridgePost = station(30, 30, 1, 0);
+const sites = [
+  [
+    [9, 31, station(10, 30, 0, -1)],
+    [19, 33, station(18, 33, 0, 1)],
+    [35, 30, station(34, 30, 0, -1)],
+  ],
+  [
+    [16, 32, station(17, 30, 1, 0)],
+    [30, 32, bridgePost],
+    [47, 32, station(47, 34, 1, 0)],
+  ],
+  [
+    [15, 30, station(16, 30, 1, 0)],
+    [32, 31, station(31, 31, 0, 1)],
+    [48, 32, station(47, 31, -1, 0)],
+  ],
+] as const;
+const controlRules = {
+  victory: `制圧点を${targetScore}点先取するか、敵を全滅させる。時間切れは得点で決着。`,
+  defeat: `自軍が全滅するか、敵に得点で負ける。同点は引き分け。`,
+  rules:
+    "歩兵なら4秒、車両なら8秒で拠点を確保。1拠点につき毎秒1点、歩兵を残すと毎秒2点。両軍がいる拠点では占領も加点も止まる。",
+};
+type Briefing = {
+  title: string;
+  victory: string;
+  defeat: string;
+  rules: string;
+  secondary: string;
+};
+const briefings: Record<Stage["mission"], Briefing> = {
+  evacuation: {
+    title: "撤収支援",
+    victory: "救護車2台を時間内に南口から脱出させる。",
+    defeat: "救護車を1台でも失う、護衛部隊が全滅する、または時間切れ。",
+    rules:
+      "敵を全滅させても救護車の脱出が必要。出発した救護車には停止・発進を指示できる。",
+    secondary: "中央橋を確保し、奪われずに最後の救護車を送り出す",
+  },
+  crossroads: {
+    title: "拠点争奪",
+    ...controlRules,
+    secondary: "終了時に別々の自軍拠点を歩兵で2か所以上守る",
+  },
+  rail: {
+    title: "避難列車の発車",
+    victory: "列車が発車するまでの3分間、分岐器を守り切る。",
+    defeat: "敵だけが分岐器の円内に連続20秒いるか、自軍が全滅する。",
+    rules:
+      "味方が1隊でも円内に戻ると、敵の占拠時間はゼロに戻る。敵を全滅させても発車まで防衛を続ける。",
+    secondary: "一度目の汽笛で消えた東の信号を復旧し、発車時に信号所を確保する",
+  },
+  rescue: {
+    title: "通信記録の回収",
+    victory: "歩兵で第七哨所を4秒間確保し、通信記録を南の帰投点へ持ち帰る。",
+    defeat: "歩兵が全滅するか、帰投前に時間切れ。",
+    rules:
+      "見張りを倒すと記録を回収できる。記録を運ぶ班が倒れたら、別の歩兵班をその地点に送ると引き継げる。",
+    secondary: "記録回収前に分岐で歩兵を8秒止め、修理した友軍車を帰投まで守る",
+  },
+  classic: {
+    title: "殲滅戦",
+    victory: "敵を全滅させるか、時間切れ時に残存戦力で上回る。",
+    defeat: "自軍全滅または時間切れで残存戦力が敵を下回る。",
+    rules: "同点は引き分け。",
+    secondary: "",
+  },
+  escort: {
+    title: "輸送車護衛",
+    victory: "時間内に輸送車が西岸の目的地に到着する。",
+    defeat: "輸送車を失うか、到着前に時間切れ。",
+    rules:
+      "輸送車は自動で進まない。橋を確保するには歩兵で4秒、車両で8秒かかる。",
+    secondary: "橋を確保する",
+  },
+  defend: {
+    title: "司令部防衛",
+    victory: "司令部を5分間守り切るか、敵を全滅させる。",
+    defeat: "敵の地上部隊だけが司令部の円内に連続20秒いるか、自軍が全滅する。",
+    rules:
+      "味方の地上部隊が円内に戻ると侵入時間はゼロに戻る。航空機は占領・防衛に数えない。",
+    secondary: "敵の自走迫撃砲を全て撃破する",
+  },
+  control: {
+    title: "拠点制圧",
+    ...controlRules,
+    secondary: "味方の損失を2機以内に抑える",
+  },
+};
+export function briefing(kind: Stage["mission"]) {
+  return briefings[kind];
+}
+function zone(
+  label: string,
+  x: number,
+  z: number,
+  post?: number[],
+  headquarters = false,
+) {
+  return {
+    ...center(z * grid + x),
+    label,
+    post,
+    headquarters,
+    owner: -1,
+    claim: -1,
+    progress: 0,
+    rate: 1,
+    income: 0,
+    contested: false,
+  };
+}
+export class Mission {
+  kind: Stage["mission"];
+  zones: ReturnType<typeof zone>[] = [];
+  points = [0, 0];
+  reason = "";
+  bridgeHeld = false;
+  transport?: Unit;
+  rescue?: Rescue;
+  railway?: Railway;
+  crossroads?: Crossroads;
+  evacuation?: Evacuation;
+  readonly brief: ReturnType<typeof briefing>;
+  get title() {
+    return this.brief.title;
+  }
+  get secondary() {
+    return this.brief.secondary;
+  }
+  constructor({ mission, map }: Stage) {
+    this.kind = mission;
+    this.brief = briefing(mission);
+    if (this.kind === "rail") {
+      const points = zone("分岐器", 32, 37),
+        signal = zone("信号所", 49, 37);
+      this.zones = [points, signal];
+      this.railway = new Railway(points, signal);
+    }
+    if (this.kind === "rescue") {
+      const junction = zone("故障車", 24, 44),
+        post = zone("第七哨所", 29, 29, station(27, 27, 1, 0)),
+        home = zone("帰投点", 23, 55, station(25, 56, 0, 1));
+      post.rate = 2;
+      home.owner = 0;
+      this.zones = [junction, post, home];
+      this.rescue = new Rescue(junction, post, home);
+    }
+    if (mission === "evacuation") {
+      this.zones = [
+        zone("A", 9, 16, station(8, 14, 1, 0)),
+        zone("B", 50, 18, station(50, 16, 1, 0)),
+        zone("中央橋", 33, 29),
+        zone("南口", 28, 56),
+      ];
+      this.zones[3].owner = 0;
+      this.evacuation = new Evacuation(this.zones);
+    }
+    if (mission === "crossroads") {
+      this.kind = "control";
+      this.zones = [
+        zone("A", 14, 18, station(12, 17, 0, -1)),
+        zone("B", 32, 32, station(34, 30, 1, 0)),
+        zone("C", 51, 30, station(49, 28, -1, 0)),
+      ];
+      this.crossroads = new Crossroads(this.zones);
+    } else if (this.kind === "control")
+      this.zones = sites[map].map(([x, z, post], i) =>
+        zone("ABC"[i], x, z, post),
+      );
+    if (this.kind === "escort")
+      this.zones = [zone("橋", 30, 32, bridgePost), zone("目的地", 14, 16)];
+    if (this.kind === "defend") {
+      // Two rows of three cells on the terrace, facing the open road.
+      const compound = [43, 44].flatMap((z) =>
+        [15, 16, 17].map((x) => z * grid + x),
+      );
+      this.zones = [zone("司令部", 16, 45, compound, true)];
+      this.zones[0].owner = 0;
+    }
+  }
+  bonus(g: Game) {
+    if (this.evacuation) return this.evacuation.held;
+    if (this.crossroads) return this.crossroads.defended(g) >= 2;
+    if (this.railway) return this.railway.whistles > 0 && this.railway.saved;
+    if (this.rescue) return this.rescue.saved;
+    if (!this.secondary) return false;
+    if (this.kind === "escort") return this.bridgeHeld;
+    if (this.kind === "defend")
+      return !g.team(1).some((u) => u.d.mode === "deploy");
+    return g.all.filter((u) => !u.side && !u.hp).length <= 2;
+  }
+  // CPU decisions use public objectives, never an unseen unit's location.
+  objective(g: Game, u: Unit): Point | undefined {
+    if (this.kind === "classic") return;
+    const rank = u.id - g.all.findIndex((t) => t.side);
+    if (this.kind === "defend") {
+      // All attackers are present from the start. The eastern group
+      // crosses the upper bridge before its final push from the east.
+      if (rank % 3 === 1 && g.elapsed < 65) return center(29 * grid + 15);
+      if (rank % 3 === 2 && g.elapsed < 145) return center(39 * grid + 37);
+      return this.zones[0];
+    }
+    if (this.kind === "escort")
+      return [
+        this.zones[0],
+        center(32 * grid + 42),
+        this.zones[1],
+        center(32 * grid + 18),
+      ][rank % 4];
+    const own = this.zones[(rank + 1) % 3];
+    if (own.owner === 1 && !own.contested && own.claim !== 0) {
+      // Leave the first squad to defend its point. Other units can move on.
+      if (
+        u.d.mode === "foot" &&
+        g.team(1).find((t) => t.d.mode === "foot" && dist(t, own) <= radius) ===
+          u
+      )
+        return own;
+      const next = this.zones
+        .filter((z) => z.owner !== 1 || z.claim === 0 || z.contested)
+        .sort((a, b) => dist(a, u) - dist(b, u))[0];
+      if (next) return next;
+    }
+    return own;
+  }
+  tick(g: Game, dt: number) {
+    if (this.evacuation) return this.evacuation.tick(g, dt);
+    if (this.railway) return this.railway.tick(g, dt);
+    if (this.rescue) return this.rescue.tick(g, dt);
+    const win = (result: string, reason: string) => {
+      g.result = result;
+      this.reason = reason;
+    };
+    const timeout = g.elapsed + 1e-8 >= g.stage.time;
+    const team = g.team(0),
+      enemy = g.team(1);
+    if (this.kind === "escort") {
+      if (!this.transport?.hp) return win("敗北", "輸送車が撃破された");
+      if (dist(this.transport, this.zones[1]) <= radius)
+        return win("勝利", "輸送車が目的地に到着");
+      if (timeout) return win("敗北", "輸送車が時間内に到着できなかった");
+    }
+    if (!team.length)
+      return win(enemy.length ? "敗北" : "引き分け", "自軍全滅");
+    if (this.kind === "control" && !enemy.length)
+      return win("勝利", "敵軍全滅");
+    for (const z of this.zones) {
+      if (this.kind === "escort" && z === this.zones[1]) continue;
+      const occupies = (u: Unit) => !flying(u.d.mode) && dist(u, z) <= radius;
+      const a = team.some(occupies),
+        b = enemy.some(occupies);
+      z.contested = a && b;
+      if (this.kind === "defend") {
+        z.progress = b && !a ? z.progress + dt : 0;
+        z.claim = z.progress ? 1 : -1;
+        if (z.progress + 1e-8 >= 20) return win("敗北", "司令部が陥落");
+        if (!enemy.length || timeout) return win("勝利", "司令部を防衛");
+        return;
+      }
+      z.income = 0;
+      if (z.contested) continue;
+      const side = a ? 0 : b ? 1 : -1;
+      const squad =
+        side >= 0 &&
+        (side === 0 ? team : enemy).some(
+          (u) => u.d.mode === "foot" && occupies(u),
+        );
+      if (z.owner >= 0 && this.kind === "control") {
+        z.income = squad && side === z.owner ? 2 : 1;
+        this.points[z.owner] += dt * z.income;
+      }
+      if (side !== z.claim || side === z.owner) {
+        z.progress = 0;
+        z.claim = side === z.owner ? -1 : side;
+      }
+      if (z.claim !== -1) {
+        z.rate = squad ? 2 : 1;
+        z.progress += dt * z.rate;
+        if (z.progress + 1e-8 >= captureSeconds) {
+          z.owner = side;
+          if (this.kind === "control") z.income = z.rate;
+          z.progress = 0;
+          z.claim = -1;
+          if (this.kind === "escort" && side === 0) this.bridgeHeld = true;
+        }
+      }
+    }
+    if (this.kind === "control") {
+      this.crossroads?.update(g);
+      const [a, b] = this.points.map((p) => Math.floor(p + 1e-7));
+      if (timeout || Math.max(a, b) >= targetScore) {
+        win(
+          a === b ? "引き分け" : a > b ? "勝利" : "敗北",
+          timeout ? "制限時間終了" : "目標得点に到達",
+        );
+      }
+    }
+  }
+}

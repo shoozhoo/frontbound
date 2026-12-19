@@ -1,0 +1,145 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const b = await chromium.launch({
+  channel: "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const p = await b.newPage({
+    viewport: { width: 1366, height: 820 },
+    hasTouch: true,
+  });
+  await p.addInitScript(() => {
+    let seed = 121;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  });
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 300));
+  });
+  p.setDefaultTimeout(18000);
+  const click = (id, i) =>
+    p
+      .locator(
+        '[data-do="' +
+          id +
+          '"]' +
+          (i === undefined ? "" : '[data-i="' + i + '"]'),
+      )
+      .first()
+      .click();
+  const photo = async (n) => {
+    console.log(
+      n,
+      await p.locator("#timer,#radioGuide p,.verdict").allInnerTexts(),
+    );
+    await p.screenshot({ path: "/tmp/rail/" + n + ".jpg", quality: 94 });
+  };
+  const size = (width, height) => p.setViewportSize({ width, height });
+  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await p.waitForSelector(".storyStage.selected");
+  await p.locator(".mapPoint[data-i='1']").click();
+  assert.match(await p.innerText(".storyStage.selected"), /二度鳴る汽笛/);
+  await photo("home");
+  await size(390, 844);
+  await photo("mobile");
+  await size(844, 390);
+  await photo("wide");
+  for (const which of [".stage[data-i='0']", "[data-do=prepare]"]) {
+    const box = await p.locator(which).boundingBox();
+    assert.ok(box.y >= 50 && box.y + box.height <= 390);
+  }
+  await size(1366, 820);
+  await click("prepare");
+  await p.waitForSelector(".setup");
+  await click("brief", 0);
+  await photo("brief");
+  await click("advance");
+  await click("plus", 2);
+  await photo("roster");
+  await click("advance");
+  assert.equal(await p.locator(".deployRoster button").count(), 4);
+  await p.clock.install();
+  const skip = async (n) => {
+    await p.clock.fastForward(n * 1000);
+    await p.clock.fastForward(200);
+  };
+  await click("start");
+  await photo("battle");
+  await size(390, 844);
+  await skip(0.2);
+  await photo("battle-mobile");
+  await size(844, 390);
+  await skip(0.2);
+  await photo("battle-wide");
+  await size(1366, 820);
+  await click("pause");
+  await click("railOrder", 0);
+  await click("resume");
+  await skip(29);
+  await photo("contact");
+  await skip(12);
+  await photo("west");
+  await click("fast");
+  await skip(1);
+  assert.equal(await p.getAttribute("[data-do=fast]", "aria-pressed"), "true");
+  await click("fast");
+  await click("train");
+  await skip(1);
+  await photo("station");
+  await click("roster");
+  await click("unit", 3);
+  await click("railOrder", 1);
+  const until = async (left) => {
+    let [m, s] = (await p.innerText("#timer")).split(":").map(Number);
+    const diff = m * 60 + s - left;
+    if (diff > 0) await skip(diff);
+  };
+  await click("fast");
+  await skip(6);
+  assert.equal(await p.getAttribute("[data-do=fast]", "aria-pressed"), "false");
+  await photo("whistle");
+  assert.match(await p.innerText("#radioGuide"), /一度目/);
+  await until(88);
+  await photo("signal");
+  await click("objective", 0);
+  await until(55);
+  await photo("final");
+  await until(0);
+  await p.waitForSelector("#departure");
+  await skip(3);
+  await photo("departure");
+  await skip(7);
+  await p.waitForSelector(".debrief[open]");
+  await photo("result");
+  assert.match(await p.innerText(".epilogue"), /拡声器/);
+  await click("next");
+  await p.waitForSelector(".setup");
+  assert.match(await p.innerText(".operationTitle"), /麦畑の交差点/);
+  await click("menu");
+  await p.locator(".storyStage[data-i='1']").click();
+  await click("prepare");
+  await p.waitForSelector(".setup");
+  await click("advance");
+  await click("plus", 2);
+  await p.waitForSelector(".setup");
+  await click("start");
+  await skip(43);
+  await photo("intrusion");
+  assert.match(await p.innerText("#missionStatus"), /侵入 [1-9]/);
+  await skip(27);
+  await p.waitForSelector(".debrief[open]");
+  assert.match(await p.innerText(".verdict"), /敗北/);
+  await click("menu");
+  await p.reload();
+  await p.waitForSelector(".storyStage.selected");
+  assert.doesNotMatch(await p.innerText(".stage[data-i='1']"), /未クリア/);
+  assert.match(await p.innerText(".stage[data-i='0']"), /未クリア/);
+  assert.deepEqual(errors, []);
+} finally {
+  await b.close();
+}

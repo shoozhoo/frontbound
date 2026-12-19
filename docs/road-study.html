@@ -1,0 +1,59 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>翠嶺渓谷 ｜ 南橋西側の分岐案</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0d1b21;color:#f5f4e9;font:16px "Noto Sans CJK JP",sans-serif;padding:28px;max-width:1460px}header,.pair{display:flex;justify-content:space-between;align-items:center;gap:22px}h1{font-size:25px;margin:5px 0 14px}small,b{color:#82ded0;letter-spacing:2px}article{flex:1;min-width:0}h2{font-size:18px;margin:10px 0}canvas{display:block;width:100%;border-radius:7px}p{margin:10px 0;color:#c3d1d5;line-height:1.65;font-size:15px}label{cursor:pointer}input{accent-color:#82ded0}footer{margin-top:14px;border-top:1px solid #405259;padding-top:14px;font-size:13px;color:#9fb1b6}@media(max-width:780px){.pair,header{display:block}body{padding:14px}}
+</style>
+<header><div><small>RIDGELINE　 /　翠嶺渓谷　 01</small><h1>南橋の西側で、２本の道をどうつなぐか</h1></div><label><input type=checkbox id=guide checked> 接続点を表示</label></header>
+<div class=pair><article><h2>現状　｜　２本の道を別々に描画</h2><canvas width=900 height=550></canvas><p>本線だけがカーブの内側に寄り、支線の丸い端が残る。舗装路の手前で急に折れ曲がる。</p></article>
+<article><h2><b>提案</b>　｜　舗装路の手前でゆるく分岐</h2><canvas width=900 height=550></canvas><p>合流部を南にずらして曲がる余地を確保。轍を左右に分け、路肩は草地に溶け込ませる。</p></article></div>
+<footer>平面比較図　／　左は現行の経路データと描画式による再現。右は経路変更を含む設計案。背景と舗装路の質感は説明用の模式表現です。</footer>
+<script>
+function draw(c,proposed){
+let seed=24167,rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+const ctx=c.getContext('2d'),W=900,H=550;
+ctx.setTransform(1,0,0,1,0,0);
+const pix=ctx.createImageData(W,H);
+for(let i=0;i<W*H;i++){
+let x=i%W,y=i/W|0,f=rand()*39+Math.sin(x*.023+y*.031)*6+Math.sin(x*.08-y*.026)*4+Math.sin(x*.006+y*.023)*9;
+pix.data.set([60+f,78+f,31+f*.67,255],i*4)}
+ctx.putImageData(pix,0,0);
+ctx.setTransform(4,0,0,4,450,290);
+ctx.lineCap='round';ctx.lineJoin='round';
+function stroke(path,width,color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(path)}
+function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+const a=new Path2D("M64 -96 L13.313 -19.97 Q0 0 13.313 19.97 L64 96");
+const b=new Path2D("M-48 -144 L0 0");
+if(!proposed)for(const p of [a,b]){stroke(p,14,'#69543960');stroke(p,10,'#cbb189c9');stroke(p,5,'#8369487a')}
+else{
+const main=new Path2D("M64 -96 C50 -67 18 -46 15 -22 C12 0 9 12 18 28 C30 49 48 69 64 96");
+const fork=new Path2D("M-48 -144 C-38 -94 -20 -33 -8 -10 C0 5 7 11 18 28");
+for(let i=0;i<12;i++)for(const p of [main,fork])stroke(p,17-i,'#a2896529');
+for(const p of [main,fork])stroke(p,9,'#ae9266');
+for(let j=0;j<2;j++){
+let rx=j?2.15:-2.15;
+ctx.save();ctx.translate(rx,-rx*.55);
+for(let p of [main,fork]){stroke(p,2.4,'#78624385');stroke(p,1.42,'#dbc091bb')}
+ctx.restore()}
+for(let i=0;i<42000;i++){
+let x=rand()*W/4-W/8,y=rand()*H/4-72.5;
+ctx.lineWidth=12;
+const inside=ctx.isPointInStroke(main,450+4*x,290+4*y)||ctx.isPointInStroke(fork,450+4*x,290+4*y);
+if(inside)dot(x,y,.08+rand()*.31,rand()<.5?'#ffe5a439':'#4e361c44');
+else if(rand()<.29)dot(x,y,.12+rand()*.53,rand()<.5?'#afb05266':'#1b371466');
+}}
+const h=new Path2D("M-120 -32 H120");stroke(h,47,'#938879ab');stroke(h,37,'#333941ed');stroke(h,32,'#555c60c0');stroke(h,1.2,'#eec669');
+for(const s of [-1,1])for(const o of [8,16]){
+ctx.setLineDash(o===8?[7,6]:[]);
+stroke(new Path2D('M-120 '+(-32+o*s)+' h240'),.76,'#fff7dcce')}
+ctx.setLineDash([]);
+for(let i=0;i<9000;i++)dot(rand()*225-112.5,rand()*36-50,.08+rand()*.15,rand()<.5?'#ffffff26':'#11101533');
+ctx.setTransform(1,0,0,1,0,0);
+if(guide.checked){
+let x=proposed?508:462,y=proposed?343:290;
+ctx.beginPath();ctx.arc(x,y,proposed?78:62,0,2*Math.PI);ctx.strokeStyle='#fff4b0';ctx.lineWidth=3;ctx.stroke();
+const line=new Path2D('M'+(x-51)+' '+(y+36)+' L300 443 H190');stroke(line,3,'#fff4b0');
+ctx.fillStyle='#0d1b21ed';ctx.fillRect(26,425,328,61);ctx.fillStyle='#fff3ab';ctx.font='bold 25px sans-serif';ctx.fillText(proposed?'共通の路面に轍を通す':'中心線が約6.7mずれる',46,465);
+}
+}
+function render(){document.querySelectorAll('canvas').forEach((c,i)=>draw(c,i===1))}
+guide.onchange=render;render()
+</script></html>

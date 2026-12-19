@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <title>RIDGELINE | 3Dリアルタイム戦術</title>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <canvas id="overlay"></canvas>
+    <main></main>
+    <div id="loading" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <div class="loadPanel">
+        <div class="radar" aria-hidden="true"></div>
+        <div>
+          <small id="loadingStage"></small>
+          <strong>作戦資料を読み込み中…</strong>
+          <span id="loadingStep"></span>
+        </div>
+      </div>
+    </div>
+    <dialog></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

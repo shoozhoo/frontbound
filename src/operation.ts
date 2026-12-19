@@ -1,0 +1,302 @@
+import { center, grid, dist, type Point, type World } from "./world.ts";
+import { type Game, rating, score } from "./game.ts";
+
+// The camera points at the actual battlefield, measured in world metres.
+export type Shot = {
+  speaker: string;
+  place: string;
+  lines: string[];
+  camera: [
+    x: number,
+    z: number,
+    height: number,
+    distance: number,
+    yaw: number,
+    pitch: number,
+  ];
+};
+function shot(
+  speaker: string,
+  place: string,
+  first: string,
+  second: string,
+  camera: Shot["camera"],
+): Shot {
+  return { speaker, place, lines: [first, second], camera };
+}
+
+export const operations = [
+  {
+    day: "開戦初日　05:40",
+    location: "榛ノ木国境",
+    title: "第七哨所",
+    situation:
+      "国境の第七哨所から連絡が途絶えた。様子を見に行った第12小隊も、分岐で撃たれて動けない。",
+    order:
+      "分岐の見張りを倒し、歩兵を哨所へ送れ。通信記録を回収して、国境で何が起きたか調べる。",
+    story: [
+      shot(
+        "第7中隊　通信兵",
+        "第七哨所",
+        "第七哨所、こちら第7中隊。",
+        "定時連絡の時間だ。聞こえるか？",
+        [448, 445, 10, 112, -0.55, 0.52],
+      ),
+      shot(
+        "第12小隊　乗員",
+        "街道の分岐",
+        "こちら第12小隊。分岐で撃たれた！",
+        "車が動かない。敵は曲がり角の先だ。",
+        [392, 696, 2, 32, -0.52, 0.34],
+      ),
+      shot(
+        "第7中隊長",
+        "哨所への登り口",
+        "分岐の見張りを倒せ。歩兵は哨所へ。",
+        "何があったのか、通信記録を持ち帰れ。",
+        [509, 600, 2, 158, 0.4, 0.55],
+      ),
+    ],
+    intel:
+      "谷底から第七哨所まで標高差120m。車両は西の街道から岩壁を回り込む。歩兵なら東の森の木段を直登し、同じ小道を下れる。西の採石場と北の検問所に敵影あり。",
+    arrows: [
+      [
+        [16, 43],
+        [18, 43],
+      ],
+      [
+        [7, 21],
+        [4, 34],
+        [7, 44],
+        [15, 47],
+        [24, 44],
+      ],
+      [
+        [8, 19],
+        [4, 34],
+        [7, 44],
+        [15, 47],
+        [19, 45],
+      ],
+      [
+        [33, 9],
+        [34, 17],
+        [32, 23],
+        [32, 31],
+      ],
+    ],
+  },
+  {
+    day: "開戦初日　09:20",
+    location: "楡川",
+    title: "鉄道引込線",
+    situation:
+      "敵が楡川駅に迫る中、住民はまだ乗車中だ。線路を切り替える分岐器を奪われると列車が出せない。",
+    order:
+      "まず駅の東にある分岐器の円内へ。二度目の汽笛で列車が出るまで、守りを残せ。",
+    story: [
+      shot(
+        "楡川駅長",
+        "楡川駅",
+        "哨所の録音を聞きました。",
+        "回送の客車を一本、呼び戻してあります。",
+        [174, 769, 3, 84, 0.9, 0.35],
+      ),
+      shot(
+        "車掌",
+        "乗車ホーム",
+        "最後の車両に、もう少し詰めてもらいます。",
+        "発車まで、あと三分ください。",
+        [102, 773, 2, 39, -0.76, 0.4],
+      ),
+      shot(
+        "楡川駅長",
+        "東の分岐器",
+        "分岐器を取られたら、列車は出せません。",
+        "二度目の汽笛が鳴るまで、お願いします。",
+        [520, 600, 3, 90, -0.6, 0.52],
+      ),
+    ],
+    intel:
+      "西の橋に損傷した装甲車が1台。東の農道に偵察車1台と歩兵3班。部隊編成で装甲車を加え、最初の交戦後に東へ回すとよい。",
+    arrows: [
+      [
+        [11, 10],
+        [18, 17],
+        [18, 23],
+        [22, 30],
+        [32, 37],
+      ],
+      [
+        [52, 10],
+        [50, 18],
+        [48, 26],
+        [49, 37],
+      ],
+      [
+        [50, 18],
+        [34, 23],
+        [32, 37],
+      ],
+    ],
+  },
+  {
+    day: "開戦2日目　13:10",
+    location: "リンド平野",
+    title: "西耕地",
+    situation:
+      "北部病院の患者を乗せた救急車が、麦倉へ向かう。途中の交差点には北から敵の戦車が近づいている。",
+    order:
+      "搬送路を確保する。丘A・風車B・穀物庫Cのうち、手薄な拠点を押さえて制圧点を稼げ。",
+    story: [
+      shot(
+        "北部病院　搬送班",
+        "リンド平野",
+        "楡川からの列車が着きました。",
+        "こちらも最後の患者さんを乗せたところです。",
+        [610, 906, 2, 45, 0.7, 0.4],
+      ),
+      shot(
+        "救急車の運転手",
+        "風車の交差点 B",
+        "地図に鉛筆で丸がついてる。",
+        "この風車で曲がれば、倉庫に着くんだな？",
+        [552, 496, 10, 71, 0.43, 0.38],
+      ),
+      shot(
+        "第7中隊長",
+        "東の穀物庫 C",
+        "北から戦車が来る。救急車を通すぞ。",
+        "丘、風車、穀物庫。手薄な所から押さえろ。",
+        [784, 456, 5, 92, -0.45, 0.46],
+      ),
+    ],
+    intel:
+      "北の穀倉から戦車1両と装甲車2台、東の街道から偵察車2台と歩兵2班。西の丘Aと中央の風車Bは農道でつながる。東の穀物庫Cへは歩兵が生垣を抜けて行ける。",
+    arrows: [
+      [
+        [29, 5],
+        [29, 14],
+        [32, 32],
+      ],
+      [
+        [60, 30],
+        [51, 30],
+      ],
+      [
+        [51, 30],
+        [51, 19],
+        [29, 14],
+        [14, 18],
+      ],
+    ],
+  },
+  {
+    day: "開戦3日目　16:30",
+    location: "翠嶺渓谷・旧街道",
+    title: "二つの救護所",
+    situation:
+      "谷からの撤退が始まった。川の両岸で、負傷者を乗せた救護車が1台ずつ護衛を待っている。",
+    order:
+      "西のAと東のBに地上部隊を送れ。到着すると救護車が自動で出発する。南口までの道を守れ。",
+    story: [
+      shot(
+        "西救護所　運転手",
+        "西岸・救護所 A",
+        "麦倉まで行った車です。戻りました。",
+        "こっちはあと六人。北の道から戦車の音がします。",
+        [144, 232, 5, 66, -0.38, 0.42],
+      ),
+      shot(
+        "東救護所　看護師",
+        "東岸・救護所 B",
+        "すみません、もう少し待って。",
+        "この子、お母さんと別の車に乗るのは嫌だって。",
+        [816, 264, 5, 61, 0.36, 0.44],
+      ),
+      shot(
+        "第7中隊長",
+        "旧街道・中央橋",
+        "二人ともそっちへ。うちの衛生兵は西の車に乗せる。",
+        "両岸に迎えを出す。最後の車が出たら、谷を明け渡す。",
+        [536, 472, 8, 142, -0.8, 0.48],
+      ),
+    ],
+    intel:
+      "北の関門に戦車2両と歩兵2班。東の林に装甲車2台と自走迫撃砲1台。最初の救護車が出ると敵が中央橋へ動く。救護車Bは南橋を渡って西岸で合流する。",
+    arrows: [
+      [
+        [18, 7],
+        [18, 10],
+        [9, 16],
+      ],
+      [
+        [18, 3],
+        [18, 20],
+        [22, 29],
+        [33, 29],
+      ],
+      [
+        [57, 29],
+        [45, 29],
+        [33, 29],
+      ],
+      [
+        [45, 29],
+        [47, 37],
+        [45, 49],
+      ],
+    ],
+  },
+];
+// All points are public briefing estimates, independent of enemy spawns.
+// Route on the same navigation grid as the vehicles, including bridge crossings.
+export function forecast(
+  world: World,
+  operation: Pick<(typeof operations)[number], "arrows">,
+) {
+  return operation.arrows
+    .map((knots) => {
+      const points: Point[] = [];
+      for (const [x, z] of knots) {
+        const p = center(z * grid + x),
+          tail = points.at(-1);
+        if (!tail) {
+          points.push(p);
+          continue;
+        }
+        const path = world.path(tail, p, "wheel", 3);
+        if (!path) return [];
+        for (const next of path)
+          if (dist(next, points.at(-1)!) > 0) points.push(next);
+      }
+      return points;
+    })
+    .filter((path) => path.length > 1);
+}
+export const grades = ["敗北", "辛勝", "勝利", "大勝"];
+export function report(g: Game) {
+  const sides = [0, 1].map((side) => {
+    const all = g.all.filter((u) => u.side === side && !u.support);
+    const alive = g.team(side);
+    const total = all.reduce((sum, u) => sum + u.d.cost, 0);
+    const power = score(alive);
+    return {
+      count: all.length,
+      remaining: alive.length,
+      lost: all.length - alive.length,
+      power,
+      total,
+      ratio: total ? power / total : 0,
+    };
+  });
+  const won = g.result === "勝利";
+  const secondary = g.mission.bonus(g);
+  const retained = sides[0].ratio >= 0.5;
+  const stars = won
+    ? g.mission.secondary
+      ? 1 + Number(secondary) + Number(retained)
+      : rating(sides[0].ratio)
+    : 0;
+  return { sides, stars, won, secondary, retained, grade: grades[stars] };
+}
