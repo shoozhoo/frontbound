@@ -60,6 +60,15 @@ export class Rescue {
   get saved() {
     return this.repaired && this.car.hp > 0;
   }
+  updateCarLabel() {
+    this.junction.label = this.repaired
+      ? this.saved
+        ? "修理済み"
+        : "車両破壊"
+      : this.recovered
+        ? "避難済み"
+        : "故障車";
+  }
   setup(g: Game) {
     [this.guard, this.west, this.north, this.flank] = g.team(1);
     // The stranded patrol is scenery until fixed. It never costs a deployment slot.
@@ -139,28 +148,28 @@ export class Rescue {
     this.broadcastUntil = g.elapsed + 7;
   }
   get status() {
-    if (!this.unlocked) return "見張りを撃破";
+    if (!this.unlocked) return "見張りを倒す";
     if (!this.recovered) return "記録を回収";
-    return this.dropped ? "記録を拾う" : "南へ帰投";
+    return this.dropped ? "記録を拾う" : "基地へ戻る";
   }
   guidance(g: Game) {
     if (!this.unlocked) {
       if (!this.contacted)
-        return "第12小隊「車軸をやられた。角の先に一班いる！」";
+        return "第12小隊「車が動かない。角を曲がった先に敵がいる！」";
       if (g.paused)
-        return "敵を発見。「歩兵を選択」→「選択隊を分岐へ」で援護に向かわせ、左下の「再開」を押します。";
-      return "射程に入ると自動で撃ちます。見張りは分岐の西、街道の曲がり角です。";
+        return "敵を発見。「歩兵を選択」→「故障車へ」で助けに向かわせ、左下の「再開」を押します。";
+      return "射程に入ると自動で撃ちます。見張りは故障車の西、街道の曲がり角です。";
     }
     if (this.dropped)
-      return "記録班と連絡が取れません。別の歩兵を「記録」の印まで向かわせてください。";
+      return "記録を運んでいた歩兵が倒れました。別の歩兵を「記録」の印まで向かわせてください。";
     if (g.elapsed < this.broadcastUntil) return this.message;
     if (!this.recovered)
       return this.repaired
-        ? "歩兵だけなら森を直登。車両と一緒なら西の街道を回ります。哨所で4秒止まって記録を回収します。"
-        : "歩兵だけなら森を直登。車両と一緒なら西の街道へ。分岐に1班を8秒残せば友軍車が動けます。";
+        ? "歩兵だけなら森の小道が近道です。車両と一緒なら西の街道へ。監視所の円内に4秒いると記録を回収できます。"
+        : "歩兵だけなら森の小道を登れます。故障車のそばに歩兵を1班、8秒止めると修理できます。";
     if (this.choosing)
-      return "護衛と戻るなら西の街道へ。記録班だけなら森の急斜面を下って分岐を避けられます。";
-    return "記録班を南の帰投点へ。途中でも移動先を変更できます。";
+      return "仲間と戻るなら西の街道へ。記録を持つ班だけなら、森の小道で分かれ道を避けられます。";
+    return "記録を持つ班を南の基地へ。途中でも移動先を変更できます。";
   }
   get choosing() {
     return !!this.carrier && dist(this.carrier, this.post) < 85;
@@ -209,7 +218,7 @@ export class Rescue {
       this.westMovesAt = g.elapsed + 15;
       this.radio(
         g,
-        "第12小隊「鍵は四一〇七。西から車と歩兵が来る。修理に一班、8秒だけ頼めるか？」",
+        "第12小隊「監視所の暗証番号は四一〇七。西から車と歩兵が来る。修理に一班、8秒だけ頼めるか？」",
       );
     }
     if (this.unlocked && !this.recovered) {
@@ -223,7 +232,7 @@ export class Rescue {
           this.repairedAt = g.elapsed;
           j.progress = 0;
           j.owner = 0;
-          j.label = "友軍車";
+          this.updateCarLabel();
           this.radio(g, "第12小隊「エンジン、かかったぞ。西は任せろ」");
         }
       }
@@ -239,18 +248,18 @@ export class Rescue {
         z.owner = 0;
         z.progress = 0;
         j.progress = 0;
-        if (!this.repaired) j.label = "乗員退避";
+        this.updateCarLabel();
         this.radio(
           g,
           this.saved
-            ? "第12小隊「分岐で援護する。小道に回るなら、北の連中が入口に来る前に行け」"
-            : "記録班「車で西を回るか？　森を下りれば、麓が帰投点だ」",
+            ? "第12小隊「分かれ道で援護する。小道に回るなら、北の連中が入口に来る前に行け」"
+            : "記録班「西の街道を回るか？　森を下りれば、すぐ基地だ」",
         );
       }
     }
     if (this.repaired && !this.car.hp && this.junction.owner === 0) {
-      this.radio(g, "「第12小隊、応答せよ。……分岐の援護が途切れた」");
-      this.junction.label = "友軍車喪失";
+      this.radio(g, "「第12小隊、応答せよ。……分かれ道からの援護が途切れた」");
+      this.updateCarLabel();
       this.junction.owner = -1;
     }
     if (this.carrier && !this.carrier.hp) {
@@ -267,19 +276,19 @@ export class Rescue {
       }
     }
     if (this.carrier && near(this.carrier, this.home))
-      return finish(true, "第七哨所の通信記録を持ち帰った");
+      return finish(true, "第7監視所の通信記録を持ち帰った");
     if (g.elapsed + 1e-8 >= g.stage.time)
       finish(false, "制限時間内に通信記録を持ち帰れなかった");
   }
   get epilogue() {
     const reply = this.saved
-      ? "点呼の最後に、第12小隊が割り込んだ。「こちらも一台、無事だ」"
+      ? "全員の無事を確かめていると、第12小隊が割り込んだ。「こちらも一台、無事だ」"
       : !this.repaired
-        ? "退避した乗員から無線が入った。「番号、役に立ったか」"
-        : "点呼が終わっても、第12小隊からの返事はなかった。";
+        ? "車を離れた乗員から無線が入った。「番号、役に立ったか」"
+        : "全員の名前を呼び終えても、第12小隊からの返事はなかった。";
     return (
       reply +
-      "\n\n哨所から持ち帰った録音を、当直の兵が少し巻き戻した。\n「こちら第七哨所。午前五時四十……おい、まだ遮断機が下りてるぞ」\n木の折れる音がした。次の車も、その次の車も、速度を落とさずに通り過ぎた。"
+      "\n\n監視所から持ち帰った録音を、当番の兵士が少し巻き戻した。\n「こちら第7監視所。午前五時四十……おい、まだ遮断機が下りてるぞ」\n木の折れる音がした。次の車も、その次の車も、速度を落とさずに通り過ぎた。"
     );
   }
 }

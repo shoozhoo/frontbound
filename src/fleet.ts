@@ -315,7 +315,7 @@ function meter(i: number, k: number) {
     return '<span class="meter"></span><strong>単発</strong>';
   return `<span class="meter" aria-hidden="true"><i style="width:${(v / m.max) * 100}%;background:${m.color}"></i></span><strong>${k === 1 ? v.toFixed(1) : v}${m.unit}</strong>`;
 }
-const note = `<p class="scaleNote">棒は全機種の最大値を基準に表示。最大秒間火力は全弾命中した場合の理論値で、敵の装甲を引く前の値です。</p>`;
+const note = `<p class="scaleNote">棒の長さは全機種の最高値と比較。DPSは全弾が当たった場合の1秒あたりのダメージで、敵の装甲を引く前の値です。</p>`;
 function galleryBar(i: number, compare = false) {
   return `<div class="galleryBar"><small>機体図鑑</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? "機体詳細に戻る" : `全${units.length}種を比較`}</button><button data-do="close" aria-label="閉じる">✕</button></div>`;
 }
@@ -376,7 +376,7 @@ export function bindMatchup(
       table.innerHTML = armament(i, -1);
       panel.innerHTML =
         units[i].mode === "air"
-          ? `<div class="forecastEmpty"><b>自動観測　索敵${units[i].sight}m</b><span>命中率 ＋10ポイント（迫撃砲 ＋15）</span><span>複数機の補正は重複しません</span></div>`
+          ? `<div class="forecastEmpty"><b>自動観測　索敵${units[i].sight}m</b><span>命中率 ＋10ポイント（迫撃砲 ＋15）</span><span>機数を増やしても効果は同じです</span></div>`
           : '<div class="forecastEmpty"><b>自動妨害　半径180m</b><span>敵の偵察・攻撃ドローンの索敵を半減</span><span>ヘリ・味方は対象外</span></div>';
       return;
     }
@@ -392,7 +392,7 @@ export function bindMatchup(
     const stats = weapons[id].targets[enemy.mode]!;
     const amount = damage(stats.power, enemy.armor);
     if (units[i].mode === "strike") {
-      panel.innerHTML = `<div class="forecastEmpty"><b>敵を指定して突入　1回限り</b><span>威力 ${stats.power} − 敵の装甲 ${enemy.armor} ＝ ${amount} ダメージ</span><span>接触判定は ${stats.range}m以内。撃墜されると不発</span></div>`;
+      panel.innerHTML = `<div class="forecastEmpty"><b>敵を指定して突入　1回限り</b><span>威力 ${stats.power} − 敵の装甲 ${enemy.armor} ＝ ${amount} ダメージ</span><span>敵まで ${stats.range}m以内で命中。撃墜されると不発</span></div>`;
       return;
     }
     const fixed = units[i].mode === "deploy";
@@ -406,7 +406,7 @@ export function bindMatchup(
       <input id="shotDistance" type="range" min="0" max="${stats.range}" step="1" value="${Math.min(trial.metres, stats.range)}" aria-label="敵までの距離（m）">
       </label>
       <div class="motionOptions">
-        <label><input id="shooterMoving" type="checkbox" ${fixed ? "disabled" : ""}>${fixed ? "展開時のみ射撃" : `自機が移動中 <span>${loss(weapons[id].shooterPenalty)}</span>`}</label>
+        <label><input id="shooterMoving" type="checkbox" ${fixed ? "disabled" : ""}>${fixed ? "停止後3秒で射撃" : `自機が移動中 <span>${loss(weapons[id].shooterPenalty)}</span>`}</label>
         <label><input id="targetMoving" type="checkbox">敵が移動中 <span>${loss(stats.targetPenalty)}</span></label>
       </div>
       <div class="hitStats"><span class="factors"></span><span>命中率 <output id="hitChance" for="shotDistance shooterMoving targetMoving"></output></span></div>`;

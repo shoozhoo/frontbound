@@ -1024,7 +1024,7 @@ export class View {
         : u === g.mission.rescue?.carrier
           ? "記録班"
           : u.support
-            ? "友軍"
+            ? "味方"
             : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.strokeStyle = color;
@@ -1132,11 +1132,11 @@ export class View {
         c.fillText(status, x, y + 28);
       } else if (u.d.mode === "deploy" && !overview) {
         const status = deployed(u)
-          ? "展開済"
+          ? "準備完了"
           : !u.path.length
-            ? "展開中"
+            ? "発射準備"
             : u.deploy
-              ? "格納中"
+              ? "移動準備"
               : "移動";
         const bottom = y + Math.max(28, scale * u.d.size + 16);
         c.lineWidth = 3;
@@ -1165,7 +1165,7 @@ export class View {
         : u === g.mission.rescue?.carrier
           ? "記録班"
           : u.support
-            ? "友軍"
+            ? "味方"
             : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.save();
@@ -1568,7 +1568,7 @@ export class View {
             : m.evacuation && z.post
               ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
               : m.crossroads
-                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　穀物庫" }[
+                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　倉庫" }[
                     z.label
                   ] ?? z.label)
                 : z.label) +
@@ -1583,7 +1583,7 @@ export class View {
                 !z.contested
               ? "　消灯"
               : z.contested
-                ? " 競合"
+                ? " 争奪中"
                 : z.progress
                   ? " " +
                     Math.ceil(

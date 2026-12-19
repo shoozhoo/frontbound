@@ -71,7 +71,7 @@ export class Broadcast {
       return "回線が切れました。AかBを取り戻すと続きから放送します。";
     if (g.elapsed < this.until) return this.bulletin;
     if (!this.live)
-      return "先遣隊を西のAか東のBへ。守備隊は南の送信所に残してください。";
+      return "先発隊を西のAか東のBへ。守備隊は南の送信所に残してください。";
     if (this.seconds >= 100)
       return "「峠を越えたら、青い屋根の校舎へ。繰り返します……」";
     if (this.seconds >= 60)
@@ -81,8 +81,8 @@ export class Broadcast {
     if (this.seconds >= 42)
       return "「川沿いの道には戻らないでください。南の橋は通れません」";
     if (this.connected(this.west) && this.connected(this.east))
-      return "両局とも放送中。どちらか一方に敵が入っても放送は続きます。";
-    return "「避難先をお知らせします」もう一局も確保すると、一方が途切れても放送できます。";
+      return "AとBの両方から放送中。どちらか一方に敵が入っても放送は続きます。";
+    return "「避難先をお知らせします」両方の中継所を取ると、片方が使えなくても放送できます。";
   }
   // React to public relay ownership, never to the locations of unseen defenders.
   cpu(g: Game) {

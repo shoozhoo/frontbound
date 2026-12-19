@@ -247,7 +247,7 @@ export class Evacuation {
       g,
       side === 0
         ? "中央橋を確保。敵が渡る前に食い止めます。"
-        : "中央橋に敵旗。南橋はまだ通れます。",
+        : "中央橋を敵に取られた。南橋はまだ通れます。",
     );
   }
   tick(g: Game, dt: number) {
@@ -297,7 +297,7 @@ export class Evacuation {
       !g.fast &&
       g.team(0).some((u) => u.path.length)
     )
-      return "救護所までの移動は4倍速で進められます。接敵時に等速に戻ります。";
+      return "救護所までの移動は4倍速で進められます。敵を見つけると元の速さに戻ります。";
     if (!this.response)
       return "全隊でAへ向かうか、西隊をA、東隊をBへ。救護車は合流すると出発します。";
     const other = this.zones.slice(0, 2).find((z) => z.owner !== 0);
@@ -307,7 +307,7 @@ export class Evacuation {
         other.label +
         "を迎えに。護衛が離れる時は救護車を停止できます。"
       );
-    if (this.lost) return "橋の保持は失敗。南口まで二台を守れば撤収できます。";
+    if (this.lost) return "中央橋は奪われましたが、救護車2台が南口に着けば勝利です。";
     return "救護車は南口へ自動走行中。中央橋を守り、南橋に護衛を残してください。";
   }
 }

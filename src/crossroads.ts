@@ -37,7 +37,7 @@ export class Crossroads {
   }
   get epilogue() {
     if (!this.millSafe)
-      return "先頭の救急車が麦倉の前で止まった。助手席から降りた看護師が、白衣の裾についた麦わらを払う。\n「この裏道、次の車にも教えといて。大通りはまだ通れないから」";
+      return "先頭の救急車が麦の倉庫の前で止まった。助手席から降りた看護師が、白衣の裾についた麦わらを払う。\n「この裏道、次の車にも教えといて。大通りはまだ通れないから」";
     return "「北部病院なら、今の角を右だぞ」\n救急車の運転手が窓から顔を出した。\n「今朝から麦の倉庫だよ。あんたらも、けが人が出たらそっちへ頼む」";
   }
   readonly zones: Mission["zones"];
@@ -109,7 +109,7 @@ export class Crossroads {
       } else if (armor.hp && b.owner === 1 && !b.contested && c.owner === 0) {
         this.counter = {
           at: g.elapsed,
-          message: "風車から装甲車が東へ。穀物庫Cを守ってください。",
+          message: "風車から装甲車が東へ。倉庫Cを守ってください。",
         };
         g.move([armor], c);
       }
@@ -135,16 +135,16 @@ export class Crossroads {
   guidance(g: Game) {
     if (this.reserve)
       return (
-        "北の予備隊が" + this.reserve + "へ。歩兵を残して加点を守ってください。"
+        "北で待機していた敵が" + this.reserve + "へ。歩兵を残して拠点を守ってください。"
       );
     if (this.counter && g.elapsed < this.counter.at + 12)
       return this.counter.message;
     if (!this.east && g.elapsed >= 10)
       return "車両は生垣の切れ目を通ります。歩兵は直接抜けられます。";
     if (!this.east)
-      return "主力は風車Bか穀物庫Cへ。「別働隊」で歩兵と偵察車を選び、丘Aへ送れます。";
+      return "主力は風車Bか倉庫Cへ。「歩兵＋偵察車」→「Aへ」で、丘にも部隊を送れます。";
     if (this.zones.some((z) => z.contested))
-      return "競合中の拠点は加点停止。空いた拠点を先に取れます。";
+      return "敵と味方が一緒にいる拠点では得点が止まります。空いた拠点を狙いましょう。";
     if (!g.team(0).some((u) => u.d.mode === "foot"))
       return "車両での確保には8秒。敵の拠点に入ると加点を止められます。";
     if (this.income(0) <= this.income(1))

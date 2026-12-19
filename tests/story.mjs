@@ -72,7 +72,7 @@ try {
   await go("help");
   await p.waitForSelector("dialog .missionSummary");
   await go("close");
-  const goals = [/帰投点/, /分岐器/, /500点/, /2台/, /120秒/];
+  const goals = [/南の基地/, /線路の分岐/, /500点/, /2台/, /120秒/];
   const clipped = [];
   for (const i of [0, 1, 2, 3, 4]) {
     await go("stage", i);
@@ -131,7 +131,7 @@ try {
       await go("close");
       await p.keyboard.press("ArrowRight");
       await go("previousLine");
-      assert.match(await p.innerText("#shotName"), /哨所/);
+      assert.match(await p.innerText("#shotName"), /監視所/);
     }
     await p.locator("#message").tap();
     await shot(i + "-1");

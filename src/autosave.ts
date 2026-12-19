@@ -164,12 +164,16 @@ export function restoreBattle(raw: string) {
   check(s.points.length === 2 && s.points.every(Number.isFinite));
   m.points = s.points;
   m.bridgeHeld = s.bridgeHeld;
-  s.zones.forEach((z, i) => Object.assign(m.zones[i], z));
+  // Use current map names even when reading a save from an older translation.
+  s.zones.forEach((z, i) =>
+    Object.assign(m.zones[i], z, { label: m.zones[i].label }),
+  );
   if (m.rescue) {
     check(s.rescue);
     const { carrier, ...state } = s.rescue;
     Object.assign(m.rescue, state);
     m.rescue.carrier = carrier === undefined ? undefined : unit(carrier);
+    m.rescue.updateCarLabel();
   }
   if (m.railway) {
     check(s.railway);

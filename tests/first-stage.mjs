@@ -66,7 +66,7 @@ try {
   const waitForRecovery = async (initial = 38) => {
     await skip(initial);
     for (let i = 0; i < 60; i++) {
-      if ((await p.innerText("#missionStatus")).includes("帰投")) return;
+      if ((await p.innerText("#missionStatus")).includes("基地へ戻る")) return;
       await skip(1);
     }
     assert.fail("通信記録を回収できませんでした");
@@ -98,12 +98,12 @@ try {
   await skip(20);
   for (
     let i = 0;
-    i < 30 && !(await p.innerText("#objectives")).includes("友軍車");
+    i < 30 && !(await p.innerText("#objectives")).includes("修理済み");
     i++
   )
     await skip(1);
   await photo("repair");
-  assert.match(await p.innerText("#objectives"), /友軍車/);
+  assert.match(await p.innerText("#objectives"), /修理済み/);
   await click("roster");
   await click("unit", 1);
   await click("task");
@@ -112,7 +112,7 @@ try {
   await waitForRecovery(17);
   await photo("records");
   assert.match(await p.innerText("[data-do=task]"), /街道・1隊/);
-  assert.match(await p.innerText("#missionStatus"), /帰投/);
+  assert.match(await p.innerText("#missionStatus"), /基地へ戻る/);
   await click("task");
   await skip(100);
   await p.waitForSelector("dialog.debrief[open]");
@@ -134,7 +134,7 @@ try {
     await skip(1);
   await click("task");
   await waitForRecovery();
-  assert.match(await p.innerText("#objectives"), /乗員退避/);
+  assert.match(await p.innerText("#objectives"), /避難済み/);
   assert.match(await p.innerText("[data-do=task]"), /街道・3隊/);
   await photo("choice");
   await click("pause");

@@ -48,15 +48,15 @@ type Briefing = {
 };
 const briefings: Record<Stage["mission"], Briefing> = {
   broadcast: {
-    title: "通信確保",
-    victory: `中継所AかBと南の送信所を同時に守り、累計${airtime}秒放送する。`,
-    defeat: "敵だけが送信所の円内に連続20秒いる、自軍全滅、または時間切れ。",
+    title: "避難放送",
+    victory: `南の送信所と、中継所AかBを守り、合計${airtime}秒放送する。`,
+    defeat: "送信所の円内に敵しかいない状態が20秒続くか、自軍が全滅するか、時間切れになる。",
     rules:
-      "中継所は歩兵4秒、車両8秒で確保。敵が入った局は使えない。両局が使えない間や送信所に敵がいる間は放送が止まる。復旧すれば続きから放送する。敵を全滅させても放送は必要。",
+      "中継所は放送を遠くへ届ける施設。歩兵なら4秒、車両なら8秒で確保できる。敵が送信所に入るか、AとBの両方が使えなくなると放送が止まる。復旧すると続きから放送する。敵を全滅させても放送は必要。",
     secondary: "放送開始から終了まで一度も中断しない",
   },
   evacuation: {
-    title: "撤収支援",
+    title: "救護車の護衛",
     victory: "救護車2台を時間内に南口から脱出させる。",
     defeat: "救護車を1台でも失う、護衛部隊が全滅する、または時間切れ。",
     rules:
@@ -64,25 +64,25 @@ const briefings: Record<Stage["mission"], Briefing> = {
     secondary: "中央橋を確保し、奪われずに最後の救護車を送り出す",
   },
   crossroads: {
-    title: "拠点争奪",
+    title: "拠点の取り合い",
     ...controlRules,
-    secondary: "終了時に別々の自軍拠点を歩兵で2か所以上守る",
+    secondary: "戦闘終了時に、自軍の拠点2か所以上に歩兵を残す",
   },
   rail: {
     title: "避難列車の発車",
-    victory: "列車が発車するまでの3分間、分岐器を守り切る。",
-    defeat: "敵だけが分岐器の円内に連続20秒いるか、自軍が全滅する。",
+    victory: "列車が発車するまでの3分間、線路の分岐を守り切る。",
+    defeat: "線路の分岐の円内に敵しかいない状態が20秒続くか、自軍が全滅する。",
     rules:
-      "味方が1隊でも円内に戻ると、敵の占拠時間はゼロに戻る。敵を全滅させても発車まで防衛を続ける。",
+      "味方が1隊でも円内に戻ると、敵の侵入時間はゼロに戻る。敵を全滅させても発車まで防衛を続ける。",
     secondary: "一度目の汽笛で消えた東の信号を復旧し、発車時に信号所を確保する",
   },
   rescue: {
     title: "通信記録の回収",
-    victory: "歩兵で第七哨所を4秒間確保し、通信記録を南の帰投点へ持ち帰る。",
-    defeat: "歩兵が全滅するか、帰投前に時間切れ。",
+    victory: "歩兵を監視所の円内に4秒間置き、通信記録を南の基地へ持ち帰る。",
+    defeat: "歩兵が全滅するか、記録を持ち帰る前に時間切れになる。",
     rules:
-      "見張りを倒すと記録を回収できる。記録を運ぶ班が倒れたら、別の歩兵班をその地点に送ると引き継げる。",
-    secondary: "記録回収前に分岐で歩兵を8秒止め、修理した友軍車を帰投まで守る",
+      "分かれ道の敵を倒すと監視所の鍵が開く。記録を運ぶ歩兵が倒れたら、別の歩兵を「記録」の印へ送ると拾える。",
+    secondary: "記録を取る前に故障車のそばで歩兵を8秒止めて修理し、最後まで車を守る",
   },
   classic: {
     title: "殲滅戦",
@@ -159,15 +159,15 @@ export class Mission {
     this.kind = mission;
     this.brief = briefing(mission);
     if (this.kind === "rail") {
-      const points = zone("分岐器", 32, 37),
+      const points = zone("線路の分岐", 32, 37),
         signal = zone("信号所", 49, 37);
       this.zones = [points, signal];
       this.railway = new Railway(points, signal);
     }
     if (this.kind === "rescue") {
       const junction = zone("故障車", 24, 44),
-        post = zone("第七哨所", 29, 29, station(27, 27, 1, 0)),
-        home = zone("帰投点", 23, 55, station(25, 56, 0, 1));
+        post = zone("監視所", 29, 29, station(27, 27, 1, 0)),
+        home = zone("南の基地", 23, 55, station(25, 56, 0, 1));
       post.rate = 2;
       home.owner = 0;
       this.zones = [junction, post, home];
@@ -294,7 +294,7 @@ export class Mission {
         z.progress = b && !a ? z.progress + dt : 0;
         z.claim = z.progress ? 1 : -1;
         if (z.progress + 1e-8 >= breachTime)
-          return win("敗北", z.label + "が陥落");
+          return win("敗北", z.label + "を奪われた");
         if (this.broadcast) continue;
         if (!enemy.length || timeout) return win("勝利", "司令部を防衛");
         return;

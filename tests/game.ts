@@ -1484,10 +1484,10 @@ test("artillery fires after 3 seconds using shared sight, hits and repeats every
   assert.ok(dist(gun, target) > gun.d.sight);
   advance(179);
   assert.deepEqual(shots, []);
-  assert.match(g.artilleryStatus(gun), /展開中/);
+  assert.match(g.artilleryStatus(gun), /発射準備/);
   advance(1);
   assert.deepEqual(shots, [180]);
-  assert.equal(g.artilleryStatus(gun), "装填中 3.6秒");
+  assert.equal(g.artilleryStatus(gun), "次弾まで 3.6秒");
   assert.equal(g.shots[0].from, gun);
   assert.equal(gun.aim, -Math.PI / 2);
   advance(120);
@@ -1499,7 +1499,7 @@ test("artillery reloads through travel and fires the instant redeployment comple
   const { g, gun, advance, shots } = artilleryLane();
   advance(180);
   g.move([gun], { x: 760, z: 520 });
-  assert.equal(g.artilleryStatus(gun), "格納中 3.0秒");
+  assert.equal(g.artilleryStatus(gun), "移動準備 3.0秒");
   advance(60);
   assert.equal(gun.x, 750);
   g.paused = true;
@@ -2088,7 +2088,7 @@ test("a high observer sees downhill first, while a ridge or steep drop leaves bl
   g.scan();
   assert.ok(!b.seen);
   b.seen = true;
-  assert.equal(g.blockedBy(a, b, id), "射線遮断");
+  assert.equal(g.blockedBy(a, b, id), "障害物あり");
   const steep = slopeLane(24, 15);
   assert.ok(!steep.b.seen && steep.a.seen);
   assert.ok(slopeLane(30, 15).b.seen);
@@ -2877,7 +2877,16 @@ test("autosaves preserve record carrier, reinforcements and the repaired patrol"
   until(() => r.repaired, 25);
   g.move(g.team(0), r.post);
   until(() => r.recovered, 75);
-  const { game: h } = restoreBattle(encodeBattle(g, cells, savedView));
+  const save = JSON.parse(encodeBattle(g, cells, savedView));
+  // Old saves kept the previous place names and a status on the stranded car.
+  ["修理完了", "哨所", "帰投点"].forEach(
+    (label, i) => (save.zones[i].label = label),
+  );
+  const { game: h } = restoreBattle(JSON.stringify(save));
+  assert.deepEqual(
+    h.mission.zones.map((z) => z.label),
+    [r.junction.label, "監視所", "南の基地"],
+  );
   const restored = h.mission.rescue!;
   assert.equal(restored.carrier, h.all[r.carrier!.id]);
   assert.equal(restored.car, h.all[r.car.id]);

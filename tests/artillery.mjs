@@ -82,7 +82,7 @@ try {
   await page.mouse.move(683, 384);
   await page.mouse.wheel(0, 1050);
   await shot("artillery-fire");
-  assert.match(await status(), /装填中.*365m/);
+  assert.match(await status(), /次弾まで.*365m/);
   const frozen = await status();
   await page.clock.fastForward(5000);
   assert.equal(await status(), frozen);
@@ -90,7 +90,7 @@ try {
   await page.clock.fastForward(3600);
   await click("pause");
   console.log(await status());
-  assert.match(await status(), /装填中/);
+  assert.match(await status(), /次弾まで/);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

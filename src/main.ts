@@ -721,11 +721,11 @@ function enterBattle(saved?: RestoredBattle) {
  ${
    game.mission.rescue
      ? `<div id="radioGuide">
- <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車両で迂回</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
+ <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車で遠回り</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
      : game.mission.broadcast
        ? `<div id="radioGuide" class="railGuide broadcastGuide">
        <div id="airtime"><i></i></div><p aria-live="polite"></p>
-       <div><button data-do="squad" data-i="0" title="歩兵、偵察車、装甲車と偵察ドローンを選択">先遣隊</button><button data-do="squad" data-i="1" title="先遣隊以外の全機を選択">守備隊</button>
+       <div><button data-do="squad" data-i="0" title="歩兵、偵察車、装甲車と偵察ドローンを選択">先発隊</button><button data-do="squad" data-i="1" title="先発隊以外の全機を選択">守備隊</button>
        ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
        : game.mission.evacuation
          ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
@@ -736,12 +736,12 @@ function enterBattle(saved?: RestoredBattle) {
          : game.mission.crossroads
            ? `<div id="radioGuide" class="railGuide wheatGuide">
  <div id="income"></div><p aria-live="polite"></p>
- <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">別働隊</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
+ <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">歩兵＋偵察車</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
  </div>`
            : game.mission.railway
              ? `<div id="radioGuide" class="railGuide">
  <p aria-live="polite"></p>
- <div><button data-do="railOrder" data-i="0">分岐器へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
+ <div><button data-do="railOrder" data-i="0">線路の分岐へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
  </div>`
              : ""
  }
@@ -751,12 +751,12 @@ function enterBattle(saved?: RestoredBattle) {
  <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false" title="標高と等高線を表示">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
  <div class="timeControls">
  <button id="pauseToggle" data-do="pause" aria-label="一時停止">${icon("pause")}一時停止</button>
- <button id="fastToggle" data-do="fast" aria-pressed="false" title="接敵・拠点の競合や自軍拠点への侵入で等速に戻ります">${icon("fast-forward")}<span>4倍速</span></button>
+ <button id="fastToggle" data-do="fast" aria-pressed="false" title="敵を見つけたときや拠点に敵が入ったときは元の速さに戻ります">${icon("fast-forward")}<span>4倍速</span></button>
  </div>
  <div class="commands"><div id="chosen"></div><div class="tools">
  <button data-do="all">${icon("users")}全選択</button><button data-do="box">${icon("scan")}範囲</button><button data-do="clear">${icon("x")}解除</button>
  <button data-do="stop" aria-keyshortcuts="H" title="選択した部隊を停止（H）">${icon("square")}停止</button>
- <button data-do="range" title="攻撃圏 → 索敵圏 → 表示OFF"></button><button data-do="fit" aria-label="全景">${icon("maximize")}</button>
+ <button data-do="range" title="攻撃できる範囲 → 敵を見つけられる範囲 → 表示OFF"></button><button data-do="fit" aria-label="全景">${icon("maximize")}</button>
  <button data-do="register">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}">${i}</button>`).join("")}</div></div>`;
   const map = $<HTMLCanvasElement>("#map");
   input.bindMinimap(map, view, active);
@@ -1116,10 +1116,10 @@ function refresh() {
     task.textContent = r.carrier
       ? `街道・${r.roadParty(chosen).length}隊`
       : r.dropped
-        ? "選択班を記録へ"
+        ? "記録を拾う"
         : r.unlocked
-          ? "選択隊を哨所へ"
-          : "選択隊を分岐へ";
+          ? "監視所へ"
+          : "故障車へ";
     $("#routeKey").hidden = !r.choosing;
     $("[data-do=trail]").hidden = !r.carrier;
   }
@@ -1485,7 +1485,7 @@ document.addEventListener("click", (e) => {
     case "help":
       modal(
         "操作ガイド",
-        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading}</p><p>固定配備は削除できません。予算を残しても出撃できます。制圧戦では占領した拠点を離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。未発見の敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。接敵、拠点の競合、自軍拠点への侵入時は自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上同士では高い側ほど索敵と直射が有利です。30m高いと索敵＋30％、直射の射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。稜線の裏と急な崖の直下は死角です。航空機が関わる判定と迫撃砲の間接射撃にはこの距離・命中補正はありません。</p><p><b>攻撃圏</b>　味方を選ぶと、橙の実線で主武器、破線で副武器の地形に応じた射程の外縁を表示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。橙の塗りは味方が索敵済みで射線の通る対地範囲の目安です。攻撃可能な敵の印には装填中も橙の枠が付きます。展開前の砲台は点線で予定射程を示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は停止3秒で展開。味方が発見した目標へ崖や森を越えて間接射撃します。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。制圧戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが視認中の敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動命令や失探で中止します。電子戦車両は半径180mの敵ドローンの索敵を半減。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
+        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading}</p><p>固定配備は削除できません。予算を残しても出撃できます。制圧戦では占領した拠点を離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。制圧戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
       );
       break;
     case "settings":

@@ -697,7 +697,7 @@ export class Game {
       u.d.mode !== "strike" &&
       !this.clear(u, target)
     )
-      return "射線遮断";
+      return "障害物あり";
     return "";
   }
   inRange(u: Unit, target: Unit, weaponId: number) {
@@ -708,11 +708,11 @@ export class Game {
       (Math.ceil(t * 10 - 1e-8) / 10).toFixed(1) + "秒";
     if (u.path.length)
       return u.deploy
-        ? "格納中 " + seconds(u.deploy * u.d.transition)
+        ? "移動準備 " + seconds(u.deploy * u.d.transition)
         : "移動中";
     if (!deployed(u))
-      return "展開中 " + seconds((1 - u.deploy) * u.d.transition);
-    if (u.cool[0] > 0) return "装填中 " + seconds(u.cool[0]);
+      return "発射準備 " + seconds((1 - u.deploy) * u.d.transition);
+    if (u.cool[0] > 0) return "次弾まで " + seconds(u.cool[0]);
     const id = u.d.guns[0];
     const reasons = this.team(1 - u.side, true)
       .filter((t) => t.seen)
@@ -720,7 +720,7 @@ export class Game {
     if (reasons.includes("")) return "発射可能";
     if (u.target?.seen && u.target.hp) return this.blockedBy(u, u.target, id);
     return (
-      (["射線遮断", "射程外", "対空不可"] as const).find((reason) =>
+      (["障害物あり", "射程外", "対空不可"] as const).find((reason) =>
         reasons.includes(reason),
       ) ?? "敵未発見"
     );
