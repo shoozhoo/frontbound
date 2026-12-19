@@ -185,6 +185,7 @@ export class Game {
       ...(this.mission.railway?.stations ?? []),
       ...(this.mission.crossroads?.stations ?? []),
       ...(this.mission.evacuation?.stations ?? []),
+      ...(this.mission.broadcast?.landmarks.map((p) => p.cell) ?? []),
       ...(this.mission.rescue?.landmarks.map((p) => p.cell) ?? []),
     ]);
     if (!validRoster(s, list))
@@ -197,7 +198,8 @@ export class Game {
         this.mission.rescue ??
         this.mission.railway ??
         this.mission.crossroads ??
-        this.mission.evacuation;
+        this.mission.evacuation ??
+        this.mission.broadcast;
       const slots =
         side && scenario
           ? scenario.positions.map((i) => ({ i, point: center(i) }))
@@ -449,6 +451,7 @@ export class Game {
       }
   }
   cpu() {
+    if (this.mission.broadcast) return this.mission.broadcast.cpu(this);
     if (this.mission.evacuation) return this.mission.evacuation.cpu(this);
     if (this.mission.crossroads) return this.mission.crossroads.cpu(this);
     if (this.mission.railway) return this.mission.railway.cpu(this);

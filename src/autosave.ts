@@ -65,6 +65,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
     railway: railway?.checkpoint(),
     crossroads: crossroads?.checkpoint(),
     evacuation: g.mission.evacuation?.checkpoint(),
+    broadcast: g.mission.broadcast?.checkpoint(),
   };
 }
 
@@ -173,6 +174,10 @@ export function restoreBattle(raw: string) {
   if (m.railway) {
     check(s.railway);
     Object.assign(m.railway, s.railway);
+  }
+  if (m.broadcast) {
+    check(s.broadcast);
+    Object.assign(m.broadcast, s.broadcast);
   }
   if (m.evacuation) {
     check(s.evacuation);

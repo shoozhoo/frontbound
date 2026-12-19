@@ -471,7 +471,10 @@ export function terrain({ world: w, mission }: Game) {
           : undefined,
   );
   const facilities =
-    mission.rescue?.landmarks.map((p) => ({ ...p, ...center(p.cell) })) ?? [];
+    (mission.rescue ?? mission.broadcast)?.landmarks.map((p) => ({
+      ...p,
+      ...center(p.cell),
+    })) ?? [];
   for (const { x, z, label } of facilities) {
     const h = w.surface({ x, z });
     shade(x + 1.5, z - 1, 7, 11);

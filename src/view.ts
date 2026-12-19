@@ -318,8 +318,12 @@ export class View {
     this.pitch = g.mission.rescue ? 0.65 : 0.87;
     this.selected.clear();
     this.area = undefined;
-    const sun = new T.DirectionalLight(0xfff3d5, 2.35);
+    const dusk = !!g.mission.broadcast;
+    const sun = dusk
+      ? new T.DirectionalLight(0xc4daff, 1.38)
+      : new T.DirectionalLight(0xfff3d5, 2.35);
     if (g.mission.rescue) sun.position.set(-7, 7, -3);
+    else if (dusk) sun.position.set(-6, 5, 2);
     else sun.position.set(-4, 8, 3);
     const { group, ground, posts, topo, motionDetail } = terrain(g);
     this.motionDetail = motionDetail;
@@ -343,6 +347,11 @@ export class View {
       if (peak && best >= 10) this.summits.push(peak);
     }
     this.posts = posts;
+    if (dusk) {
+      const floodlight = new T.PointLight(0xffbb63, 2400, 76);
+      floodlight.position.set(3, 14, -6);
+      posts[2]!.base.add(floodlight);
+    }
     this.owners = "";
     this.landscape = group;
     this.overview = relief(g.world);
@@ -363,7 +372,9 @@ export class View {
     this.fog.position.copy(ground.position);
     this.fog.renderOrder = -1;
     this.scene.add(
-      new T.HemisphereLight(0xe4fbff, 0x97adbd, 1.72),
+      dusk
+        ? new T.HemisphereLight(0xacc6ff, 0x857790, 1.05)
+        : new T.HemisphereLight(0xe4fbff, 0x97adbd, 1.72),
       sun,
       this.landscape,
       this.fog,
@@ -940,7 +951,7 @@ export class View {
     if ((g.mission.railway || g.mission.crossroads) && g.result === "勝利")
       return;
     if (g.mission.evacuation) this.drawConvoy(c, false);
-    this.drawObjectives(c, false);
+    const objectiveLabels = this.drawObjectives(c, false);
     if (g.mission.rescue) this.drawRescue(c, false);
     if (g.mission.railway) this.drawRailway(c, false);
     if (this.preview) {
@@ -949,7 +960,8 @@ export class View {
           (g.mission.rescue ||
             g.mission.railway ||
             g.mission.crossroads ||
-            g.mission.evacuation) &&
+            g.mission.evacuation ||
+            g.mission.broadcast) &&
           i
         )
           return;
@@ -1044,7 +1056,7 @@ export class View {
         ? 0
         : Math.max(22, scale * this.mapRadius(u) * 1.16 + 12);
       const origin = { x: Math.round(x), y: Math.round(y - lift), w, h };
-      const placed = Array.from(this.badges.values());
+      const placed = [...objectiveLabels, ...this.badges.values()];
       // Prefer a centred plate. Fan out crowded groups with short leader lines.
       let plate = origin;
       const free = (p: Rect) =>
@@ -1473,16 +1485,42 @@ export class View {
     c.restore();
   }
   private drawObjectives(c: CanvasRenderingContext2D, mini: boolean) {
+    const labels: Rect[] = [];
     const g = this.game,
       m = g.mission;
     c.save();
+    if (m.broadcast?.live) {
+      const radio = m.broadcast;
+      const antenna = (i: number) => {
+        const { position } = this.posts[i]!.base;
+        const p = { x: position.x - 8, z: position.z };
+        return mini
+          ? [(p.x * 192) / width, (p.z * 192) / width]
+          : this.project(p, position.y + 23);
+      };
+      const [x, y] = antenna(2);
+      c.save();
+      c.strokeStyle = "#77ffe6b0";
+      c.lineWidth = mini ? 1 : 2;
+      c.setLineDash(mini ? [3, 3] : [6, 9]);
+      c.lineDashOffset = -g.elapsed * (mini ? 6 : 24);
+      for (const [i, relay] of [radio.west, radio.east].entries()) {
+        if (!radio.connected(relay)) continue;
+        const [a, b] = antenna(i);
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(a, b);
+        c.stroke();
+      }
+      c.restore();
+    }
     c.font = mini ? "bold 10px sans-serif" : "bold 13px sans-serif";
     c.textAlign = "center";
     for (const z of m.zones) {
       const [x, y] = mini
         ? [(z.x * 192) / width, (z.z * 192) / width]
         : this.project(z, g.world.height(z));
-      const breach = z === m.railway?.points;
+      const breach = z === m.railway?.points || z === m.broadcast?.transmitter;
       const color =
         breach && z.progress
           ? red
@@ -1521,12 +1559,19 @@ export class View {
       }
       const label = mini
         ? z.label[0]
-        : (m.evacuation && z.post
-            ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
-            : m.crossroads
-              ? ({ A: "A　丘の農場", B: "B　風車", C: "C　穀物庫" }[z.label] ??
-                z.label)
-              : z.label) +
+        : (m.broadcast
+            ? z === m.broadcast.west
+              ? "A　西中継所"
+              : z === m.broadcast.east
+                ? "B　東中継所"
+                : "送信所"
+            : m.evacuation && z.post
+              ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
+              : m.crossroads
+                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　穀物庫" }[
+                    z.label
+                  ] ?? z.label)
+                : z.label) +
           (m.rescue && z !== m.rescue.junction
             ? "  " + Math.round(g.world.surface(z)) + "m"
             : "") +
@@ -1556,18 +1601,22 @@ export class View {
                       : "");
       const ty = mini
           ? y
-          : z.headquarters || m.crossroads || m.evacuation
-            ? y + h
-            : z === m.rescue?.post
-              ? y - h - 16
-              : y - h,
+          : z === m.broadcast?.transmitter && !this.preview
+            ? y - h - 19
+            : z.headquarters || m.crossroads || m.evacuation || m.broadcast
+              ? y + h
+              : z === m.rescue?.post
+                ? y - h - 16
+                : y - h,
         w = c.measureText(label).width + (mini ? 3 : 16);
       c.fillStyle = "#081a24ee";
       c.fillRect(x - w / 2, ty - (mini ? 6 : 12), w, mini ? 12 : 24);
       c.fillStyle = color;
       c.fillText(label, x, ty + (mini ? 3 : 5));
+      if (m.broadcast && !mini) labels.push({ x, y: ty, w, h: 24 });
     }
     c.restore();
+    return labels;
   }
   private drawSummits(c: CanvasRenderingContext2D) {
     const world = this.game.world;

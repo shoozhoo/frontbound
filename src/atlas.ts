@@ -12,6 +12,7 @@ const sites = [
   [328, 136],
   [280, 180],
   [366, 207],
+  [436, 179],
 ];
 export const stageCode = (i: number) => String(i + 1).padStart(2, "0");
 let reliefImage = "";
@@ -79,7 +80,7 @@ export function atlas(index: number, names: string[], interactive = false) {
     <g stroke="#d8d0aa" stroke-width="1.5" opacity=".64" fill="none">
       <path d="M174 116 197 180 258 197 302 146 372 130 415 166 482 155 516 201 528 247 576 310 523 375 415 426 377 449 273 432 220 388 179 303 132 251 197 180M179 303 242 271 301 252 392 233 462 257 528 247 M377 449 362 373 336 333 301 252 258 197 M392 233 415 166M220 388 319 392 362 373 469 380 523 375"/>
     </g>
-    <path d="M295 103L328 136 280 180 366 207" fill="none" stroke="#f3d995" stroke-dasharray="7 6" stroke-width="2.7"/>
+    <path d="M295 103L328 136 280 180 366 207 436 179" fill="none" stroke="#f3d995" stroke-dasharray="7 6" stroke-width="2.7"/>
     <rect width="760" height="590" fill="url(#${id}-grid)"/>
     <g class="mapText" fill="#b9d5d9" font-size="15">
     <text x="360" y="31" fill="#ffb3ab" text-anchor="middle" letter-spacing="5">ドラヴェン連邦</text>
@@ -105,7 +106,7 @@ export function atlas(index: number, names: string[], interactive = false) {
     <path d="M700 63l-9 30 9-6 9 6Z" fill="#dcebe5"/><text x="700" y="54" text-anchor="middle">N</text>
     <path d="M37 533v6h96v-6" stroke="#cfdfd8" fill="none" stroke-width="2"/><text x="37" y="559">0</text><text x="95" y="559">50 km</text>
     </g>
-    ${sites.map(([x, y], i) => `<g transform="translate(${x},${y})" class="site ${index === i ? "current" : ""}"><circle r="23"/><circle r="16"/><text y="5" text-anchor="middle">${stageCode(i)}</text><text class="mapText" x="${i === 0 ? -27 : 27}" text-anchor="${i === 0 ? "end" : "start"}" y="${i === 1 ? 18 : 5}">${names[i]}</text></g>`).join("")}
+    ${sites.map(([x, y], i) => `<g transform="translate(${x},${y})" class="site ${index === i ? "current" : ""}"><circle r="23"/><circle r="16"/><text y="5" text-anchor="middle">${stageCode(i)}</text><text class="mapText" x="${i === 0 || i === 2 ? -27 : 27}" text-anchor="${i === 0 || i === 2 ? "end" : "start"}" y="${i === 3 ? 21 : 5}">${names[i]}</text></g>`).join("")}
     </svg>
     ${interactive ? sites.map(([x, y], i) => `<button class="mapPoint" aria-label="${names[i]}" data-do="stage" data-i="${i}" style="left:${(100 * x) / 760}%;top:${(100 * y) / 590}%"></button>`).join("") : ""}
   </div>`;

@@ -1,7 +1,8 @@
 import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
 import { Evacuation } from "./evacuation.ts";
 import { Crossroads } from "./crossroads.ts";
-import { Railway } from "./railway.ts";
+import { Broadcast, airtime } from "./broadcast.ts";
+import { Railway, breachTime } from "./railway.ts";
 import { Rescue } from "./rescue.ts";
 import type { Game, Unit } from "./game.ts";
 
@@ -46,6 +47,14 @@ type Briefing = {
   secondary: string;
 };
 const briefings: Record<Stage["mission"], Briefing> = {
+  broadcast: {
+    title: "通信確保",
+    victory: `中継所AかBと南の送信所を同時に守り、累計${airtime}秒放送する。`,
+    defeat: "敵だけが送信所の円内に連続20秒いる、自軍全滅、または時間切れ。",
+    rules:
+      "中継所は歩兵4秒、車両8秒で確保。敵が入った局は使えない。両局が使えない間や送信所に敵がいる間は放送が止まる。復旧すれば続きから放送する。敵を全滅させても放送は必要。",
+    secondary: "放送開始から終了まで一度も中断しない",
+  },
   evacuation: {
     title: "撤収支援",
     victory: "救護車2台を時間内に南口から脱出させる。",
@@ -138,6 +147,7 @@ export class Mission {
   railway?: Railway;
   crossroads?: Crossroads;
   evacuation?: Evacuation;
+  broadcast?: Broadcast;
   readonly brief: ReturnType<typeof briefing>;
   get title() {
     return this.brief.title;
@@ -162,6 +172,14 @@ export class Mission {
       home.owner = 0;
       this.zones = [junction, post, home];
       this.rescue = new Rescue(junction, post, home);
+    }
+    if (mission === "broadcast") {
+      this.zones = [
+        zone("A", 18, 20, station(18, 18, 1, 0)),
+        zone("B", 41, 20, station(40, 18, 1, 0)),
+        zone("送信所", 31, 51, station(33, 52, 1, 0)),
+      ];
+      this.broadcast = new Broadcast(this.zones);
     }
     if (mission === "evacuation") {
       this.zones = [
@@ -197,6 +215,8 @@ export class Mission {
     }
   }
   bonus(g: Game) {
+    if (this.broadcast)
+      return this.broadcast.seconds > 0 && !this.broadcast.interrupted;
     if (this.evacuation) return this.evacuation.held;
     if (this.crossroads) return this.crossroads.defended(g) >= 2;
     if (this.railway) return this.railway.whistles > 0 && this.railway.saved;
@@ -258,20 +278,24 @@ export class Mission {
         return win("勝利", "輸送車が目的地に到着");
       if (timeout) return win("敗北", "輸送車が時間内に到着できなかった");
     }
+    if (this.broadcast && !team.length) return win("敗北", "自軍全滅");
     if (!team.length)
       return win(enemy.length ? "敗北" : "引き分け", "自軍全滅");
     if (this.kind === "control" && !enemy.length)
       return win("勝利", "敵軍全滅");
+    const wasLive = this.broadcast?.live ?? false;
     for (const z of this.zones) {
       if (this.kind === "escort" && z === this.zones[1]) continue;
       const occupies = (u: Unit) => !flying(u.d.mode) && dist(u, z) <= radius;
       const a = team.some(occupies),
         b = enemy.some(occupies);
       z.contested = a && b;
-      if (this.kind === "defend") {
+      if (this.kind === "defend" || z === this.broadcast?.transmitter) {
         z.progress = b && !a ? z.progress + dt : 0;
         z.claim = z.progress ? 1 : -1;
-        if (z.progress + 1e-8 >= 20) return win("敗北", "司令部が陥落");
+        if (z.progress + 1e-8 >= breachTime)
+          return win("敗北", z.label + "が陥落");
+        if (this.broadcast) continue;
         if (!enemy.length || timeout) return win("勝利", "司令部を防衛");
         return;
       }
@@ -303,6 +327,7 @@ export class Mission {
         }
       }
     }
+    if (this.broadcast) return this.broadcast.tick(g, dt, wasLive);
     if (this.kind === "control") {
       this.crossroads?.update(g);
       const [a, b] = this.points.map((p) => Math.floor(p + 1e-7));

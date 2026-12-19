@@ -697,7 +697,7 @@ dialog.debrief {
 }
 
 .menu .stage {
-  min-height: clamp(44px, 9vh, 92px);
+  min-height: clamp(40px, 7.3vh, 80px);
   padding: 0 4%;
   gap: 4%;
 }
@@ -857,7 +857,7 @@ dialog.debrief {
   }
   .menu .stage {
     min-height: 0;
-    height: clamp(26px, calc((100dvh - 165px) / 4), 60px);
+    height: clamp(26px, calc((100dvh - 165px) / 5), 60px);
   }
   .menu .stats {
     margin: 6px 0;
@@ -872,7 +872,7 @@ dialog.debrief {
     transform: none;
   }
   .menu .stage {
-    height: calc((100dvh - 146px) / 4);
+    height: calc((100dvh - 146px) / 5);
     min-height: 26px;
   }
   .menu .stage div {
@@ -961,6 +961,12 @@ dialog.debrief {
   #radioGuide.evacGuide button { padding-inline: 3px; }
 }
 @media (orientation: portrait) and (max-width: 770px) {
-  .menu .stage { min-height: clamp(40px,7.5dvh,76px); }
+  .menu .stage { min-height: clamp(34px,6dvh,64px); }
   .menu .theatre { bottom: calc(30dvh + 173px); }
 }
+
+#radioGuide.broadcastGuide { width: 324px; }
+#radioGuide.broadcastGuide button { padding-inline: 3px; flex: auto; }
+#airtime { height: 4px; margin-bottom: 6px; background: #48606b; }
+#airtime i { background: #e6b55d; }
+#airtime.live i { background: var(--mint); }

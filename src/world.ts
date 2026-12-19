@@ -86,6 +86,7 @@ function missionKind(kind: string) {
     kind === "rail" ||
     kind === "crossroads" ||
     kind === "evacuation" ||
+    kind === "broadcast" ||
     kind === "control" ||
     kind === "escort" ||
     kind === "defend" ||

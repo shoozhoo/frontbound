@@ -36,26 +36,28 @@ try {
     "二度鳴る汽笛",
     "麦畑の交差点",
     "明け渡す谷",
+    "灯の消えた夜",
   ];
   assert.deepEqual(await page.locator(".stage strong").allTextContents(), [
     "01",
     "02",
     "03",
     "04",
+    "05",
   ]);
   assert.deepEqual(
     await page.locator(".site .mapText").allTextContents(),
     chapters,
   );
-  assert.equal(await page.locator(".mapPoint").count(), 4);
-  assert.match(await page.innerText("footer"), /0 \/ 4/);
+  assert.equal(await page.locator(".mapPoint").count(), 5);
+  assert.match(await page.innerText("footer"), /0 \/ 5/);
   await shot("home");
   for (const [i, name] of chapters.entries()) {
     await page.locator(".mapPoint").nth(i).tap();
     assert.ok((await page.innerText(".stage.selected")).includes(name));
     assert.equal(await page.textContent(".site.current .mapText"), name);
   }
-  await shot("campaign4");
+  await shot("campaign5");
   for (const [width, height] of [
     [390, 844],
     [320, 568],
@@ -100,14 +102,14 @@ try {
   );
   await page.reload();
   await page.waitForSelector(".stage");
-  assert.equal(await page.innerText("footer b"), "2 / 4");
+  assert.equal(await page.innerText("footer b"), "2 / 5");
   assert.deepEqual(
     await page
       .locator(".stage")
       .evaluateAll((items) =>
         items.map((el) => el.querySelectorAll(".gold").length),
       ),
-    [0, 2, 1, 0],
+    [0, 2, 1, 0, 0],
   );
   await click("settings");
   await page.selectOption("#quality", "0.7");
@@ -173,8 +175,8 @@ try {
   await click("menu");
   await page.reload();
   await page.waitForSelector(".stage.selected");
-  assert.equal(await page.locator(".stage:enabled").count(), 4);
-  assert.equal(await page.innerText("footer b"), "2 / 4");
+  assert.equal(await page.locator(".stage:enabled").count(), 5);
+  assert.equal(await page.innerText("footer b"), "2 / 5");
   console.log(
     "Campaign selection, map, legacy scores, touch, retry and reload OK",
   );

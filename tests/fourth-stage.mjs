@@ -116,6 +116,7 @@ try {
   await skip(126);
   await p.waitForSelector(".debrief[open]");
   await photo("result");
+  assert.ok(await p.locator('[data-do="next"]').isVisible());
   assert.match(await p.innerText(".epilogue"), /山を描いていた/);
   await click("retry");
   await p.waitForSelector(".setup");

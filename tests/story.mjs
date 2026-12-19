@@ -72,9 +72,9 @@ try {
   await go("help");
   await p.waitForSelector("dialog .missionSummary");
   await go("close");
-  const goals = [/帰投点/, /分岐器/, /500点/, /2台/];
+  const goals = [/帰投点/, /分岐器/, /500点/, /2台/, /120秒/];
   const clipped = [];
-  for (const i of [0, 1, 2, 3]) {
+  for (const i of [0, 1, 2, 3, 4]) {
     await go("stage", i);
     await go("prepare");
     await p.waitForSelector(".inStory .episode");

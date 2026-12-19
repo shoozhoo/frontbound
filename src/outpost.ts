@@ -476,7 +476,9 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   );
   base.add(hardware);
-  const flag = siteFlag(zone.headquarters ? "HQ" : zone.label);
+  const flag = siteFlag(
+    zone.headquarters ? "HQ" : zone.label === "送信所" ? "FM" : zone.label,
+  );
   flag.position.set(mast, top + 8.4, 0);
   flag.rotation.y = -angle + 0.16;
   base.add(flag);

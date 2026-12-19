@@ -3034,3 +3034,128 @@ test("04 escort both vans from the west via the central bridge for a major victo
   assert.equal(r.count, 2);
   assert.equal(sortieReport(g).grade, "大勝");
 });
+
+function fifthStage(extra = [1]) {
+  const stage = campaign[4];
+  const g = new Game(stage, [...stage.preset, ...extra]);
+  g.roll = seededRoll(121);
+  const r = g.mission.broadcast!;
+  return { g, r };
+}
+
+test("05 has two vehicle approaches, a shorter forest crossing and three enemy routes", async () => {
+  const { forecast, operations } = await import("../src/operation.ts");
+  const { g, r } = fifthStage([3, 2]);
+  const w = g.world;
+  assert.equal(g.stage.budget - cost(g.stage.preset), 250);
+  assert.equal(g.stage.time, 720);
+  assert.deepEqual(
+    r.squad(g, false).map((u) => u.type),
+    [7, 0, 2, 3],
+  );
+  assert.deepEqual(
+    r.squad(g, true).map((u) => u.type),
+    [1, 5, 2],
+  );
+  assert.equal(forecast(w, operations[4]).length, 3);
+  for (const z of g.mission.zones) {
+    assert.ok(w.mainRegion("wheel").has(cell(z)));
+    for (const k of z.post!) {
+      assert.ok(!w.tiles[k].road && !w.tiles[k].trail && !w.pass(k, "foot"));
+    }
+  }
+  for (const p of r.landmarks) assert.ok(!w.tiles[p.cell].trail);
+  const detour = (mode: string) =>
+    Math.max(...w.path(r.west, r.east, mode, 2)!.map((p) => p.z)) / step;
+  assert.ok(detour("foot") < 44);
+  for (const mode of ["wheel", "track"]) assert.ok(detour(mode) > 47);
+});
+
+test("05 only ground units capture, a second relay prevents interruption, and airtime resumes after reload", () => {
+  const { g, r } = fifthStage([3]);
+  const cells = g.team(0).map(cell);
+  const [foot, scout, , , , drone] = g.team(0);
+  const [first, second] = g.team(1);
+  const move = (u: typeof foot, p: typeof r.west) => {
+    u.x = p.x;
+    u.z = p.z;
+  };
+  const stepMission = (n: number) => {
+    for (let i = 0; i < n * 60; i++) g.mission.tick(g, 1 / 60);
+  };
+  move(drone, r.east);
+  stepMission(10);
+  assert.equal(r.seconds, 0);
+  move(foot, r.west);
+  move(scout, r.east);
+  stepMission(4);
+  assert.equal(r.west.owner, 0);
+  assert.equal(r.east.owner, -1);
+  stepMission(4);
+  assert.equal(r.east.owner, 0);
+  move(first, r.west);
+  stepMission(3);
+  assert.ok(r.live && !r.interrupted);
+  assert.equal(Math.floor(r.seconds), 7);
+  move(second, r.east);
+  const before = r.seconds;
+  stepMission(4);
+  assert.equal(r.seconds, before);
+  assert.ok(r.interrupted && !r.live);
+  const h = restoreBattle(encodeBattle(g, cells, savedView)).game;
+  const restored = h.mission.broadcast!;
+  assert.deepEqual(restored.checkpoint(), r.checkpoint());
+  for (const u of h.team(1)) u.hp = 0;
+  h.mission.tick(h, 1 / 60);
+  assert.ok(restored.live);
+  assert.equal(h.result, "");
+  for (let i = 0; i < 120 * 60 && !h.result; i++) h.mission.tick(h, 1 / 60);
+  assert.equal(h.result, "勝利");
+  assert.equal(restored.seconds, 120);
+  assert.ok(!sortieReport(h).secondary);
+});
+
+test("05 enemy presence silences the transmitter and only 20 consecutive seconds alone take it", () => {
+  const { g, r } = fifthStage();
+  const [ally] = g.team(0),
+    [enemy] = g.team(1);
+  for (const u of g.team(0)) u.z += 70;
+  r.west.owner = 0;
+  g.mission.tick(g, 1);
+  enemy.x = r.transmitter.x;
+  enemy.z = r.transmitter.z;
+  for (let i = 0; i < 19; i++) g.mission.tick(g, 1);
+  assert.equal(r.transmitter.progress, 19);
+  assert.ok(r.interrupted);
+  ally.x = enemy.x;
+  ally.z = enemy.z;
+  g.mission.tick(g, 1);
+  assert.equal(r.transmitter.progress, 0);
+  assert.equal(r.seconds, 1);
+  ally.z -= 100;
+  for (let i = 0; i < 19; i++) g.mission.tick(g, 1);
+  assert.equal(g.result, "");
+  g.mission.tick(g, 1);
+  assert.equal(g.result, "敗北");
+  assert.match(g.mission.reason, /送信所/);
+});
+
+test("05 destroying the attackers alone does not win, and the deadline still applies", () => {
+  const { g } = fifthStage();
+  for (const u of g.team(1)) u.hp = 0;
+  g.mission.tick(g, 1);
+  assert.equal(g.result, "");
+  g.elapsed = g.stage.time;
+  g.mission.tick(g, 1);
+  assert.equal(g.result, "敗北");
+  assert.match(g.mission.reason, /時間切れ/);
+});
+
+test("05 sending the forward squad west and guarding the transmitter survives the scripted raid", () => {
+  const { g, r } = fifthStage();
+  g.move(r.squad(g, false), r.west);
+  g.move(r.squad(g, true), r.transmitter);
+  for (let i = 0; i < 60 * 240 && !g.result; i++) g.tick(1 / 60);
+  assert.ok(r.counter && r.raid);
+  assert.equal(g.result, "勝利");
+});
