@@ -3478,3 +3478,212 @@ test("07 both sides can win on points or annihilation and an equal score at time
     assert.equal(g.result, result);
   }
 });
+
+function northernStage(number: number, extra: number[] = []) {
+  const stage = campaign[number - 1],
+    g = new Game(stage, [...stage.preset, ...extra]);
+  const m = g.mission,
+    n = m.north!,
+    z = n.zones;
+  return { stage, g, m, n, z, plan: g.team(0).map(cell) };
+}
+
+test("08–10 fixed columns, budgets, route previews and objective buildings match each battlefield", async () => {
+  const { forecast, operations } = await import("../src/operation.ts");
+  for (const [id, budget, routes] of [
+    [8, 360, 2],
+    [9, 420, 3],
+    [10, 500, 2],
+  ]) {
+    const { g, n, stage } = northernStage(id);
+    assert.equal(stage.preset.length, id * 2 - 2);
+    assert.equal(stage.budget - cost(stage.preset), budget);
+    assert.equal(cost(stage.fixed), stage.cpu);
+    assert.equal(n.positions.length, stage.preset.length * 2);
+    assert.deepEqual(g.team(1).map(cell), n.positions);
+    assert.equal(forecast(g.world, operations[id - 1]).length, routes);
+    assert.ok(
+      [...g.world.stations].every(
+        (i) => !g.world.tiles[i].water && !g.world.tiles[i].road,
+      ),
+    );
+    g.elapsed = stage.time;
+    g.mission.tick(g, 1 / 60);
+    assert.equal(g.result, "敗北");
+  }
+});
+
+test("08 and 10 require twenty uninterrupted seconds of enemy occupation to lose the base", () => {
+  for (const id of [8, 10]) {
+    const { g, n, m } = northernStage(id);
+    const base = n.base!,
+      safe = center(n.positions[0]);
+    for (const u of g.team(0)) Object.assign(u, safe);
+    Object.assign(g.team(1)[0], center(cell(base)));
+    m.tick(g, 19);
+    assert.equal(base.progress, 19);
+    Object.assign(g.all[0], center(cell(base)));
+    m.tick(g, 1);
+    assert.equal(base.progress, 0);
+    Object.assign(g.all[0], safe);
+    m.tick(g, 19);
+    assert.ok(!g.result);
+    m.tick(g, 1);
+    assert.equal(g.result, "敗北");
+  }
+});
+
+test("08 the office or second tank activates the north once and the fifth tank ends combat", () => {
+  for (const early of [false, true]) {
+    const { g, n, m, z, plan } = northernStage(8);
+    g.cpu();
+    const tanks = g.team(1).filter((u) => u.type === 1);
+    assert.equal(tanks.length, 5);
+    tanks[0].hp = 0;
+    if (early) Object.assign(g.all[0], center(cell(z[1])));
+    m.tick(g, 1);
+    assert.equal(n.state.reserves, early);
+    tanks[1].hp = 0;
+    m.tick(g, 3);
+    assert.ok(n.state.reserves);
+    assert.equal(n.state.kills, 2);
+    g.elapsed = 128;
+    m.tick(g, 1 / 60);
+    assert.ok(n.state.rear);
+    const h = restoreBattle(encodeBattle(g, plan, savedView)).game;
+    assert.deepEqual(h.mission.north!.state, n.state);
+    h.team(1)
+      .filter((u) => u.type === 1)
+      .forEach((u) => (u.hp = 0));
+    h.mission.tick(h, 1 / 60);
+    assert.equal(h.result, "勝利");
+    assert.equal(h.team(1).length, 23);
+    assert.equal(h.mission.north!.bonus, early);
+  }
+});
+
+test("09 the summit footbridges exclude vehicles and the hold pauses during a contest, resets after recapture", () => {
+  const { g, n, m, z, plan } = northernStage(9);
+  const [west, east, watch] = z;
+  const crossing = (mode: "foot" | "track") =>
+    g.world
+      .path(west, east, mode, 3)!
+      .filter((p) => g.world.tiles[cell(p)].footpath);
+  assert.ok(crossing("foot").length > 5);
+  assert.equal(crossing("track").length, 0);
+  g.cpu();
+  const [a, b] = g.team(0);
+  Object.assign(a, center(cell(west)));
+  m.tick(g, 4);
+  assert.equal(n.state.first, 0);
+  assert.ok(!n.state.reserves);
+  Object.assign(b, center(cell(east)));
+  m.tick(g, 4);
+  assert.ok(n.state.reserves);
+  m.tick(g, 20);
+  const seconds = n.state.seconds;
+  const enemy = g
+    .team(1)
+    .filter((u) => u.type === 7)
+    .slice(0, 2);
+  enemy.forEach((u) => Object.assign(u, center(cell(west))));
+  m.tick(g, 30);
+  assert.equal(n.state.seconds, seconds);
+  Object.assign(a, center(plan[0]));
+  m.tick(g, 4);
+  assert.equal(n.state.seconds, 0);
+  assert.ok(n.state.transferred[0]);
+  assert.ok(dist(enemy[1].goal, east) < 56);
+  for (const u of g.team(0))
+    if (u !== b) Object.assign(u, center(n.positions[0]));
+  enemy.forEach((u) => Object.assign(u, center(cell(watch))));
+  m.tick(g, 4);
+  assert.equal(n.bonus, false);
+  enemy.forEach((u) => Object.assign(u, center(n.positions[0])));
+  Object.assign(a, center(cell(west)));
+  m.tick(g, 4);
+  const h = restoreBattle(encodeBattle(g, plan, savedView)).game;
+  assert.deepEqual(h.mission.north!.state, n.state);
+  h.mission.tick(h, 59 - n.state.seconds);
+  assert.ok(!h.result);
+  h.mission.tick(h, 1);
+  assert.equal(h.result, "勝利");
+  assert.ok(!h.mission.north!.bonus);
+});
+
+test("10 only two fixed infantry can start across the river, recall survives reload and HQ requires an uncontested post", () => {
+  const { g, n, stage } = northernStage(10, [7]);
+  const [x, y] = n.landing!;
+  assert.ok(!g.reposition(g.all[5], x));
+  assert.ok(!g.reposition(g.all[stage.preset.length], x));
+  assert.ok(g.reposition(g.all[0], x) && g.reposition(g.all[1], y));
+  assert.ok(!g.reposition(g.all[2], x));
+  assert.deepEqual(
+    n.detachment(g, 2).map((u) => u.id),
+    [0, 1],
+  );
+  const plan = g.team(0).map(cell),
+    list = g.team(0).map((u) => u.type);
+  const h = new Game(stage, list, plan),
+    m = h.mission,
+    [north, south, hq] = m.zones;
+  h.cpu();
+  for (const u of h.team(1)) Object.assign(u, center(n.positions[0]));
+  Object.assign(h.all[0], center(cell(south)));
+  Object.assign(h.all[1], center(cell(hq)));
+  m.tick(h, 1);
+  assert.ok(m.north!.state.recalled);
+  assert.equal(hq.progress, 0);
+  assert.ok(!m.north!.state.reserves);
+  m.tick(h, 3);
+  assert.equal(m.north!.state.first, 1);
+  assert.equal(hq.progress, 6);
+  Object.assign(h.team(1)[0], center(cell(south)));
+  m.tick(h, 1);
+  assert.equal(hq.progress, 6);
+  const r = restoreBattle(encodeBattle(h, plan, savedView)).game;
+  assert.deepEqual(r.mission.north!.state, m.north!.state);
+  assert.equal(north.owner, 1);
+  Object.assign(r.team(1)[0], center(n.positions[0]));
+  r.mission.tick(r, 1);
+  assert.equal(r.result, "勝利");
+  assert.equal(r.mission.north!.bonus, false);
+});
+
+test("chapter three only branches on three successive major victories in 07–10", async () => {
+  const { frontRoute, frontOrders } = await import("../src/north.ts");
+  for (const [grades, route] of [
+    [[3, 3, 3, 2], "B"],
+    [[2, 3, 3, 3], "B"],
+    [[3, 2, 3, 3], "A"],
+    [[3, 3, 1, 3], "A"],
+    [[2, 2, 2, 2], "A"],
+  ] as const) {
+    const stars = [3, 3, 3, 3, 3, 3, ...grades];
+    assert.equal(frontRoute(stars), route);
+    assert.ok(frontOrders(stars, grades[3] === 3).startsWith(route));
+  }
+});
+
+test("10 both crossings carry vehicles and boats can navigate under them without going ashore", async () => {
+  const { point } = await import("../src/north.ts");
+  const { g } = northernStage(10, [4, 4, 4, 4]);
+  const w = g.world;
+  const water = w.path(point(36, 61), point(36, 2), "boat", 3)!;
+  assert.ok(water.every((p) => w.tiles[cell(p)].water));
+  assert.deepEqual(
+    water.filter((p) => w.tiles[cell(p)].bridge).map((p) => w.tiles[cell(p)].z),
+    [57, 6],
+  );
+  for (const row of [6, 57]) {
+    const road = w.path(point(26, row), point(45, row), "track", 3)!;
+    assert.ok(road.some((p) => w.tiles[cell(p)].bridge));
+    assert.ok(
+      road.every(
+        (p) =>
+          !w.tiles[cell(p)].water ||
+          (w.tiles[cell(p)].bridge && w.tiles[cell(p)].z === row),
+      ),
+    );
+  }
+});

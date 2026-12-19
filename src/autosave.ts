@@ -65,6 +65,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
     railway: railway?.checkpoint(),
     crossroads: crossroads?.checkpoint(),
     evacuation: g.mission.evacuation?.checkpoint(),
+    north: g.mission.north?.state,
     polder: g.mission.polder && {
       flank: g.mission.polder.flank,
       held: g.mission.polder.held,
@@ -184,6 +185,31 @@ export function restoreBattle(raw: string) {
   if (m.railway) {
     check(s.railway);
     Object.assign(m.railway, s.railway);
+  }
+  if (m.north) {
+    const state = s.north;
+    check(
+      state &&
+        Number.isInteger(state.kills) &&
+        state.kills >= 0 &&
+        state.kills <= 5 &&
+        [-1, 0, 1].includes(state.first) &&
+        Number.isFinite(state.seconds) &&
+        state.seconds >= 0 &&
+        state.seconds <= 60 &&
+        state.forward.length === m.north.state.forward.length &&
+        state.forward.every((id, i) => id === m.north!.state.forward[i]) &&
+        state.transferred.length === 2 &&
+        [
+          state.started,
+          state.reserves,
+          state.recalled,
+          state.rear,
+          state.lost,
+          ...state.transferred,
+        ].every((v) => typeof v === "boolean"),
+    );
+    Object.assign(m.north.state, state);
   }
   if (m.polder) {
     check(

@@ -123,7 +123,7 @@ try {
   await p.waitForSelector(".verdict");
   await photo("result");
   assert.match(await p.innerText(".epilogue"), /第2旅団/);
-  assert.equal(await p.locator("[data-do=next]").count(), 0);
+  assert.equal(await p.locator("[data-do=next]").count(), 1);
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

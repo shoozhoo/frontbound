@@ -88,6 +88,9 @@ function missionKind(kind: string) {
     kind === "evacuation" ||
     kind === "broadcast" ||
     kind === "control" ||
+    kind === "timber" ||
+    kind === "peaks" ||
+    kind === "bridges" ||
     kind === "polder" ||
     kind === "escort" ||
     kind === "defend" ||
@@ -203,7 +206,7 @@ export class World {
     );
     // Grade connected roads and trails for the least capable wheeled unit.
     const grading = this.tiles.flatMap((t, i) =>
-      t.road || t.trail ? [i] : [],
+      t.road || t.trail || (id >= 10 && t.footpath) ? [i] : [],
     );
     for (let k = 0; k < grading.length; k++) {
       const i = grading[k],
@@ -212,11 +215,11 @@ export class World {
         const n = this.tiles[j];
         if (
           n &&
-          (n.trail || n.road) &&
+          (n.trail || n.road || (id >= 10 && n.footpath)) &&
           Math.abs(t.x - n.x) <= 1 &&
-          n.y > t.y + 5
+          n.y > t.y + (id >= 10 && n.footpath ? 9 : 5)
         ) {
-          n.y = t.y + 5;
+          n.y = t.y + (id >= 10 && n.footpath ? 9 : 5);
           grading.push(j);
         }
       }
@@ -254,6 +257,11 @@ export class World {
           (1 - v) * h[i + 1];
   }
   shore(x: number, z: number) {
+    if (this.map.id === 11) {
+      // Below the ridge trail, the western stream joins the eastern one.
+      const west = 26 + clamp((z - 38) * 0.9, 0, 10);
+      return Math.min(Math.abs(x - west), Math.abs(x - 36)) - 1.62;
+    }
     if (this.map.id === 9) {
       // Signed distance in cells. Two flooded basins leave a three-cell
       // causeway at x=12. The shallow outfall ends short of the eastern road.
@@ -332,6 +340,8 @@ export class World {
     );
   }
   river(z: number) {
+    if (this.map.id === 12)
+      return 32 + 4 * Math.cos(((z - 6) * Math.PI * 2) / 51);
     return 32 + Math.sin(z * 0.128) * this.map.bend;
   }
   tile(x: number, z: number, rail = false) {
@@ -345,13 +355,16 @@ export class World {
             (!m.bridgeEnds ||
               (x >= m.bridgeEnds[i][0] && x < m.bridgeEnds[i][1])),
         ) ||
-        (!!this.pavement?.[z * grid + x] && (!water || !m.stream || x === 18)),
+        (!!this.pavement?.[z * grid + x] &&
+          (!water || (m.id < 10 && (!m.stream || x === 18)))),
       bridge = road && water;
     const trail = !water && !road && !!this.corridor[z * grid + x];
     // Leave both deployment clearings open, including their approaches.
     const clearing = m.clearings.some(
       ([a, b, r]) => Math.hypot(x - a, z - b) < r,
     );
+    const path = this.footway.has(z * grid + x);
+    const highTrail = m.id >= 10 && path && !road && !trail;
     const rough =
       !water &&
       !road &&
@@ -366,8 +379,9 @@ export class World {
           ((x - a) / rx) ** 2 + ((z - b) / rz) ** 2 <= scale * scale,
       );
     const pass = m.escarpment && mountainPass(x, z, m.escarpment);
-    const cliff =
-      rough && pass?.crag
+    const cliff = highTrail
+      ? 0
+      : rough && pass?.crag
         ? 3 + 2 * Math.sin(x * 1.9 - z * 0.6)
         : rough && inPatch(m.cliffs, 1)
           ? Math.round(
@@ -398,6 +412,15 @@ export class World {
     );
     let y = water ? (bridge ? 5 : 0) : 5 + hill * clamp(bank / 3, 0, 1);
     if (pass) y += pass.y;
+    if (m.id === 12 && !water) {
+      // Grade the two command compounds into the hillside.
+      const east = x > 32;
+      const edge = Math.max(
+        Math.abs(x - (east ? 51 : 8)) - 2,
+        Math.abs(z - (east ? 33.5 : 43.5)) - 1.5,
+      );
+      y += ((east ? 34 : 7) - y) * clamp(1 - edge / 3, 0, 1);
+    }
     if (m.terrace && !water) {
       const [cx, cz, height] = m.terrace;
       const edge = Math.max(Math.abs(x - cx) - 2, Math.abs(z - cz) - 1.5);
@@ -407,8 +430,8 @@ export class World {
     // successive centres in the channel on the outside of a bend.
     const navigable = water && this.boatFits(center(z * grid + x), 1);
     const footpath =
-      this.footway.has(z * grid + x) &&
-      (forest === 2 || (!!m.paved && rough) || (m.id === 9 && water));
+      highTrail ||
+      (path && (forest === 2 || (!!m.paved && rough) || (m.id === 9 && water)));
     if (footpath && water) y = 5;
     return {
       x,

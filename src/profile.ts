@@ -3,7 +3,7 @@ export const prefs = {
   scrollSpeed: 100,
   resolution: 1,
   meter: false,
-  campaignStars: [0, 0, 0, 0, 0, 0, 0],
+  campaignStars: Array<number>(10).fill(0),
   volume: [55, 65, 20],
 };
 let legacyScores = {};

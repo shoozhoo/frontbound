@@ -996,3 +996,49 @@ dialog.debrief {
 @media (max-height: 520px) {
   #radioGuide.polderGuide { width: 247px; }
 }
+
+/* Ten operations: keep the map and sortie action on screen together. */
+.menu .cards { gap: clamp(4px,.67dvh,9px); }
+.menu .stage { min-height: clamp(36px,5.4dvh,65px); }
+.menu .campaign h1 { margin: 3px 0 10px; font-size: clamp(23px,3.6dvh,40px); }
+.menu .stage em { font-size:11px; margin-top:1px; }
+.menu .stats { margin: 1.6dvh 0; }
+.menu .route { color: var(--mint); letter-spacing: .02em; margin-right: 10px; }
+.landing {
+  display:flex; justify-content:space-between; align-items:center;
+  position:sticky; top:0; background:#102f38; color:var(--mint);
+  padding:5px 8px; z-index:2;
+}
+.landing button { font-size:13px; min-height:34px; }
+#radioGuide.northGuide [data-do=northOrder]:enabled { color:#ffe3a3;background:#393125; }
+.frontOrder { border: 1px solid #d6b87670; background:#b7944412; padding:10px 14px; margin-bottom:12px; }
+.frontOrder strong {color:#ffdc93;}
+.frontOrder p { white-space:pre-line; margin:5px 0; }
+.frontOrder small {letter-spacing:0;}
+@media (max-height:700px) {
+  .menu .stage em {display:none}
+  .menu .stage { min-height:clamp(29px,5.3dvh,38px); }
+}
+@media (orientation: portrait) and (max-width:770px), (max-height:520px) {
+  .menu .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+  .menu .stage { min-height:clamp(34px,6dvh,58px); height:auto; padding: 0 4%; gap:4%; }
+  .menu .stage .stars { display:none; }
+  .menu .stage strong { font-size:16px; }
+  .menu .stage div { font-size:clamp(11px,3.1vw,13px);padding:0;letter-spacing:0; }
+  .menu .stage em { font-size:9px;letter-spacing:0; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .menu .campaign {top:calc(50% + 26px);transform:translateY(-50%);}
+  .menu .stage {min-height:clamp(28px,calc((100dvh - 173px)/5),54px);}
+  .menu .stage div {font-size:clamp(10px,1.85vw,13px);}
+  .menu .stage em { display:none; }
+}
+@media (max-width:430px){
+  .battle:has(.northGuide) #objectives {max-width:calc(100vw - 10px);flex-wrap:wrap;}
+  .battle:has(.northGuide) #objectives button {padding-inline:3px;font-size:10px;}
+}
+.menu footer .route { width:auto; height:auto; background:none; }
+@media (orientation:portrait) and (max-height:620px) {
+  .battle:has(.northGuide) #map { width:92px; height:92px; }
+  .battle:has(#planning:not([hidden])) #radioGuide.northGuide p { display:none; }
+}

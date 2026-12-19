@@ -140,7 +140,7 @@ try {
   assert.match(await p.innerText(".epilogue"), /毛布/);
   assert.equal(await p.locator("[data-do=next]").count(), 1);
   await click("menu");
-  assert.equal(await p.innerText("footer b"), "1 / 7");
+  assert.equal(await p.innerText("footer b"), "1 / 10");
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

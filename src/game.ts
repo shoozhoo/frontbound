@@ -200,6 +200,7 @@ export class Game {
         this.mission.crossroads ??
         this.mission.evacuation ??
         this.mission.broadcast ??
+        this.mission.north ??
         this.mission.polder ??
         this.mission.estuary;
       const slots =
@@ -209,7 +210,19 @@ export class Game {
       team.forEach((type, k) => {
         const d = type === -1 ? transport : units[type];
         const requested = side ? undefined : initialCells[k];
-        const p = slots.find(
+        const ferry = this.mission.north?.landing;
+        const advance =
+          !side && requested !== undefined && ferry?.includes(requested);
+        if (
+          advance &&
+          (type !== 7 ||
+            k >= s.preset.length ||
+            this.all.filter((u) => ferry!.includes(cell(u))).length >= 2)
+        )
+          throw Error("先発隊は固定の歩兵2班までです");
+        const p = (
+          advance ? [{ i: requested, point: center(requested) }] : slots
+        ).find(
           ({ i }) =>
             (requested === undefined
               ? side ||
@@ -249,6 +262,7 @@ export class Game {
     this.mission.rescue?.setup(this);
     this.mission.railway?.setup(this);
     this.mission.evacuation?.setup(this);
+    this.mission.north?.setup(this);
   }
   private spawnSlots(side: number) {
     const [x1, x2, z1, z2] = this.stage.zones[side];
@@ -296,10 +310,24 @@ export class Game {
       .map((s) => s.i);
   }
   reposition(u: Unit, i: number) {
-    if (!this.deploymentCells(u).includes(i)) return false;
+    const ferry = this.mission.north?.landing;
+    if (ferry?.includes(i)) {
+      if (
+        this.elapsed ||
+        u.side ||
+        u.type !== 7 ||
+        u.id >= this.stage.preset.length ||
+        !this.team(0).includes(u) ||
+        this.team(0).filter((v) => v !== u && ferry.includes(cell(v))).length >=
+          2 ||
+        !this.freeSlot(i, u.d.mode, u)
+      )
+        return false;
+    } else if (!this.deploymentCells(u).includes(i)) return false;
     Object.assign(u, center(i));
     u.goal = center(i);
     u.y = this.alt(u);
+    this.mission.north?.setup(this);
     return true;
   }
   alt(u: Unit) {
@@ -453,6 +481,7 @@ export class Game {
       }
   }
   cpu() {
+    if (this.mission.north) return this.mission.north.cpu(this);
     if (this.mission.polder) return this.mission.polder.cpu(this);
     if (this.mission.estuary) return this.mission.estuary.cpu(this);
     if (this.mission.broadcast) return this.mission.broadcast.cpu(this);

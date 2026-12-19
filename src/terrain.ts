@@ -1,3 +1,4 @@
+import { northernScenery } from "./northern-scenery";
 import { waterworks, boardwalk } from "./waterworks";
 import { harborSite, pier } from "./harbor";
 import { valleySite, sawmill } from "./valley";
@@ -15,7 +16,7 @@ import { accessRoads, outpost } from "./outpost";
 import { escarpment } from "./escarpment";
 import { footpathCurve, noise, roads, weather } from "./roadbed";
 import * as T from "three";
-import { center, clamp, width, grid, step, type World } from "./world";
+import { cell, center, clamp, width, grid, step, type World } from "./world";
 import type { Game } from "./game";
 
 function canvas(n: number) {
@@ -465,6 +466,7 @@ export function terrain({ world: w, mission }: Game) {
   if (mission.evacuation) sawmill(w, batch, ctx);
   if (mission.estuary) pier(w, batch, ctx);
   if (mission.polder) boardwalk(w, batch);
+  if (mission.north) northernScenery(w, batch, ctx);
   const posts = mission.zones.map((z) =>
     mission.polder
       ? waterworks(w, z, ctx, batch)
@@ -753,7 +755,11 @@ export function terrain({ world: w, mission }: Game) {
   // Cluster low plants, leaf litter and exposed stones on the two banks.
   // Put them last so the random sequence for the surrounding forest is stable.
   for (const line of w.footpaths) {
-    if (mission.polder) continue;
+    if (
+      mission.polder ||
+      (m.id === 11 && line.some((p) => w.tiles[cell(p)].water))
+    )
+      continue;
     const curve = footpathCurve(line);
     for (const [i, p] of curve.entries()) {
       if (!i || i === curve.length - 1) continue;

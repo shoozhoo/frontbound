@@ -1,4 +1,5 @@
 import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
+import { Timber, Peaks, Bridges, type NorthernBattle } from "./north.ts";
 import { Polder, polderLimit, holdSeconds } from "./polder.ts";
 import { Estuary } from "./estuary.ts";
 import { Evacuation } from "./evacuation.ts";
@@ -65,6 +66,30 @@ const briefings: Record<Stage["mission"], Briefing> = {
     rules:
       "敵を全滅させても救護車の脱出が必要。出発した救護車には停止・発進を指示できる。",
     secondary: "中央橋を確保し、奪われずに最後の救護車を送り出す",
+  },
+  timber: {
+    title: "敵戦車隊の撃破",
+    victory: "貯木場を守り、敵戦車5両をすべて撃破する。",
+    defeat: "敵だけが貯木場に連続20秒入るか、自軍全滅か時間切れ。",
+    rules:
+      "西の林道は短く、東の車道は大岩を回る。尾根の歩道は林務所と見晴らし台へ続く。林務所は歩兵4秒、車両8秒で確保できる。",
+    secondary: "最後の戦車を倒した時点で林務所を確保している",
+  },
+  peaks: {
+    title: "双峰の同時制圧",
+    victory: "西峰と東峰を同時に60秒間守る。",
+    defeat: "自軍全滅か、両峰を守り切る前に時間切れ。",
+    rules:
+      "歩兵4秒、車両8秒で確保。敵が山頂の円内にいる間は計時が止まる。山頂を奪われるとゼロからやり直し。東峰の階段と峰を結ぶ歩道橋は歩兵専用。",
+    secondary: "南の見張り所を一度も奪われない",
+  },
+  bridges: {
+    title: "敵司令部の奪取",
+    victory: "北か南の詰所を確保し、敵司令部を制圧する。",
+    defeat: "敵だけが自軍本部に連続20秒入るか、自軍全滅か時間切れ。",
+    rules:
+      "詰所と司令部は歩兵4秒、車両8秒で確保。使える詰所がなくなると司令部の制圧が止まる。水上艇と航空機は確保に参加できない。",
+    secondary: "司令部を制圧した時点で両方の詰所を確保している",
   },
   polder: {
     title: "三拠点争奪",
@@ -157,6 +182,7 @@ export class Mission {
   transport?: Unit;
   rescue?: Rescue;
   railway?: Railway;
+  north?: NorthernBattle;
   polder?: Polder;
   get limit() {
     return this.polder ? polderLimit : targetScore;
@@ -208,6 +234,37 @@ export class Mission {
       this.zones[3].owner = 0;
       this.evacuation = new Evacuation(this.zones);
     }
+    if (mission === "timber") {
+      const yard = zone("貯木場", 31, 55, station(28, 56, 1, 0)),
+        office = zone("林務所", 32, 11, station(34, 9, 1, 0));
+      yard.owner = 0;
+      office.owner = 1;
+      this.zones = [yard, office];
+      this.north = new Timber(this.zones);
+    }
+    if (mission === "peaks") {
+      this.zones = [
+        zone("西峰", 17, 26, station(16, 24, 1, 0)),
+        zone("東峰", 45, 26, station(44, 24, 1, 0)),
+        zone("見張り所", 29, 53, station(26, 55, 1, 0)),
+      ];
+      this.zones.forEach((z, i) => (z.owner = i === 2 ? 0 : 1));
+      this.north = new Peaks(this.zones);
+    }
+    if (mission === "bridges") {
+      const compound = (x: number, z: number) =>
+        [z, z + 1].flatMap((row) =>
+          [x, x + 1, x + 2].map((col) => row * grid + col),
+        );
+      this.zones = [
+        zone("北詰所", 50, 6, station(51, 4, 1, 0)),
+        zone("南詰所", 48, 57, station(49, 55, 1, 0)),
+        zone("敵司令部", 49, 32, compound(50, 33), true),
+        zone("自軍本部", 10, 42, compound(7, 43), true),
+      ];
+      this.zones.forEach((z, i) => (z.owner = i === 3 ? 0 : 1));
+      this.north = new Bridges(this.zones);
+    }
     if (mission === "polder") {
       this.kind = "control";
       this.zones = [
@@ -247,6 +304,7 @@ export class Mission {
     }
   }
   bonus(g: Game) {
+    if (this.north) return this.north.bonus;
     if (this.polder) return this.polder.achieved;
     if (this.estuary) return this.estuary.held;
     if (this.broadcast)
@@ -321,12 +379,26 @@ export class Mission {
       if (this.kind === "escort" && z === this.zones[1]) continue;
       const occupies = (u: Unit) =>
         !flying(u.d.mode) &&
-        (!this.polder || u.d.mode !== "boat") &&
+        (!(this.polder || this.north) || u.d.mode !== "boat") &&
         (!this.estuary || (u !== this.transport && u.d.mode !== "boat")) &&
         dist(u, z) <= radius;
       const a = team.some(occupies),
         b = enemy.some(occupies);
       z.contested = a && b;
+      if (this.north?.base === z) {
+        z.progress = b && !a ? z.progress + dt : 0;
+        z.claim = z.progress ? 1 : -1;
+        if (z.progress + 1e-8 >= breachTime)
+          return win("敗北", z.label + "を奪われた");
+        continue;
+      }
+      if (this.north?.locked(z)) {
+        if (!a) {
+          z.progress = 0;
+          z.claim = -1;
+        }
+        continue;
+      }
       if (this.kind === "defend" || z === this.broadcast?.transmitter) {
         z.progress = b && !a ? z.progress + dt : 0;
         z.claim = z.progress ? 1 : -1;
@@ -372,6 +444,12 @@ export class Mission {
           ? "輸送車が西岸の集合所に到着した"
           : "輸送車が目的地に到着",
       );
+    if (this.north) {
+      const reason = this.north.update(g, dt);
+      if (reason) return win("勝利", reason);
+      if (timeout) return win("敗北", "制限時間終了");
+      return;
+    }
     if (this.broadcast) return this.broadcast.tick(g, dt, wasLive);
     if (this.kind === "control") {
       this.crossroads?.update(g);

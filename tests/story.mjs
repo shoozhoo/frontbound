@@ -30,7 +30,7 @@ try {
           ":visible",
       )
       .first();
-  const go = (id, n) => btn(id, n).click();
+  const go = (id, n) => btn(id, n).click({ timeout: 60000 });
   const shot = async (tag) => {
     await p.waitForTimeout(
       (await p.evaluate(
@@ -72,7 +72,18 @@ try {
   await go("help");
   await p.waitForSelector("dialog .missionSummary");
   await go("close");
-  const goals = [/南の基地/, /線路の分岐/, /500点/, /2台/, /120秒/, /集合所/, /300点/];
+  const goals = [
+    /南の基地/,
+    /線路の分岐/,
+    /500点/,
+    /2台/,
+    /120秒/,
+    /集合所/,
+    /300点/,
+    /戦車5両/,
+    /60秒/,
+    /敵司令部/,
+  ];
   const clipped = [];
   for (const i of goals.keys()) {
     await go("stage", i);

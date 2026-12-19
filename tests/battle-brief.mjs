@@ -16,7 +16,7 @@ try {
   const tap = (key) => p.locator(`[data-do="${key}"]:visible`).first().tap();
   const goal = p.getByRole("button", { name: "勝利条件", exact: true });
   await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
-  for (const i of [0, 1, 2, 3, 4, 5, 6]) {
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     await p.click(`.stage[data-i="${i}"]`);
     await tap("prepare");
     const summary = await p.locator("#message .missionSummary").textContent();

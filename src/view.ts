@@ -1,4 +1,5 @@
 import { drawWeaponEffects } from "./weapon-effects";
+import { point as gridPoint } from "./north";
 import { showForecast } from "./forecast";
 import type { Shot } from "./operation";
 import { ambulances, medicalVan } from "./farmland";
@@ -1037,6 +1038,23 @@ export class View {
     if (g.mission.rescue) this.drawRescue(c, false);
     if (g.mission.railway) this.drawRailway(c, false);
     if (this.preview) {
+      const north = g.mission.north;
+      if (north) {
+        c.save();
+        c.textAlign = "center";
+        const markers = north.targets.filter(
+          ([, goal]) => !north.zones.some((z) => z === goal),
+        );
+        if (north.landing) markers.push(["旧渡し場", gridPoint(40, 61)]);
+        for (const [name, p] of markers) {
+          const [x, y] = this.project(p, g.world.surface(p));
+          c.fillStyle = "#08242a";
+          c.fillRect(x - 35, y - 23, 70, 21);
+          c.fillStyle = cyan;
+          c.fillText(name, x, y - 8);
+        }
+        c.restore();
+      }
       g.stage.zones.forEach(([x, X, z, Z], i) => {
         if (
           (g.mission.rescue ||
@@ -1044,6 +1062,7 @@ export class View {
             g.mission.crossroads ||
             g.mission.evacuation ||
             g.mission.broadcast ||
+            g.mission.north ||
             g.mission.polder ||
             g.mission.estuary) &&
           i
@@ -1616,7 +1635,10 @@ export class View {
       const [x, y] = mini
         ? [(z.x * 192) / width, (z.z * 192) / width]
         : this.project(z, g.world.height(z));
-      const breach = z === m.railway?.points || z === m.broadcast?.transmitter;
+      const breach =
+        z === m.railway?.points ||
+        z === m.broadcast?.transmitter ||
+        z === m.north?.base;
       const color =
         breach && z.progress
           ? red
@@ -1699,6 +1721,7 @@ export class View {
           : z === m.broadcast?.transmitter && !this.preview
             ? y - h - 19
             : z.headquarters ||
+                m.north ||
                 m.polder ||
                 m.crossroads ||
                 m.evacuation ||

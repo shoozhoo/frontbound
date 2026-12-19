@@ -13,6 +13,7 @@ import {
   victoryPercent,
   majorVictoryPercent,
 } from "./operation";
+import { frontOrders, frontRoute } from "./north.ts";
 import { holdSeconds } from "./polder.ts";
 import { captureSeconds, briefing, radius } from "./missions.ts";
 import { insignia } from "./identity";
@@ -217,7 +218,7 @@ function menu() {
  <aside class="theatre"><div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
  ${atlas(index, names, true)}
  <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div></aside>
- <footer><span></span>作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${stages.length}</b></footer>`;
+ <footer>${best(9) ? `<span class="route">進路　${frontRoute(prefs.campaignStars) === "B" ? "B 反転攻勢" : "A 最後の峠"}</span>` : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${stages.length}</b></footer>`;
   paint();
 }
 // Give the browser a paint opportunity before each synchronous WebGL/terrain task.
@@ -440,8 +441,14 @@ function deploymentList() {
   const current = team[placing];
   const panel = $("#placements"),
     old = panel.scrollTop;
-  panel.innerHTML = `<p>部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。</p>
-  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${String.fromCharCode(65 + Math.floor(u.x / step) - stage.zones[0][0])}${Math.floor(u.z / step) - stage.zones[0][2] + 1}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
+  const landing = game.mission.north?.landing;
+  const across = (u: typeof current) => landing?.includes(cell(u));
+  const deployed = team.filter(across).length;
+  const ferry = landing
+    ? `<div class="landing"><span>東岸の旧渡し場　${deployed}/2班</span><button data-do="ferry" ${current.type !== 7 || placing >= stage.preset.length || (!across(current) && deployed >= 2) ? "disabled" : ""}>${across(current) ? "西岸に戻す" : "東岸に先行"}</button></div>`
+    : "";
+  panel.innerHTML = `${ferry}<p>${landing ? "固定の歩兵5班から先発隊を選べます。" : ""}部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。</p>
+  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${across(u) ? "東岸" : String.fromCharCode(65 + Math.floor(u.x / step) - stage.zones[0][0]) + (Math.floor(u.z / step) - stage.zones[0][2] + 1)}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
   panel.scrollTop = old;
   const chosen = $(".deployRoster [aria-pressed=true]");
   if (
@@ -488,7 +495,11 @@ function gridButtons() {
       .filter((k) => !occupied.includes(k))
       .map((k) => marker(k, -1))
       .join("") +
-    occupied.map(marker).join("");
+    occupied
+      .map((k, i) =>
+        game.mission.north?.landing?.includes(k) ? "" : marker(k, i),
+      )
+      .join("");
 }
 function changeRoster(type: number, add: boolean) {
   const next = list.slice();
@@ -533,7 +544,7 @@ function counts() {
 }
 function overviewFields() {
   const aspect = view.hud.width / view.hud.height;
-  if (game.mission.polder) {
+  if (game.mission.north || game.mission.polder) {
     view.span = Math.max(924, aspect * (view.hud.height < 520 ? 955 : 835));
     view.focus(center(31 * 64 + 32));
     return;
@@ -619,6 +630,7 @@ function resize() {
       (game.mission.crossroads ||
         game.mission.evacuation ||
         game.mission.broadcast ||
+        game.mission.north ||
         game.mission.polder ||
         game.mission.estuary) &&
       game.elapsed < 3 &&
@@ -674,7 +686,7 @@ function initialCamera() {
     overviewFields();
     view.selected = new Set(allies);
   }
-  if (game.mission.estuary || game.mission.polder) {
+  if (game.mission.estuary || game.mission.north || game.mission.polder) {
     overviewFields();
     view.selected = new Set(
       allies.filter((u) => u.type >= 0 && u.d.mode !== "boat"),
@@ -755,38 +767,43 @@ function enterBattle(saved?: RestoredBattle) {
    game.mission.rescue
      ? `<div id="radioGuide">
  <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車で遠回り</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
-     : game.mission.polder
-       ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide">
+     : game.mission.north
+       ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide northGuide">
+        <p aria-live="polite"></p>
+        <div>${game.mission.north.names.map((label, i) => `<button data-do="division" data-i="${i}">${label}</button>`).join("")}</div>
+        <div>${game.mission.north.targets.map(([label], i) => `<button data-do="northOrder" data-i="${i}">${label}へ</button>`).join("")}</div></div>`
+       : game.mission.polder
+         ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide">
        <div id="income"></div><p aria-live="polite"></p>
        <div><button data-do="bank" data-i="0">西隊</button><button data-do="bank" data-i="1">東隊</button><button data-do="bank" data-i="2" title="東隊の歩兵だけを選択">東の歩兵</button></div>
        <div>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
-       : game.mission.estuary
-         ? `<div id="radioGuide" class="railGuide wheatGuide estuaryGuide">
+         : game.mission.estuary
+           ? `<div id="radioGuide" class="railGuide wheatGuide estuaryGuide">
        <p aria-live="polite"></p>
        <div><button data-do="guards">陸の護衛</button><button data-do="ridge">高台へ</button><button data-do="siteOrder" data-i="0">橋へ</button><button data-do="channel">艇を橋へ</button></div>
        <div><button data-do="sendTruck" data-i="0">車・川沿い</button><button data-do="sendTruck" data-i="1">車・丘回り</button><button data-do="stopTruck">車を止める</button></div></div>`
-         : game.mission.broadcast
-           ? `<div id="radioGuide" class="railGuide broadcastGuide">
+           : game.mission.broadcast
+             ? `<div id="radioGuide" class="railGuide broadcastGuide">
        <div id="airtime"><i></i></div><p aria-live="polite"></p>
        <div><button data-do="squad" data-i="0" title="歩兵、偵察車、装甲車と偵察ドローンを選択">先発隊</button><button data-do="squad" data-i="1" title="先発隊以外の全機を選択">守備隊</button>
        ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
-           : game.mission.evacuation
-             ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
+             : game.mission.evacuation
+               ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
        <p aria-live="polite"></p>
        <div><button data-do="wing" data-i="0">西隊</button><button data-do="wing" data-i="1">東隊</button>
        ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${i === 2 ? "橋" : z.label}へ</button>`).join("")}</div>
        <div class="convoy">${game.mission.evacuation.cars.map((_, i) => `<button data-do="locateVan" data-i="${i}"></button><button data-do="holdVan" data-i="${i}"></button>${i === 0 ? '<button data-do="parkVan" title="救護車Aを西の待避所で待たせる">待避</button>' : ""}`).join("")}</div></div>`
-             : game.mission.crossroads
-               ? `<div id="radioGuide" class="railGuide wheatGuide">
+               : game.mission.crossroads
+                 ? `<div id="radioGuide" class="railGuide wheatGuide">
  <div id="income"></div><p aria-live="polite"></p>
  <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">歩兵＋偵察車</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
  </div>`
-               : game.mission.railway
-                 ? `<div id="radioGuide" class="railGuide">
+                 : game.mission.railway
+                   ? `<div id="radioGuide" class="railGuide">
  <p aria-live="polite"></p>
  <div><button data-do="railOrder" data-i="0">線路の分岐へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
  </div>`
-                 : ""
+                   : ""
  }
  <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span><button data-do="inspect" aria-label="機体図鑑">図鑑</button>${options}<button data-do="menu">撤退</button></div>
  <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
@@ -1043,19 +1060,21 @@ function refresh() {
   const m = game.mission;
   if (m.kind !== "classic") {
     const pts = m.points.map((n) => Math.floor(n + 1e-7));
-    $("#missionStatus").innerHTML = m.broadcast
-      ? `${m.broadcast.live ? "放送中" : m.broadcast.seconds ? "中断" : "放送待機"} ${Math.floor(m.broadcast.seconds + 1e-8)}/${airtime}秒`
-      : m.evacuation
-        ? `脱出 ${m.evacuation.count}/2`
-        : m.rescue
-          ? m.rescue.status
-          : m.railway
-            ? `防衛　侵入 ${Math.floor(m.railway.points.progress)}/20秒`
-            : m.kind === "control"
-              ? `<b>${pts[0]}</b> 対 <b style="color:#ff8973">${pts[1]}</b>　/ ${m.limit}`
-              : m.kind === "escort"
-                ? `輸送車 HP ${Math.ceil(m.transport!.hp)}`
-                : `防衛　侵入 ${Math.floor(m.zones[0].progress)}/20秒`;
+    $("#missionStatus").innerHTML = m.north
+      ? m.north.status
+      : m.broadcast
+        ? `${m.broadcast.live ? "放送中" : m.broadcast.seconds ? "中断" : "放送待機"} ${Math.floor(m.broadcast.seconds + 1e-8)}/${airtime}秒`
+        : m.evacuation
+          ? `脱出 ${m.evacuation.count}/2`
+          : m.rescue
+            ? m.rescue.status
+            : m.railway
+              ? `防衛　侵入 ${Math.floor(m.railway.points.progress)}/20秒`
+              : m.kind === "control"
+                ? `<b>${pts[0]}</b> 対 <b style="color:#ff8973">${pts[1]}</b>　/ ${m.limit}`
+                : m.kind === "escort"
+                  ? `輸送車 HP ${Math.ceil(m.transport!.hp)}`
+                  : `防衛　侵入 ${Math.floor(m.zones[0].progress)}/20秒`;
     m.zones.forEach((z, i) => {
       const btn = $('[data-do=objective][data-i="' + i + '"]');
       btn.style.color = z.contested
@@ -1071,7 +1090,8 @@ function refresh() {
           ? " ⚔"
           : z === m.railway?.signal && z.owner < 0 && !z.progress
             ? " 消灯"
-            : z === m.broadcast?.transmitter && z.progress
+            : (z === m.broadcast?.transmitter || z === m.north?.base) &&
+                z.progress
               ? " 侵入 " + Math.floor(z.progress) + "/20秒"
               : z.progress && m.kind !== "defend" && z !== m.railway?.points
                 ? " " + Math.floor((z.progress / captureSeconds) * 100) + "%"
@@ -1087,6 +1107,21 @@ function refresh() {
     for (const i of [0, 1])
       $<HTMLButtonElement>(`[data-do=squad][data-i="${i}"]`).disabled =
         !r.squad(game, !!i).length;
+  }
+  if (m.north) {
+    const msg = $("#radioGuide p");
+    if (msg.textContent !== m.north.guidance)
+      msg.textContent = m.north.guidance;
+    $("[data-do=briefing]").classList.toggle(
+      "breach",
+      !!m.north.base?.progress,
+    );
+    for (const i of [0, 1, 2]) {
+      $<HTMLButtonElement>(`[data-do=division][data-i="${i}"]`).disabled =
+        !m.north.detachment(game, i).length;
+      $<HTMLButtonElement>(`[data-do=northOrder][data-i="${i}"]`).disabled =
+        !chosen.length;
+    }
   }
   if (m.polder || m.crossroads) {
     const r = (m.polder ?? m.crossroads)!;
@@ -1384,7 +1419,8 @@ function finish() {
     mission.evacuation?.epilogue ??
     mission.broadcast?.epilogue ??
     mission.estuary?.epilogue ??
-    mission.polder?.epilogue(n === 3);
+    mission.polder?.epilogue(n === 3) ??
+    mission.north?.epilogue(n === 3);
   const row = (title: string, a: string | number, b: string | number) =>
     `<tr><th>${title}</th><td>${a}</td><td>${b}</td></tr>`;
   const check = (ok: boolean, text: string) =>
@@ -1409,6 +1445,7 @@ function finish() {
     </tbody></table>
     <ul>${check(win, "主任務を達成")}${check(secondary, mission.secondary)}${check(retained, `${secondary ? "大勝" : "勝利"}条件　自軍の戦力を${requiredPercent}%以上維持`)}</ul>
     ${win && epilogue ? `<p class="epilogue">${epilogue}</p>` : ""}
+    ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>第3章終了　次の命令</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>第7〜10戦の最高評価で3戦連続大勝なら反転攻勢</small></section>` : ""}
     <div class="record">${!win ? "主任務未達のため星なし　" : ""}${!ok ? "保存できませんでした" : win && firstClear ? "初回クリア　" : ""}最高評価　${best(index) ? grades[best(index)] : "未クリア"}</div>`,
     '<button data-do="menu">ステージ選択</button><button data-do="retry">再挑戦</button>' +
       (win && index < stages.length - 1
@@ -1556,6 +1593,19 @@ document.addEventListener("click", (e) => {
         resize();
       }
       break;
+    case "ferry": {
+      const landing = game.mission.north!.landing!;
+      const team = game.team(0),
+        unit = team[placing];
+      const slot = landing.includes(cell(unit))
+        ? game.deploymentCells(unit)[0]
+        : landing.find((k) => !team.some((u) => cell(u) === k));
+      if (slot !== undefined && game.reposition(unit, slot)) {
+        deploymentList();
+        resize();
+      }
+      break;
+    }
     case "autoPlace":
       game = new Game(stage, list);
       view.place(game);
@@ -1579,7 +1629,7 @@ document.addEventListener("click", (e) => {
     case "help":
       modal(
         "操作ガイド",
-        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading}</p><p>固定配備は削除できません。予算を残しても出撃できます。制圧戦では占領した拠点を離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。制圧戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
+        `${missionSummary()}<p>${briefing(stage.mission).rules}</p><p>副任務　${briefing(stage.mission).secondary}</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading}</p><p>固定配備は削除できません。予算を残しても出撃できます。第3戦と第7戦は確保した拠点から離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>ダブルタップで同種選択。「登録」→ 数字でグループ保存、数字で呼び出し（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。全景ボタンで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。第3戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
       );
       break;
     case "settings":
@@ -1696,6 +1746,9 @@ document.addEventListener("click", (e) => {
         case "detach":
           view.selected = new Set(game.mission.crossroads!.detachment(game));
           break;
+        case "division":
+          view.selected = new Set(game.mission.north!.detachment(game, i));
+          break;
         case "bank":
           view.selected = new Set(
             game.mission
@@ -1703,15 +1756,18 @@ document.addEventListener("click", (e) => {
               .filter((u) => i !== 2 || u.d.mode === "foot"),
           );
           break;
+        case "northOrder":
         case "siteOrder":
         case "railOrder": {
-          game.move([...view.selected], game.mission.zones[i]);
+          const goal =
+            game.mission.north?.targets[i][1] ?? game.mission.zones[i];
+          game.move([...view.selected], goal);
           view.span = Math.max(
             view.span,
             500,
             (view.hud.width / view.hud.height) * 380,
           );
-          view.focus(game.mission.zones[i]);
+          view.focus(goal);
           break;
         }
         case "train":
