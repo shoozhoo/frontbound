@@ -200,6 +200,7 @@ export class Game {
         this.mission.crossroads ??
         this.mission.evacuation ??
         this.mission.broadcast ??
+        this.mission.polder ??
         this.mission.estuary;
       const slots =
         side && scenario
@@ -452,6 +453,7 @@ export class Game {
       }
   }
   cpu() {
+    if (this.mission.polder) return this.mission.polder.cpu(this);
     if (this.mission.estuary) return this.mission.estuary.cpu(this);
     if (this.mission.broadcast) return this.mission.broadcast.cpu(this);
     if (this.mission.evacuation) return this.mission.evacuation.cpu(this);
@@ -563,8 +565,8 @@ export class Game {
     u.mounted =
       u.path.length > 0 &&
       remaining >= (u.mounted ? 24 : 96) &&
-      this.world.tiles[cell(u)].forest !== 2 &&
-      this.world.tiles[cell(u.path[0])].forest !== 2 &&
+      !this.world.tiles[cell(u)].footOnly &&
+      !this.world.tiles[cell(u.path[0])].footOnly &&
       this.elapsed >= (u.onFootUntil ?? 0) &&
       !this.mission.zones.some((z) => dist(u, z) <= radius);
   }
@@ -681,7 +683,7 @@ export class Game {
     if (
       u.mounted &&
       (!u.path.length ||
-        this.world.tiles[cell(u)].forest === 2 ||
+        this.world.tiles[cell(u)].footOnly ||
         this.mission.zones.some((z) => dist(u, z) <= radius))
     )
       u.mounted = false;
@@ -839,7 +841,7 @@ export class Game {
             this.world.fits(p, u.d.mode, Math.min(u.d.size, separation(u)))
           ) {
             Object.assign(u, p);
-            if (u.mounted && this.world.tiles[cell(u)].forest === 2)
+            if (u.mounted && this.world.tiles[cell(u)].footOnly)
               u.mounted = false;
             u.y = this.alt(u);
           }

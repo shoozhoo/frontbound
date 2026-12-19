@@ -1,4 +1,5 @@
 import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
+import { Polder, polderLimit, holdSeconds } from "./polder.ts";
 import { Estuary } from "./estuary.ts";
 import { Evacuation } from "./evacuation.ts";
 import { Crossroads } from "./crossroads.ts";
@@ -64,6 +65,14 @@ const briefings: Record<Stage["mission"], Briefing> = {
     rules:
       "敵を全滅させても救護車の脱出が必要。出発した救護車には停止・発進を指示できる。",
     secondary: "中央橋を確保し、奪われずに最後の救護車を送り出す",
+  },
+  polder: {
+    title: "三拠点争奪",
+    victory: `2拠点で毎秒1点、3拠点で毎秒4点。${polderLimit}点先取か敵全滅で勝利。時間切れは得点で決着。`,
+    defeat: controlRules.defeat,
+    rules:
+      "歩兵は4秒、車両は8秒で確保。味方が離れても旗は残る。敵が入った拠点は数えない。水上艇とドローンは確保できない。",
+    secondary: `3拠点すべてを同時に${holdSeconds}秒間守り続ける`,
   },
   crossroads: {
     title: "拠点の取り合い",
@@ -148,6 +157,10 @@ export class Mission {
   transport?: Unit;
   rescue?: Rescue;
   railway?: Railway;
+  polder?: Polder;
+  get limit() {
+    return this.polder ? polderLimit : targetScore;
+  }
   crossroads?: Crossroads;
   evacuation?: Evacuation;
   broadcast?: Broadcast;
@@ -195,7 +208,15 @@ export class Mission {
       this.zones[3].owner = 0;
       this.evacuation = new Evacuation(this.zones);
     }
-    if (mission === "crossroads") {
+    if (mission === "polder") {
+      this.kind = "control";
+      this.zones = [
+        zone("西水門", 12, 34, station(13, 32, 1, 0)),
+        zone("揚水場", 51, 36, station(50, 38, 1, 0)),
+        zone("管理所", 32, 7, station(31, 9, 1, 0)),
+      ];
+      this.polder = new Polder(this.zones);
+    } else if (mission === "crossroads") {
       this.kind = "control";
       this.zones = [
         zone("A", 14, 18, station(12, 17, 0, -1)),
@@ -226,6 +247,7 @@ export class Mission {
     }
   }
   bonus(g: Game) {
+    if (this.polder) return this.polder.achieved;
     if (this.estuary) return this.estuary.held;
     if (this.broadcast)
       return this.broadcast.seconds > 0 && !this.broadcast.interrupted;
@@ -299,6 +321,7 @@ export class Mission {
       if (this.kind === "escort" && z === this.zones[1]) continue;
       const occupies = (u: Unit) =>
         !flying(u.d.mode) &&
+        (!this.polder || u.d.mode !== "boat") &&
         (!this.estuary || (u !== this.transport && u.d.mode !== "boat")) &&
         dist(u, z) <= radius;
       const a = team.some(occupies),
@@ -321,7 +344,7 @@ export class Mission {
         (side === 0 ? team : enemy).some(
           (u) => u.d.mode === "foot" && occupies(u),
         );
-      if (z.owner >= 0 && this.kind === "control") {
+      if (!this.polder && z.owner >= 0 && this.kind === "control") {
         z.income = squad && side === z.owner ? 2 : 1;
         this.points[z.owner] += dt * z.income;
       }
@@ -334,7 +357,7 @@ export class Mission {
         z.progress += dt * z.rate;
         if (z.progress + 1e-8 >= captureSeconds) {
           z.owner = side;
-          if (this.kind === "control") z.income = z.rate;
+          if (!this.polder && this.kind === "control") z.income = z.rate;
           z.progress = 0;
           z.claim = -1;
           if (this.kind === "escort" && side === 0) this.bridgeHeld = true;
@@ -352,8 +375,9 @@ export class Mission {
     if (this.broadcast) return this.broadcast.tick(g, dt, wasLive);
     if (this.kind === "control") {
       this.crossroads?.update(g);
+      this.polder?.update(g, dt);
       const [a, b] = this.points.map((p) => Math.floor(p + 1e-7));
-      if (timeout || Math.max(a, b) >= targetScore) {
+      if (timeout || Math.max(a, b) >= this.limit) {
         win(
           a === b ? "引き分け" : a > b ? "勝利" : "敗北",
           timeout ? "制限時間終了" : "目標得点に到達",

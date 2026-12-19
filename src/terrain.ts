@@ -1,3 +1,4 @@
+import { waterworks, boardwalk } from "./waterworks";
 import { harborSite, pier } from "./harbor";
 import { valleySite, sawmill } from "./valley";
 import { passShade, passRock, passWorks } from "./mountain-detail";
@@ -463,16 +464,19 @@ export function terrain({ world: w, mission }: Game) {
   if (mission.crossroads) farmBuildings(w, batch, mission.crossroads, ctx);
   if (mission.evacuation) sawmill(w, batch, ctx);
   if (mission.estuary) pier(w, batch, ctx);
+  if (mission.polder) boardwalk(w, batch);
   const posts = mission.zones.map((z) =>
-    mission.estuary
-      ? harborSite(w, z, ctx, batch)
-      : mission.evacuation
-        ? valleySite(w, z, ctx, batch)
-        : mission.crossroads
-          ? farmSite(w, z, ctx, batch)
-          : z.post
-            ? outpost(w, z, ctx)
-            : undefined,
+    mission.polder
+      ? waterworks(w, z, ctx, batch)
+      : mission.estuary
+        ? harborSite(w, z, ctx, batch)
+        : mission.evacuation
+          ? valleySite(w, z, ctx, batch)
+          : mission.crossroads
+            ? farmSite(w, z, ctx, batch)
+            : z.post
+              ? outpost(w, z, ctx)
+              : undefined,
   );
   const facilities =
     (mission.rescue ?? mission.broadcast)?.landmarks.map((p) => ({
@@ -667,7 +671,7 @@ export function terrain({ world: w, mission }: Game) {
       y = w.surface({ x, z });
     if (
       nearStation(x, z) ||
-      footDistance(x, z) < 1.25 ||
+      footDistance(x, z) < (mission.polder ? 7 : 1.25) ||
       t.road ||
       t.rail ||
       t.cliff ||
@@ -707,7 +711,7 @@ export function terrain({ world: w, mission }: Game) {
     const t = w.tiles[Math.floor(z / step) * grid + Math.floor(x / step)];
     if (
       nearStation(x, z) ||
-      footDistance(x, z) < 1.25 ||
+      footDistance(x, z) < (mission.polder ? 3 : 1.25) ||
       t.cliff ||
       t.rail ||
       t.road ||
@@ -749,6 +753,7 @@ export function terrain({ world: w, mission }: Game) {
   // Cluster low plants, leaf litter and exposed stones on the two banks.
   // Put them last so the random sequence for the surrounding forest is stable.
   for (const line of w.footpaths) {
+    if (mission.polder) continue;
     const curve = footpathCurve(line);
     for (const [i, p] of curve.entries()) {
       if (!i || i === curve.length - 1) continue;
@@ -833,25 +838,28 @@ export function relief(w: World, topo = false) {
       const h = w.surface({ x, z }),
         slope = h - w.surface({ x: x - 6, z: z - 6 });
       const d = bank(w, x, z);
-      const rgb = t.road
-        ? t.bridge
-          ? [177, 124, 75]
-          : [136, 140, 127]
-        : t.cliff
-          ? [145, 125, 102]
-          : t.forest === 2
-            ? [16, 44, 36]
-            : t.forest
-              ? [37, 75, 51]
-              : d < 0
-                ? [29, 99, 130]
-                : d < 6
-                  ? [103, 152, 143]
-                  : w.map.winter
-                    ? [118, 139, 151]
-                    : w.map.hedges
-                      ? [123, 107, 65]
-                      : [68, 95, 73];
+      const rgb =
+        t.water && t.footpath
+          ? [196, 157, 103]
+          : t.road
+            ? t.bridge
+              ? [177, 124, 75]
+              : [136, 140, 127]
+            : t.cliff
+              ? [145, 125, 102]
+              : t.forest === 2
+                ? [16, 44, 36]
+                : t.forest
+                  ? [37, 75, 51]
+                  : d < 0
+                    ? [29, 99, 130]
+                    : d < 6
+                      ? [103, 152, 143]
+                      : w.map.winter
+                        ? [118, 139, 151]
+                        : w.map.hedges
+                          ? [123, 107, 65]
+                          : [68, 95, 73];
       const light =
         t.road || d < 0
           ? 0

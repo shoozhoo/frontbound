@@ -1044,6 +1044,7 @@ export class View {
             g.mission.crossroads ||
             g.mission.evacuation ||
             g.mission.broadcast ||
+            g.mission.polder ||
             g.mission.estuary) &&
           i
         )
@@ -1697,7 +1698,11 @@ export class View {
           ? y
           : z === m.broadcast?.transmitter && !this.preview
             ? y - h - 19
-            : z.headquarters || m.crossroads || m.evacuation || m.broadcast
+            : z.headquarters ||
+                m.polder ||
+                m.crossroads ||
+                m.evacuation ||
+                m.broadcast
               ? y + h
               : z === m.rescue?.post
                 ? y - h - 16

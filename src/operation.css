@@ -857,7 +857,7 @@ dialog.debrief {
   }
   .menu .stage {
     min-height: 0;
-    height: clamp(26px, calc((100dvh - 165px) / 6), 60px);
+    height: clamp(26px, calc((100dvh - 165px) / 7), 60px);
   }
   .menu .stats {
     margin: 6px 0;
@@ -872,8 +872,8 @@ dialog.debrief {
     transform: none;
   }
   .menu .stage {
-    height: calc((100dvh - 146px) / 6);
-    min-height: 26px;
+    height: calc((100dvh - 150px) / 7);
+    min-height: 22px;
   }
   .menu .stage div {
     font-size: 13px;
@@ -961,8 +961,16 @@ dialog.debrief {
   #radioGuide.evacGuide button { padding-inline: 3px; }
 }
 @media (orientation: portrait) and (max-width: 770px) {
-  .menu .stage { min-height: clamp(32px,5dvh,58px); }
-  .menu .theatre { bottom: calc(30dvh + 173px); }
+  .menu .stage { min-height: clamp(30px,4.35dvh,52px); }
+  .menu main {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 65px 5% 2dvh;
+  }
+  .menu .theatre { position: static; grid-row: 1; }
+  .menu .campaign { position: static; grid-row: 2; }
+  .menu h1 { display: none; }
 }
 
 #radioGuide.broadcastGuide { width: 324px; }
@@ -978,3 +986,13 @@ dialog.debrief {
   background: #393125;
 }
 #radioGuide.estuaryGuide button { padding-inline: 3px; }
+
+#radioGuide.polderGuide { width: 290px; }
+#radioGuide.polderGuide div + div { margin-top: 4px; }
+#radioGuide.polderGuide [data-do=siteOrder]:enabled {
+  color: #ffe3a3;
+  background: #393125;
+}
+@media (max-height: 520px) {
+  #radioGuide.polderGuide { width: 247px; }
+}

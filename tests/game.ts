@@ -3327,3 +3327,154 @@ test("06 a bridge crossing launches the reserve and reload keeps the selected ro
   h.mission.tick(h, 1 / 60);
   assert.ok(!h.mission.bonus(h));
 });
+
+function seventhStage(extra: number[] = [1]) {
+  const stage = campaign[6];
+  const g = new Game(stage, [...stage.preset, ...extra]);
+  return { g, p: g.mission.polder!, m: g.mission, w: g.world };
+}
+
+test("07 the two banks, reserve, guard and patrol deploy once and the levee screens the southern slope", async () => {
+  const { g, p, w } = seventhStage([4, 4, 7]);
+  assert.equal(g.stage.budget - cost(g.stage.preset), 320);
+  assert.equal(g.stage.preset.length, 12);
+  assert.equal(g.team(1).length, 24);
+  assert.deepEqual(g.team(1).map(cell), p.positions);
+  assert.equal(g.team(0).filter((u) => u.d.mode === "boat").length, 2);
+  assert.ok(w.tiles.every((t) => !t.bridge));
+  assert.ok([...w.stations].every((i) => !w.tiles[i].water));
+  const { forecast, operations } = await import("../src/operation.ts");
+  const routes = forecast(w, operations[6]);
+  assert.equal(routes.length, 4);
+  for (const path of routes.slice(2))
+    assert.ok(path.every((q) => w.boatFits(q)));
+  const at = (x: number, z: number) => center(z * 64 + x);
+  for (const x of [10, 14]) assert.ok(!w.pass(cell(at(x, 23)), "track"));
+  assert.ok(w.pass(cell(at(12, 23)), "track"));
+  const [a, b] = g.team(0);
+  Object.assign(a, at(14, 28));
+  a.y = g.alt(a);
+  for (const row of [36, 44]) {
+    Object.assign(b, at(14, row));
+    b.y = g.alt(b);
+    assert.equal(g.clear(a, b), row === 36);
+  }
+});
+
+test("07 the eastern infantry cross on foot and vehicles detour past the end of the channel", () => {
+  const { g, p, w } = seventhStage();
+  const east = p.detachment(g, true);
+  const foot = east.filter((u) => u.type === 7);
+  const road = east.filter((u) => u.type === 1);
+  g.move(foot, p.zones[1]);
+  g.move(road, p.zones[1]);
+  const deck = 41 * 64 + 46;
+  for (const mode of ["wheel", "armor", "track", "deploy", "boat"])
+    assert.ok(!w.pass(deck, mode));
+  assert.ok(
+    road.every(
+      (u) =>
+        u.path.some((q) => q.x > 56 * 16) &&
+        u.path.every((q) => !w.tiles[cell(q)].water),
+    ),
+  );
+  assert.equal(foot.length, 2);
+  const crossed = new Set();
+  for (let i = 0; i < 75 * 60; i++) {
+    g.tick(1 / 60);
+    for (const u of foot)
+      if (cell(u) === deck) {
+        assert.ok(!u.mounted);
+        crossed.add(u);
+      }
+  }
+  assert.equal(crossed.size, 2);
+});
+
+test("07 first bank taken commits only the five reserves, even after a reload", () => {
+  for (const side of [0, 1]) {
+    const { g, p, m } = seventhStage();
+    const planned = g.team(0).map(cell);
+    const guards = g.team(1).slice(14, 17),
+      reserve = g.team(1).slice(17, 22);
+    g.cpu();
+    assert.ok(reserve.every((u) => !u.path.length));
+    const foot = g.team(0)[0];
+    Object.assign(foot, center(cell(p.zones[side])));
+    m.tick(g, 4);
+    assert.equal(p.flank, side);
+    g.cpu();
+    assert.ok(reserve.every((u) => dist(u.goal, p.zones[side]) < 56));
+    assert.ok(guards.every((u) => !u.path.length));
+    Object.assign(foot, center(cell(p.zones[1 - side])));
+    m.tick(g, 4);
+    const restored = restoreBattle(encodeBattle(g, planned, savedView)).game;
+    assert.equal(restored.mission.polder!.flank, side);
+    assert.equal(restored.team(1).length, 24);
+  }
+});
+
+test("07 contested sites stop scoring, break a hold, and cannot undo a completed hold", () => {
+  const { g, m, p } = seventhStage([4]);
+  const planned = g.team(0).map(cell);
+  const [west, east, north] = p.zones;
+  const enemies = g.team(1);
+  for (const u of enemies) Object.assign(u, center(17 * 64 + 12));
+  for (const u of g.team(0).filter((u) => ["air", "boat"].includes(u.d.mode)))
+    Object.assign(u, center(cell(east)));
+  west.owner = 0;
+  m.tick(g, 10);
+  assert.equal(east.owner, -1);
+  assert.equal(p.income(0), 0);
+  east.owner = 0;
+  m.tick(g, 1);
+  assert.deepEqual(m.points, [1, 0]);
+  north.owner = 0;
+  m.tick(g, 20);
+  assert.equal(p.held, 20);
+  assert.deepEqual(m.points, [81, 0]);
+  const restored = restoreBattle(encodeBattle(g, planned, savedView)).game;
+  assert.equal(restored.mission.polder!.held, 20);
+  Object.assign(enemies[0], center(cell(west)));
+  m.tick(g, 1);
+  assert.equal(p.held, 0);
+  assert.equal(p.income(0), 1);
+  Object.assign(g.team(0)[0], center(cell(west)));
+  m.tick(g, 1);
+  assert.ok(west.contested);
+  assert.equal(p.income(0), 1);
+  Object.assign(enemies[0], center(17 * 64 + 12));
+  m.tick(g, 29);
+  assert.ok(!m.bonus(g));
+  m.tick(g, 1);
+  assert.ok(m.bonus(g));
+  Object.assign(enemies[0], center(cell(west)));
+  m.tick(g, 1);
+  assert.ok(m.bonus(g));
+});
+
+test("07 both sides can win on points or annihilation and an equal score at timeout is a draw", () => {
+  for (const side of [0, 1]) {
+    const { g, m } = seventhStage();
+    for (const u of g.team(1)) Object.assign(u, center(17 * 64 + 12));
+    m.zones.forEach((z) => (z.owner = side));
+    m.points[side] = 296;
+    m.tick(g, 1);
+    assert.equal(g.result, side ? "敗北" : "勝利");
+    const b = seventhStage().g;
+    b.team(1 - side).forEach((u) => (u.hp = 0));
+    b.mission.tick(b, 1);
+    assert.equal(b.result, side ? "敗北" : "勝利");
+  }
+  for (const [points, result] of [
+    [25, "勝利"],
+    [24, "引き分け"],
+    [23, "敗北"],
+  ] as const) {
+    const { g, m } = seventhStage();
+    g.elapsed = g.stage.time;
+    m.points = [points, 24];
+    m.tick(g, 1 / 60);
+    assert.equal(g.result, result);
+  }
+});

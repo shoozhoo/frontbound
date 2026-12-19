@@ -14,6 +14,7 @@ const sites = [
   [366, 207],
   [436, 179],
   [523, 248],
+  [487, 281],
 ];
 export const stageCode = (i: number) => String(i + 1).padStart(2, "0");
 let reliefImage = "";
@@ -81,7 +82,7 @@ export function atlas(index: number, names: string[], interactive = false) {
     <g stroke="#d8d0aa" stroke-width="1.5" opacity=".64" fill="none">
       <path d="M174 116 197 180 258 197 302 146 372 130 415 166 482 155 516 201 528 247 576 310 523 375 415 426 377 449 273 432 220 388 179 303 132 251 197 180M179 303 242 271 301 252 392 233 462 257 528 247 M377 449 362 373 336 333 301 252 258 197 M392 233 415 166M220 388 319 392 362 373 469 380 523 375"/>
     </g>
-    <path d="M295 103L328 136 280 180 366 207 436 179 523 248" fill="none" stroke="#f3d995" stroke-dasharray="7 6" stroke-width="2.7"/>
+    <path d="M${sites.map(p=>p.join(" ")).join(" L")}" fill="none" stroke="#f3d995" stroke-dasharray="7 6" stroke-width="2.7"/>
     <rect width="760" height="590" fill="url(#${id}-grid)"/>
     <g class="mapText" fill="#b9d5d9" font-size="15">
     <text x="360" y="31" fill="#ffb3ab" text-anchor="middle" letter-spacing="5">ドラヴェン連邦</text>

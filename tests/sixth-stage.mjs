@@ -138,9 +138,9 @@ try {
   await photo("result");
   assert.match(await p.innerText(".outcome"), /集合所に到着/);
   assert.match(await p.innerText(".epilogue"), /毛布/);
-  assert.equal(await p.locator("[data-do=next]").count(), 0);
+  assert.equal(await p.locator("[data-do=next]").count(), 1);
   await click("menu");
-  assert.equal(await p.innerText("footer b"), "1 / 6");
+  assert.equal(await p.innerText("footer b"), "1 / 7");
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

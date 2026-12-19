@@ -88,6 +88,7 @@ function missionKind(kind: string) {
     kind === "evacuation" ||
     kind === "broadcast" ||
     kind === "control" ||
+    kind === "polder" ||
     kind === "escort" ||
     kind === "defend" ||
     kind === "classic"
@@ -253,6 +254,42 @@ export class World {
           (1 - v) * h[i + 1];
   }
   shore(x: number, z: number) {
+    if (this.map.id === 9) {
+      // Signed distance in cells. Two flooded basins leave a three-cell
+      // causeway at x=12. The shallow outfall ends short of the eastern road.
+      const lake = Math.sqrt((x - 31) ** 2 + ((z - 29) * 0.91) ** 2) - 15,
+        west =
+          Math.sqrt(
+            Math.max(0, x - 23, 18 - x) ** 2 + Math.max(0, 19 - z, z - 27) ** 2,
+          ) - 4.4,
+        marsh =
+          Math.sqrt(
+            Math.max(0, x - 6) ** 2 + Math.max(0, 21 - z, z - 29) ** 2,
+          ) - 4.4,
+        berth =
+          Math.sqrt(
+            (x - 32) ** 2 + Math.max(0, z - 42) ** 2 + Math.max(0, 37 - z) ** 2,
+          ) - 5.1,
+        outlet =
+          Math.sqrt(Math.max(0, x - 55, 36 - x) ** 2 + (z - 41) ** 2) - 1.18;
+      const sluice =
+        Math.sqrt(Math.max(0, 15.5 - x) ** 2 + (z - 32) ** 2) - 0.9;
+      const bank = Math.min(
+        lake,
+        west,
+        marsh,
+        berth,
+        outlet,
+        Math.max(sluice, x - 20),
+        Math.sqrt((x - 39) ** 2 + ((z - 15) * 1.5) ** 2) - 4.8,
+        Math.sqrt((x - 20) ** 2 + ((z - 35) * 0.8) ** 2) - 3.1,
+      );
+      // Reedy islets break up the long sight lines over the reservoir.
+      let shore = bank;
+      for (const [a, b, r] of this.map.islands)
+        shore = Math.max(shore, r - Math.sqrt((x - a) ** 2 + (z - b) ** 2));
+      return shore;
+    }
     if (this.map.stream) {
       let squared = Infinity;
       const points = this.map.stream;
@@ -370,7 +407,9 @@ export class World {
     // successive centres in the channel on the outside of a bend.
     const navigable = water && this.boatFits(center(z * grid + x), 1);
     const footpath =
-      this.footway.has(z * grid + x) && (forest === 2 || (!!m.paved && rough));
+      this.footway.has(z * grid + x) &&
+      (forest === 2 || (!!m.paved && rough) || (m.id === 9 && water));
+    if (footpath && water) y = 5;
     return {
       x,
       z,
@@ -382,9 +421,10 @@ export class World {
       cliff,
       rockFace: !!pass?.crag && rough,
       hedge,
-      forest: footpath ? 2 : forest,
+      forest: footpath && !water ? 2 : forest,
       trail,
       footpath,
+      footOnly: footpath || forest === 2,
       y,
     };
   }
@@ -425,7 +465,9 @@ export class World {
     if (this.stations.has(i)) return false;
     if (mode === "boat") return t.navigable;
     return (
-      !t.cliff && (mode === "foot" || t.forest !== 2) && (!t.water || t.bridge)
+      !t.cliff &&
+      (mode === "foot" || !t.footOnly) &&
+      (!t.water || t.bridge || (mode === "foot" && t.footpath))
     );
   }
   can(a: number, b: number, m: string) {
