@@ -2195,7 +2195,7 @@ test("deployment obeys zone, spacing and water limits and is restored at launch"
     assert.ok(!battle.reposition(battle.team(0)[0], selected[0]));
   }
 });
-test("four result grades require mission success and use the 50% boundary", async () => {
+test("victory needs 50% or the bonus, major victory needs both 55% and the bonus", async () => {
   const { report } = await import("../src/operation.ts");
   const g = new Game(trials[1], trials[1].preset);
   const ally = g.team(0);
@@ -2205,7 +2205,11 @@ test("four result grades require mission success and use the 50% boundary", asyn
     ["勝利", 0.49, false, "辛勝", 1],
     ["勝利", 0.5, false, "勝利", 2],
     ["勝利", 0.45, true, "勝利", 2],
-    ["勝利", 0.5, true, "大勝", 3],
+    ["勝利", 0.5, true, "勝利", 2],
+    ["勝利", 0.54999, true, "勝利", 2],
+    ["勝利", 0.55, true, "大勝", 3],
+    ["勝利", 0.55, false, "勝利", 2],
+    ["勝利", 1, false, "勝利", 2],
   ] as const) {
     g.result = result;
     g.mission.bridgeHeld = bonus;
@@ -2218,6 +2222,21 @@ test("four result grades require mission success and use the 50% boundary", asyn
   }
   g.team(1)[0].hp = 0;
   assert.equal(report(g).sides[1].lost, 1);
+});
+
+test("all campaign stages display and grade the same 55% major victory boundary", () => {
+  for (const stage of campaign) {
+    const g = new Game(stage, stage.preset);
+    g.result = "勝利";
+    g.mission.bonus = () => true;
+    for (const percent of [54, 55]) {
+      for (const u of g.team(0)) u.hp = (u.d.hp * percent) / 100;
+      const r = sortieReport(g);
+      assert.equal(r.sides[0].percent, percent, stage.name);
+      assert.equal(r.requiredPercent, 55);
+      assert.equal(r.grade, percent === 55 ? "大勝" : "勝利", stage.name);
+    }
+  }
 });
 
 function firstStage() {

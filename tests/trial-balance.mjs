@@ -1,4 +1,5 @@
-import { Game, score } from "../src/game.ts";
+import { report } from "../src/operation.ts";
+import { Game } from "../src/game.ts";
 import { trials as stages } from "./fixtures/battles.ts";
 import { units } from "../src/world.ts";
 
@@ -38,7 +39,7 @@ try {
         }
         if (g.result === "勝利") {
           wins++;
-          if (g.mission.bonus(g) && score(g.team(0)) >= g.initial / 2) stars++;
+          if (report(g).stars === 3) stars++;
         }
       }
       console.log(

@@ -328,28 +328,43 @@ export function forecast(
     .filter((path) => path.length > 1);
 }
 export const grades = ["敗北", "辛勝", "勝利", "大勝"];
+export const victoryPercent = 50;
+export const majorVictoryPercent = 55;
 export function report(g: Game) {
   const sides = [0, 1].map((side) => {
     const all = g.all.filter((u) => u.side === side && !u.support);
     const alive = g.team(side);
     const total = all.reduce((sum, u) => sum + u.d.cost, 0);
     const power = score(alive);
+    const ratio = total ? power / total : 0;
     return {
       count: all.length,
       remaining: alive.length,
       lost: all.length - alive.length,
       power,
       total,
-      ratio: total ? power / total : 0,
+      ratio,
+      // Use the same whole percentage for grading and display, including exact boundaries.
+      percent: Math.floor(ratio * 100 + 1e-9),
     };
   });
   const won = g.result === "勝利";
   const secondary = g.mission.bonus(g);
-  const retained = sides[0].ratio >= 0.5;
+  // The secondary objective already earns ★2. Only the third star needs 55%.
+  const requiredPercent = secondary ? majorVictoryPercent : victoryPercent;
+  const retained = sides[0].percent >= requiredPercent;
   const stars = won
     ? g.mission.secondary
       ? 1 + Number(secondary) + Number(retained)
       : rating(sides[0].ratio)
     : 0;
-  return { sides, stars, won, secondary, retained, grade: grades[stars] };
+  return {
+    sides,
+    stars,
+    won,
+    secondary,
+    retained,
+    requiredPercent,
+    grade: grades[stars],
+  };
 }

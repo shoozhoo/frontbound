@@ -20,6 +20,8 @@ try {
     await p.click(`.stage[data-i="${i}"]`);
     await tap("prepare");
     const summary = await p.locator("#message .missionSummary").textContent();
+    const grading = await p.textContent("#situation .grading");
+    assert.match(grading, /50%.*勝利.*55%.*大勝/);
     await tap("start");
     await goal.waitFor();
     assert.match(await goal.innerText(), /勝利条件/);
@@ -31,6 +33,7 @@ try {
       summary,
     );
     assert.match(await detail.innerText(), /副任務/);
+    assert.equal(await detail.locator(".grading").textContent(), grading);
     const timer = await p.innerText("#timer");
     assert.ok((await p.innerText("dialog h2")).includes(timer));
     assert.ok(await p.locator("#planning").isVisible());
