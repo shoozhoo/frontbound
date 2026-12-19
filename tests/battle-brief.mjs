@@ -21,7 +21,10 @@ try {
     await tap("prepare");
     const summary = await p.locator("#message .missionSummary").textContent();
     const grading = await p.textContent("#situation .grading");
-    assert.match(grading, /50%.*勝利.*55%.*大勝/);
+    assert.match(
+      grading,
+      i === 8 || i === 9 ? /50%.*勝利.*58%.*大勝/ : /50%.*勝利.*55%.*大勝/,
+    );
     await tap("start");
     await goal.waitFor();
     assert.match(await goal.innerText(), /勝利条件/);

@@ -1364,7 +1364,7 @@
       "tip": "尾根を越える歩兵を増やすか、戦車と攻撃ドローンを加えて林道を固めるか。攻撃ドローンは敵を指定すると突入します。"
     },
     {
-      "name": "雲の切れ間", "en": "A Break in the Clouds", "map": 11, "mission": "peaks",
+      "name": "雲の切れ間", "en": "A Break in the Clouds", "map": 11, "mission": "peaks", "majorVictoryPercent": 58,
       "time": 960, "budget": 2830, "cpu": 3960,
       "fixed": [7, 2, 7, 7, 2, 7, 7, 10, 7, 2, 1, 2, 7, 3, 8, 5, 7, 7, 2, 1, 7, 1, 2, 7, 2, 7, 2, 7, 7, 2, 7, 5], "random": [],
       "available": [7, 1, 2, 5, 3, 8, 10], "preset": [7, 7, 7, 7, 7, 1, 1, 1, 1, 2, 2, 2, 5, 5, 3, 3],
@@ -1373,7 +1373,7 @@
       "tip": "西峰の電子戦車両はドローンの視界を狭めます。東の攻撃ドローンには電子戦車両を。谷に戦車を残すと南を守れます。"
     },
     {
-      "name": "二本の橋を越えて", "en": "Beyond the Two Bridges", "map": 12, "mission": "bridges",
+      "name": "二本の橋を越えて", "en": "Beyond the Two Bridges", "map": 12, "mission": "bridges", "majorVictoryPercent": 58,
       "time": 1080, "budget": 3360, "cpu": 4770,
       "fixed": [2, 2, 1, 7, 2, 7, 1, 2, 7, 7, 2, 7, 2, 2, 7, 1, 7, 2, 7, 2, 7, 2, 7, 7, 2, 7, 2, 1, 2, 1, 7, 7, 6, 3, 8, 8], "random": [],
       "available": [7, 1, 2, 5, 3, 8, 9, 10, 6, 4], "preset": [7, 7, 7, 7, 7, 1, 1, 1, 1, 1, 2, 2, 2, 5, 5, 3, 9, 10],

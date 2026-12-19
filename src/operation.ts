@@ -1,4 +1,11 @@
-import { center, grid, dist, type Point, type World } from "./world.ts";
+import {
+  center,
+  grid,
+  dist,
+  type Point,
+  type Stage,
+  type World,
+} from "./world.ts";
 import { type Game, rating, score } from "./game.ts";
 
 // The camera points at the actual battlefield, measured in world metres.
@@ -592,7 +599,8 @@ export function forecast(
 }
 export const grades = ["敗北", "辛勝", "勝利", "大勝"];
 export const victoryPercent = 50;
-export const majorVictoryPercent = 55;
+export const majorVictoryPercent = (stage: Stage) =>
+  stage.majorVictoryPercent ?? 55;
 export function report(g: Game) {
   const sides = [0, 1].map((side) => {
     const all = g.all.filter((u) => u.side === side && !u.support);
@@ -613,8 +621,10 @@ export function report(g: Game) {
   });
   const won = g.result === "勝利";
   const secondary = g.mission.bonus(g);
-  // The secondary objective already earns ★2. Only the third star needs 55%.
-  const requiredPercent = secondary ? majorVictoryPercent : victoryPercent;
+  // The secondary objective already earns ★2. The stage threshold applies only to ★3.
+  const requiredPercent = secondary
+    ? majorVictoryPercent(g.stage)
+    : victoryPercent;
   const retained = sides[0].percent >= requiredPercent;
   const stars = won
     ? g.mission.secondary

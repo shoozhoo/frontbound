@@ -52,10 +52,13 @@ for (const [label, orders] of [
   );
 }
 assert.ok(
-  inland.get(0) < majorVictoryPercent,
+  inland.get(0) < majorVictoryPercent(stage),
   "橋への直行で戦力が残りすぎます",
 );
-assert.ok(inland.get(75) >= majorVictoryPercent, "高台での待ち伏せが不利です");
+assert.ok(
+  inland.get(75) >= majorVictoryPercent(stage),
+  "高台での待ち伏せが不利です",
+);
 assert.ok(
   inland.get(75) - inland.get(0) >= 20,
   "高台と橋の残存率の差が20ポイント未満です",

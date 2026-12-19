@@ -5,13 +5,12 @@ import { Game } from "../../src/game.ts";
 
 import { point } from "../../src/north.ts";
 
-export function sortie(id, seconds) {
+export function sortie(id, seconds, seed = 1) {
   const extra = { 8: [1, 7], 9: [1, 2], 10: [6, 6] }[id];
   const stage = campaign[id - 1];
   const game = new Game(stage, [...stage.preset, ...extra]);
   const mission = game.mission.north,
     zones = mission.zones;
-  let seed = 1;
   game.roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const team = (i) => mission.detachment(game, i);
   if (id === 8) {

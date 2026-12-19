@@ -2224,17 +2224,25 @@ test("victory needs 50% or the bonus, major victory needs both 55% and the bonus
   assert.equal(report(g).sides[1].lost, 1);
 });
 
-test("all campaign stages display and grade the same 55% major victory boundary", () => {
-  for (const stage of campaign) {
+test("only 09 and 10 require 58% for a major victory, without changing normal victory", () => {
+  for (const [i, stage] of campaign.entries()) {
     const g = new Game(stage, stage.preset);
+    const threshold = i === 8 || i === 9 ? 58 : 55;
     g.result = "勝利";
-    g.mission.bonus = () => true;
-    for (const percent of [54, 55]) {
+    for (const [percent, bonus, grade] of [
+      [49, false, "辛勝"],
+      [50, false, "勝利"],
+      [100, false, "勝利"],
+      [49, true, "勝利"],
+      [threshold - 0.001, true, "勝利"],
+      [threshold, true, "大勝"],
+    ] as const) {
+      g.mission.bonus = () => bonus;
       for (const u of g.team(0)) u.hp = (u.d.hp * percent) / 100;
       const r = sortieReport(g);
-      assert.equal(r.sides[0].percent, percent, stage.name);
-      assert.equal(r.requiredPercent, 55);
-      assert.equal(r.grade, percent === 55 ? "大勝" : "勝利", stage.name);
+      assert.equal(r.sides[0].percent, Math.floor(percent), stage.name);
+      assert.equal(r.requiredPercent, bonus ? threshold : 50, stage.name);
+      assert.equal(r.grade, grade, stage.name);
     }
   }
 });

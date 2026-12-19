@@ -103,25 +103,29 @@ try {
     await click("division", 2);
     await click("northOrder", 0);
     if (stage === 10) {
-      // Replay the last seconds of the same battle with two campaign records.
-      const game = sortie(10, 365);
+      // Same chapter record, different stage 10 finishes: 55% (A) and 58% (B).
       const planned = sortie(10, 0).team(0).map(cell);
-      const data = encodeBattle(game, planned, {
-        x: 792,
-        z: 520,
-        span: 490,
-        angle: 0,
-        selected: [],
-        groups: [[], [], []],
-        range: "attack",
-        elevation: false,
-        mapHidden: false,
-      });
       await click("menu");
-      for (const route of ["A", "B"]) {
+      for (const [route, seed, grade] of [
+        ["A", 1, "勝利"],
+        ["B", 148854652, "大勝"],
+      ]) {
+        const game = sortie(10, 365, seed);
+        const data = encodeBattle(game, planned, {
+          x: 792,
+          z: 520,
+          span: 490,
+          angle: 0,
+          selected: [],
+          groups: [[], [], []],
+          range: "attack",
+          elevation: false,
+          mapHidden: false,
+        });
+
         await p.waitForSelector(".stage.selected");
         await p.evaluate(
-          ({ data, key, route }) =>
+          ({ data, key }) =>
             new Promise((resolve, reject) => {
               localStorage.setItem(key, data);
               const db = indexedDB.open("ridgeline");
@@ -129,17 +133,7 @@ try {
                 const tx = db.result.transaction("data", "readwrite");
                 tx.objectStore("data").put(
                   {
-                    campaignStars: [
-                      0,
-                      0,
-                      0,
-                      0,
-                      0,
-                      0,
-                      2,
-                      3,
-                      route === "A" ? 2 : 3,
-                    ],
+                    campaignStars: [0, 0, 0, 0, 0, 0, 2, 3, 3],
                   },
                   "profile",
                 );
@@ -147,12 +141,14 @@ try {
                 tx.onerror = () => reject(tx.error);
               };
             }),
-          { data, key: battleKey, route },
+          { data, key: battleKey },
         );
         await p.reload();
         await p.waitForSelector(".northGuide");
         await click("resume");
         await p.waitForSelector(".frontOrder");
+        assert.ok((await p.innerText(".verdict")).startsWith(grade));
+        assert.match(await p.innerText(".debrief ul"), /大勝条件.*58%/);
         assert.ok((await p.innerText(".frontOrder p")).startsWith(route));
         assert.equal(await p.locator("[data-do=next]").count(), 0);
         await p.locator(".frontOrder").scrollIntoViewIfNeeded();
