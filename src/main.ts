@@ -532,6 +532,11 @@ function counts() {
 }
 function overviewFields() {
   const aspect = view.hud.width / view.hud.height;
+  if (game.mission.estuary) {
+    view.span = Math.max(620, aspect * (view.hud.height < 520 ? 880 : 710));
+    view.focus(center(39 * 64 + (aspect < 1 ? 39 : 32)));
+    return;
+  }
   if (game.mission.broadcast) {
     view.span =
       aspect < 1
@@ -585,7 +590,7 @@ function resize() {
     const x = view.deploying ? ((x1 + x2 + 1) * step) / 2 : 512;
     const z = view.deploying ? ((z1 + z2 + 1) * step) / 2 : 512;
     const scale = Math.min(
-      w / (view.deploying ? 209 : 1085),
+      w / (view.deploying ? (game.mission.estuary ? 244 : 209) : 1085),
       h / (view.deploying ? 151 : 867),
     );
     view.span = W / scale;
@@ -602,7 +607,8 @@ function resize() {
     if (
       (game.mission.crossroads ||
         game.mission.evacuation ||
-        game.mission.broadcast) &&
+        game.mission.broadcast ||
+        game.mission.estuary) &&
       game.elapsed < 3 &&
       !game.paused
     )
@@ -655,6 +661,12 @@ function initialCamera() {
   ) {
     overviewFields();
     view.selected = new Set(allies);
+  }
+  if (game.mission.estuary) {
+    overviewFields();
+    view.selected = new Set(
+      allies.filter((u) => u.type >= 0 && u.d.mode !== "boat"),
+    );
   }
   if (game.mission.railway) {
     view.span = Math.max(640, (view.hud.width / view.hud.height) * 610);
@@ -731,28 +743,33 @@ function enterBattle(saved?: RestoredBattle) {
    game.mission.rescue
      ? `<div id="radioGuide">
  <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車で遠回り</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
-     : game.mission.broadcast
-       ? `<div id="radioGuide" class="railGuide broadcastGuide">
+     : game.mission.estuary
+       ? `<div id="radioGuide" class="railGuide wheatGuide estuaryGuide">
+       <p aria-live="polite"></p>
+       <div><button data-do="guards">陸の護衛</button><button data-do="ridge">高台へ</button><button data-do="siteOrder" data-i="0">橋へ</button><button data-do="channel">艇を橋へ</button></div>
+       <div><button data-do="sendTruck" data-i="0">車・川沿い</button><button data-do="sendTruck" data-i="1">車・丘回り</button><button data-do="stopTruck">車を止める</button></div></div>`
+       : game.mission.broadcast
+         ? `<div id="radioGuide" class="railGuide broadcastGuide">
        <div id="airtime"><i></i></div><p aria-live="polite"></p>
        <div><button data-do="squad" data-i="0" title="歩兵、偵察車、装甲車と偵察ドローンを選択">先発隊</button><button data-do="squad" data-i="1" title="先発隊以外の全機を選択">守備隊</button>
        ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
-       : game.mission.evacuation
-         ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
+         : game.mission.evacuation
+           ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
        <p aria-live="polite"></p>
        <div><button data-do="wing" data-i="0">西隊</button><button data-do="wing" data-i="1">東隊</button>
        ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${i === 2 ? "橋" : z.label}へ</button>`).join("")}</div>
        <div class="convoy">${game.mission.evacuation.cars.map((_, i) => `<button data-do="locateVan" data-i="${i}"></button><button data-do="holdVan" data-i="${i}"></button>${i === 0 ? '<button data-do="parkVan" title="救護車Aを西の待避所で待たせる">待避</button>' : ""}`).join("")}</div></div>`
-         : game.mission.crossroads
-           ? `<div id="radioGuide" class="railGuide wheatGuide">
+           : game.mission.crossroads
+             ? `<div id="radioGuide" class="railGuide wheatGuide">
  <div id="income"></div><p aria-live="polite"></p>
  <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">歩兵＋偵察車</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
  </div>`
-           : game.mission.railway
-             ? `<div id="radioGuide" class="railGuide">
+             : game.mission.railway
+               ? `<div id="radioGuide" class="railGuide">
  <p aria-live="polite"></p>
  <div><button data-do="railOrder" data-i="0">線路の分岐へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
  </div>`
-             : ""
+               : ""
  }
  <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span><button data-do="inspect" aria-label="機体図鑑">図鑑</button>${options}<button data-do="menu">撤退</button></div>
  <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
@@ -1020,7 +1037,7 @@ function refresh() {
             : m.kind === "control"
               ? `<b>${pts[0]}</b> 対 <b style="color:#ff8973">${pts[1]}</b>　/ ${targetScore}`
               : m.kind === "escort"
-                ? `護衛 HP ${Math.ceil(m.transport!.hp)}`
+                ? `輸送車 HP ${Math.ceil(m.transport!.hp)}`
                 : `防衛　侵入 ${Math.floor(m.zones[0].progress)}/20秒`;
     m.zones.forEach((z, i) => {
       const btn = $('[data-do=objective][data-i="' + i + '"]');
@@ -1089,8 +1106,22 @@ function refresh() {
         i,
       ).length;
   }
-  if (m.railway || m.crossroads || m.evacuation || m.broadcast) {
-    const r = (m.railway ?? m.crossroads ?? m.evacuation ?? m.broadcast)!;
+  if (m.estuary) {
+    $<HTMLButtonElement>("[data-do=ridge]").disabled = !chosen.some(
+      (u) => u.type >= 0 && u.d.mode !== "boat",
+    );
+    $<HTMLButtonElement>("[data-do=channel]").disabled = !team.some(
+      (u) => u.d.mode === "boat",
+    );
+    $<HTMLButtonElement>("[data-do=stopTruck]").disabled =
+      !m.transport!.path.length;
+  }
+  if (m.railway || m.crossroads || m.evacuation || m.broadcast || m.estuary) {
+    const r = (m.railway ??
+      m.crossroads ??
+      m.evacuation ??
+      m.broadcast ??
+      m.estuary)!;
     const msg = $("#radioGuide p");
     const text = r.guidance(game);
     if (msg.textContent !== text) msg.textContent = text;
@@ -1315,7 +1346,8 @@ function finish() {
     mission.railway?.epilogue ??
     mission.crossroads?.epilogue ??
     mission.evacuation?.epilogue ??
-    mission.broadcast?.epilogue;
+    mission.broadcast?.epilogue ??
+    mission.estuary?.epilogue;
   const row = (title: string, a: string | number, b: string | number) =>
     `<tr><th>${title}</th><td>${a}</td><td>${b}</td></tr>`;
   const check = (ok: boolean, text: string) =>
@@ -1580,6 +1612,31 @@ document.addEventListener("click", (e) => {
           );
           break;
         }
+        case "guards":
+          view.selected = new Set(
+            game.team(0).filter((u) => u.type >= 0 && u.d.mode !== "boat"),
+          );
+          break;
+        case "channel": {
+          const boats = game.team(0).filter((u) => u.d.mode === "boat");
+          view.selected = new Set(boats);
+          game.move(boats, center(36 * 64 + 31));
+          break;
+        }
+        case "ridge":
+          game.move(
+            [...view.selected].filter(
+              (u) => u.type >= 0 && u.d.mode !== "boat",
+            ),
+            game.mission.estuary!.ridge,
+          );
+          break;
+        case "sendTruck":
+          game.mission.estuary!.send(game, i === 0 ? "coast" : "inland");
+          break;
+        case "stopTruck":
+          game.stop([game.mission.transport!]);
+          break;
         case "wing":
           view.selected = new Set(game.mission.evacuation!.wing(game, i));
           break;

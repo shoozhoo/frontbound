@@ -42,6 +42,7 @@ try {
     [0, 1, 2, 7],
     [1, 2, 5, 7],
     [0, 1, 2, 3, 5, 7],
+    [0, 1, 2, 4, 5, 7],
   ];
   for (const [i, expected] of battles.entries()) {
     await page.click(`.stage[data-i="${i}"]`);

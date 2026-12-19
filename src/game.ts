@@ -199,7 +199,8 @@ export class Game {
         this.mission.railway ??
         this.mission.crossroads ??
         this.mission.evacuation ??
-        this.mission.broadcast;
+        this.mission.broadcast ??
+        this.mission.estuary;
       const slots =
         side && scenario
           ? scenario.positions.map((i) => ({ i, point: center(i) }))
@@ -451,6 +452,7 @@ export class Game {
       }
   }
   cpu() {
+    if (this.mission.estuary) return this.mission.estuary.cpu(this);
     if (this.mission.broadcast) return this.mission.broadcast.cpu(this);
     if (this.mission.evacuation) return this.mission.evacuation.cpu(this);
     if (this.mission.crossroads) return this.mission.crossroads.cpu(this);

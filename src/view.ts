@@ -15,6 +15,7 @@ import * as T from "three";
 import {
   clamp,
   center,
+  dist,
   width,
   flying,
   weaponRange,
@@ -45,7 +46,7 @@ function intersects(a: Rect, b: Rect) {
   );
 }
 // Gold is reserved for the escort objective. Squad trucks use faction colours.
-function truck(cab = 0xfbb945, cover = 0x818d74) {
+function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
   const body = new T.Group(),
     box = new T.BoxGeometry(),
     wheel = new T.CylinderGeometry(0.39, 0.39, 0.32, 12);
@@ -80,16 +81,58 @@ function truck(cab = 0xfbb945, cover = 0x818d74) {
       o.position.set(side, 0.4, z);
       body.add(o);
     }
+  if (detailed) {
+    const metal = new T.MeshLambertMaterial({ color: 0x5b6261 });
+    const glass = new T.MeshPhongMaterial({
+      color: 0x294855,
+      specular: 0x99c2db,
+      shininess: 16,
+    });
+    const lamp = new T.MeshBasicMaterial({ color: 0xffedbd });
+    const hub = new T.CylinderGeometry(0.21, 0.21, 0.035, 14);
+    // Split windscreen, radiator, headlamps and a canvas tilt over the cargo bed.
+    part(0, 0.55, 2.49, 2.06, 0.2, 0.15, metal);
+    part(0, 0.95, 2.49, 1.08, 0.45, 0.06, rubber);
+    for (let j = 0; j < 4; j++)
+      part(0, 0.8 + 0.095 * j, 2.53, 1.04, 0.034, 0.04, metal);
+    part(0, 1.46, 2.52, 2.04, 0.54, 0.065, paint);
+    part(0, 1.79, 2.52, 2.16, 0.085, 0.21, paint);
+    for (const side of [-1, 1]) {
+      part(side * 0.48, 1.46, 2.56, 0.87, 0.42, 0.04, glass);
+      part(side * 0.48, 1.31, 2.59, 0.56, 0.025, 0.02, rubber);
+      part(side * 0.78, 0.91, 2.49, 0.37, 0.27, 0.09, rubber);
+      part(side * 0.78, 0.92, 2.55, 0.28, 0.16, 0.04, lamp);
+      part(side * 1.026, 1.44, 1.7, 0.035, 0.53, 1.58, paint);
+      part(side * 1.052, 1.46, 1.69, 0.032, 0.41, 1.1, glass);
+      part(side * 1.015, 1, 1.69, 0.04, 0.38, 1.12, paint);
+      part(side * 1.04, 1.08, 1.28, 0.045, 0.04, 0.2, rubber);
+      part(side * 1.12, 1.49, 2.15, 0.25, 0.04, 0.045, metal);
+      part(side * 1.24, 1.5, 2.15, 0.09, 0.32, 0.18, rubber);
+      part(side * 0.91, 0.67, -0.88, 0.24, 0.45, 3.52, metal);
+      for (let i = 0; i < 7; i++)
+        part(side * 1.01, 0.86, -2.38 + i * 0.51, 0.06, 0.47, 0.06, metal);
+      for (const z of [-1.86, -0.82, 1.67]) {
+        const rim = new T.Mesh(hub, metal);
+        rim.rotation.z = Math.PI / 2;
+        rim.position.set(side * 1.17, 0.4, z);
+        body.add(rim);
+        part(side * 0.99, 0.85, z, 0.43, 0.09, 1, rubber);
+      }
+      for (const z of [-2.33, -0.86, 0.6])
+        part(side * 1.02, 1.42, z, 0.03, 1.14, 0.046, metal);
+    }
+  }
   return body;
 }
 const cargo = truck(),
+  closeCargo = truck(0xe7a33a, 0x697a61, true),
   van = medicalVan();
 const carriers = [truck(0x43dec2, 0x728154), truck(0xfb6047, 0x876350)];
 function model(u: Unit) {
   const body = u.ambulance
     ? van.clone()
     : u.type === -1
-      ? cargo.clone()
+      ? closeCargo.clone()
       : vehicle(u.d.model, u.side);
   const obj = new T.Group();
   const [w, , l] = u.d.dimensions;
@@ -274,6 +317,16 @@ export class View {
         ...points(g.world.trails[2]),
       ];
     }
+    if (g.mission.estuary) {
+      const west = center(32 * 64 + 25);
+      const route = (via: Point) => [
+        west,
+        ...(g.world.path(west, via, "wheel", 3) ?? []),
+        ...(g.world.path(via, g.mission.zones[1], "wheel", 3) ?? []),
+      ];
+      this.street = route(g.mission.estuary.inland);
+      this.bypass = route(g.mission.estuary.coast);
+    }
     this.game = g;
     this.visibility = new GroundVisibility();
     this.coverage = new GroundVisibility();
@@ -394,7 +447,9 @@ export class View {
   storyFrame(shot: Shot, progress: number) {
     const g = this.game,
       { width: w, height: h } = this.hud;
-    const [x, z, above, range, yaw, pitch] = shot.camera;
+    const [cx, cz, above, range, yaw, pitch] = shot.camera;
+    const truck = shot.subject === "truck" ? g.mission.transport : undefined;
+    const { x, z } = truck ?? { x: cx, z: cz };
     const camera = this.lens,
       portrait = w < h;
     const t = 1 - (1 - progress) ** 2;
@@ -419,7 +474,7 @@ export class View {
       this.medical.update(g.mission.crossroads, 0, false);
     }
     for (const [u, obj] of this.models) {
-      obj.visible = u === g.mission.rescue?.car;
+      obj.visible = u === g.mission.rescue?.car || u === truck;
       if (!obj.visible) continue;
       obj.position.set(u.x, g.world.surface(u) + 0.18, u.z);
       obj.rotation.y = u.yaw;
@@ -430,6 +485,32 @@ export class View {
     this.renderer.render(this.scene, camera);
     this.scene.fog = null;
     this.ctx.clearRect(0, 0, w, h);
+    if (truck) {
+      const flash =
+        progress === 1
+          ? 0.42
+          : Math.max(
+              0,
+              1 -
+                Math.min(Math.abs(progress - 0.08), Math.abs(progress - 0.18)) *
+                  21,
+            );
+      for (const dx of [-0.8, 0.8]) {
+        const lamp = new T.Vector3(x + dx, y - 0.12, z - 3.3).project(camera);
+        const px = ((lamp.x + 1) * w) / 2,
+          py = ((1 - lamp.y) * h) / 2,
+          r = (h / d) * 0.56;
+        const light = this.ctx.createRadialGradient(px, py, 0, px, py, r);
+        light.addColorStop(0, "#fffef4");
+        light.addColorStop(0.22, "#ffe6a8aa");
+        light.addColorStop(1, "#ffd89000");
+        this.ctx.save();
+        this.ctx.globalAlpha = flash;
+        this.ctx.fillStyle = light;
+        this.ctx.fillRect(px - r, py - r, r * 2, r * 2);
+        this.ctx.restore();
+      }
+    }
     // Smoke starts at the stranded car's engine, in the same place as in battle.
     const car = g.mission.rescue?.car;
     if (car && Math.hypot(x - car.x, z - car.z) < 10) {
@@ -948,6 +1029,7 @@ export class View {
     else if (this.elevation || this.span >= 700) this.drawSummits(c);
     if (!this.preview) this.drawRanges(c, false);
     this.drawFootpaths(c, false);
+    if (g.mission.estuary) this.drawEstuary(c);
     if ((g.mission.railway || g.mission.crossroads) && g.result === "勝利")
       return;
     if (g.mission.evacuation) this.drawConvoy(c, false);
@@ -961,7 +1043,8 @@ export class View {
             g.mission.railway ||
             g.mission.crossroads ||
             g.mission.evacuation ||
-            g.mission.broadcast) &&
+            g.mission.broadcast ||
+            g.mission.estuary) &&
           i
         )
           return;
@@ -1259,24 +1342,35 @@ export class View {
   private bypass: Point[] = [];
   private guides: ReturnType<typeof footpathCurve>[] = [];
   private drawFootpaths(c: CanvasRenderingContext2D, mini: boolean) {
-    const routes =
+    const estuary = this.game.mission.estuary;
+    const truckRoutes =
+      estuary &&
+      (this.preview ||
+        this.game.paused ||
+        this.selected.has(this.game.mission.transport!));
+    const rescueRoutes =
       this.game.mission.rescue &&
       (this.preview || this.game.mission.rescue.choosing);
-    if (
-      !routes &&
-      !this.preview &&
-      ![...this.selected].some((u) => u.hp && u.d.mode === "foot")
-    )
-      return;
-    const draw = (path: Point[], road: boolean) => {
+    const showPaths =
+      this.preview ||
+      [...this.selected].some((u) => u.hp && u.d.mode === "foot");
+    if (!truckRoutes && !rescueRoutes && !showPaths) return;
+    const draw = (path: Point[], road: boolean, color?: string) => {
       c.save();
       c.beginPath();
+      let px = 0,
+        py = 0;
       for (const [k, p] of path.entries()) {
         const [x, y] = mini
           ? [(192 * p.x) / width, (192 * p.z) / width]
           : this.project(p, this.game.world.surface(p));
         if (k === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
+        else if (estuary && (road || color)) {
+          c.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+          if (k === path.length - 1) c.lineTo(x, y);
+        } else c.lineTo(x, y);
+        px = x;
+        py = y;
       }
       c.lineCap = "round";
       const close =
@@ -1287,14 +1381,15 @@ export class View {
       c.stroke();
       if (!road) c.setLineDash(mini ? [2, 2] : [5, 5]);
       c.lineWidth = mini || close ? 1.2 : 2;
-      c.strokeStyle = road ? cyan : "#d4ed86";
+      c.strokeStyle = color ?? (road ? cyan : "#d4ed86");
       c.stroke();
       c.restore();
     };
-    if (routes) {
+    if (truckRoutes || rescueRoutes) {
       draw(this.street, true);
-      draw(this.bypass, false);
-    } else
+      draw(this.bypass, false, estuary ? "#ffce7f" : undefined);
+    }
+    if (showPaths && !rescueRoutes)
       for (const path of mini ? this.game.world.footpaths : this.guides)
         draw(path, false);
   }
@@ -1568,9 +1663,8 @@ export class View {
             : m.evacuation && z.post
               ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
               : m.crossroads
-                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　倉庫" }[
-                    z.label
-                  ] ?? z.label)
+                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　倉庫" }[z.label] ??
+                  z.label)
                 : z.label) +
           (m.rescue && z !== m.rescue.junction
             ? "  " + Math.round(g.world.surface(z)) + "m"
@@ -1618,12 +1712,44 @@ export class View {
     c.restore();
     return labels;
   }
+  private drawEstuary(c: CanvasRenderingContext2D) {
+    const { world, mission } = this.game;
+    const ridge = mission.estuary!.ridge;
+    const height = Math.round(world.surface(ridge));
+    c.save();
+    c.font = "bold 12px sans-serif";
+    c.textBaseline = "middle";
+    for (const [p, label] of [
+      [ridge, `高台 ${height}m`],
+      [center(24 * 64 + 24), "川沿い"],
+      [center(24 * 64 + 7), "丘回り"],
+      [center(50 * 64 + 37), "東桟橋"],
+    ] as const) {
+      const [x, y] = this.project(p, world.surface(p));
+      const w = c.measureText(label).width + 12;
+      c.fillStyle = "#0a1722e0";
+      c.fillRect(x - w / 2, y - 31, w, 19);
+      c.fillStyle = "#ffdb8b";
+      c.fillText(label, x, y - 21);
+      c.beginPath();
+      c.moveTo(x - 4, y - 12);
+      c.lineTo(x + 4, y - 12);
+      c.lineTo(x, y - 6);
+      c.fill();
+    }
+    c.restore();
+  }
   private drawSummits(c: CanvasRenderingContext2D) {
     const world = this.game.world;
     c.save();
     c.font = "bold 12px monospace";
     c.textBaseline = "middle";
     for (const p of this.summits) {
+      if (
+        this.game.mission.estuary &&
+        dist(p, this.game.mission.estuary.ridge) < 50
+      )
+        continue;
       const h = world.height(p);
       const [x, y] = this.project(p, h);
       if (x < 34 || x > this.hud.width - 34 || y < 28 || y > this.hud.height)

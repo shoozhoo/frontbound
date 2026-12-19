@@ -3216,3 +3216,114 @@ test("05 the quarry reserve waits for the raid, including after reload, and targ
     if (west) assert.equal(cell(tank.goal), cell(radio.transmitter));
   }
 });
+
+function sixthStage(extra: number[] = [1]) {
+  const s = campaign[5],
+    g = new Game(s, [...s.preset, ...extra]);
+  g.roll = seededRoll(1);
+  const r = g.mission.estuary!,
+    truck = g.mission.transport!;
+  const guards = g.team(0).filter((u) => u !== truck && u.d.mode !== "boat");
+  return {
+    g,
+    r,
+    truck,
+    guards,
+    run: (seconds: number) => {
+      for (let i = 0; i < seconds * 60 && !g.result; i++) g.tick(1 / 60);
+    },
+  };
+}
+
+test("06 both road choices cross the bridge and the river patrol stays afloat", async () => {
+  const { g, r, truck } = sixthStage([4, 2]);
+  const w = g.world;
+  const { forecast, operations } = await import("../src/operation.ts");
+  const arrows = forecast(w, operations[5]);
+  assert.equal(arrows.length, 3);
+  assert.ok(arrows[2].every((p) => w.boatFits(p)));
+  assert.ok(arrows[2].some((p) => w.tiles[cell(p)].bridge));
+  const boats = g.all.filter((u) => u.d.mode === "boat");
+  assert.equal(boats.length, 3);
+  assert.ok(boats.every((u) => w.boatFits(u)));
+  assert.ok(!w.path(boats[0], r.ridge, "boat"));
+  for (const route of ["coast", "inland"] as const) {
+    r.send(g, route);
+    assert.ok(truck.path.some((p) => cell(p) === cell(r[route])));
+    assert.ok(truck.path.some((p) => w.tiles[cell(p)].bridge));
+    assert.ok(truck.path.every((p) => w.pass(cell(p), "wheel")));
+    assert.equal(cell(truck.goal), cell(r.zones[1]));
+  }
+  const inlandLength = truck.path.length;
+  r.send(g, "coast");
+  assert.ok(truck.path.length < inlandLength);
+  g.move([boats[0]], center(36 * 64 + 31));
+  for (let i = 0; i < 60 * 45; i++) {
+    g.tick(1 / 60);
+    for (const u of boats) assert.ok(w.boatFits(u));
+  }
+});
+
+test("06 a scout on the crest spots a tank on the northern track before being seen, with dead ground behind", () => {
+  const { g, r } = sixthStage();
+  const scout = g.team(0).find((u) => u.type === 0)!,
+    tank = g.team(1).find((u) => u.type === 1)!;
+  for (const u of g.all) if (u !== scout && u !== tank) u.hp = 0;
+  Object.assign(scout, r.ridge);
+  scout.y = g.alt(scout);
+  Object.assign(tank, center(21 * 64 + 42));
+  tank.y = g.alt(tank);
+  assert.ok(g.world.tiles[cell(tank)].trail);
+  assert.ok(scout.y - tank.y > 30 && dist(scout, tank) > scout.d.sight);
+  g.scan();
+  assert.ok(tank.seen && !scout.seen);
+  Object.assign(tank, center(44 * 64 + 39));
+  tank.y = g.alt(tank);
+  g.scan();
+  assert.ok(dist(scout, tank) < scout.d.sight && !tank.seen);
+});
+
+test("06 a rush loses the truck, but an unopposed truck still needs orders and cannot take the checkpoint", () => {
+  const rush = sixthStage();
+  rush.r.send(rush.g, "coast");
+  rush.run(60);
+  assert.equal(rush.g.result, "敗北");
+  assert.equal(rush.truck.hp, 0);
+  const { g, r, truck, run } = sixthStage();
+  for (const enemy of g.team(1)) enemy.hp = 0;
+  g.move([truck], r.zones[0]);
+  run(60);
+  assert.equal(g.result, "");
+  assert.equal(r.zones[0].owner, -1);
+  g.elapsed = g.stage.time - 0.01;
+  run(1);
+  assert.equal(g.result, "敗北");
+});
+
+test("06 a bridge crossing launches the reserve and reload keeps the selected road and the live checkpoint", () => {
+  const { g, r, truck, guards, run } = sixthStage();
+  const planned = g.team(0).map(cell);
+  g.move(guards, r.ridge);
+  run(55);
+  g.move(guards, r.zones[0]);
+  run(35);
+  assert.equal(r.crossing, false);
+  r.send(g, "inland");
+  run(43);
+  assert.ok(r.crossing && truck.path.length > 0);
+  const h = restoreBattle(encodeBattle(g, planned, savedView)).game;
+  assert.ok(h.mission.estuary!.crossing);
+  assert.deepEqual(
+    h.mission.transport!.path,
+    truck.path.map(({ x, z }) => ({ x, z })),
+  );
+  h.paused = false;
+  h.roll = seededRoll(1);
+  for (let i = 0; i < 60 * 100 && !h.result; i++) h.tick(1 / 60);
+  assert.equal(h.result, "勝利");
+  assert.ok(h.mission.bonus(h));
+  const enemy = h.all.find((u) => u.side && u.type === 2)!;
+  Object.assign(enemy, { ...center(32 * 64 + 38), hp: 10 });
+  h.mission.tick(h, 1 / 60);
+  assert.ok(!h.mission.bonus(h));
+});

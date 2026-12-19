@@ -65,6 +65,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
     railway: railway?.checkpoint(),
     crossroads: crossroads?.checkpoint(),
     evacuation: g.mission.evacuation?.checkpoint(),
+    crossing: g.mission.estuary?.crossing,
     broadcast: g.mission.broadcast?.checkpoint(),
   };
 }
@@ -178,6 +179,10 @@ export function restoreBattle(raw: string) {
   if (m.railway) {
     check(s.railway);
     Object.assign(m.railway, s.railway);
+  }
+  if (m.estuary) {
+    check(typeof s.crossing === "boolean");
+    m.estuary.crossing = s.crossing;
   }
   if (m.broadcast) {
     check(s.broadcast);

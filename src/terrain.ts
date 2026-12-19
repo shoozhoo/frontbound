@@ -1,3 +1,4 @@
+import { harborSite, pier } from "./harbor";
 import { valleySite, sawmill } from "./valley";
 import { passShade, passRock, passWorks } from "./mountain-detail";
 import { farmSite, farmBuildings, harvest, hedgerow } from "./farmland";
@@ -461,14 +462,17 @@ export function terrain({ world: w, mission }: Game) {
   if (mission.railway) yard(w, ctx, batch);
   if (mission.crossroads) farmBuildings(w, batch, mission.crossroads, ctx);
   if (mission.evacuation) sawmill(w, batch, ctx);
+  if (mission.estuary) pier(w, batch, ctx);
   const posts = mission.zones.map((z) =>
-    mission.evacuation
-      ? valleySite(w, z, ctx, batch)
-      : mission.crossroads
-        ? farmSite(w, z, ctx, batch)
-        : z.post
-          ? outpost(w, z, ctx)
-          : undefined,
+    mission.estuary
+      ? harborSite(w, z, ctx, batch)
+      : mission.evacuation
+        ? valleySite(w, z, ctx, batch)
+        : mission.crossroads
+          ? farmSite(w, z, ctx, batch)
+          : z.post
+            ? outpost(w, z, ctx)
+            : undefined,
   );
   const facilities =
     (mission.rescue ?? mission.broadcast)?.landmarks.map((p) => ({

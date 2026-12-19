@@ -3,6 +3,7 @@ import { type Game, rating, score } from "./game.ts";
 
 // The camera points at the actual battlefield, measured in world metres.
 export type Shot = {
+  subject?: "truck";
   speaker: string;
   place: string;
   lines: string[];
@@ -21,8 +22,9 @@ function shot(
   first: string,
   second: string,
   camera: Shot["camera"],
+  subject?: Shot["subject"],
 ): Shot {
-  return { speaker, place, lines: [first, second], camera };
+  return { speaker, place, lines: [first, second], camera, subject };
 }
 
 export const operations = [
@@ -301,6 +303,60 @@ export const operations = [
       ],
     ],
   },
+  {
+    day: "開戦5日目　07:15",
+    location: "潮見河口",
+    title: "東の桟橋",
+    situation:
+      "昨夜の放送を聞いた住民が西岸に集まった。満潮で道が沈むまであと14分。迎えの車は対岸にいる。",
+    order:
+      "護衛を先に出し、橋に向かう敵を迎え撃て。安全を確かめてから、ミナの輸送車を西岸の集合所へ送れ。",
+    story: [
+      shot(
+        "第3輸送隊　ミナ",
+        "東の桟橋",
+        "いま、ライトを二度つけました。見えますか？",
+        "この車です。合図をもらうまで、ここで待ちます。",
+        [616, 840, 1.4, 24, 2.35, 0.28],
+        "truck",
+      ),
+      shot(
+        "第7中隊　偵察班",
+        "橋を見下ろす高台",
+        "橋の北に装甲車。川にも二隻、こっちに来ます。",
+        "ここからなら曲がり角まで見えます。真下の道は頼みますよ。",
+        [580, 520, 6, 172, 0.62, 0.47],
+      ),
+      shot(
+        "ミナ",
+        "西岸の集合所",
+        "向こう岸で毛布を振ってる人、わかります？",
+        "昨日、私が迎えに来るって約束したんです。",
+        [192, 200, 4, 58, 0.38, 0.38],
+      ),
+    ],
+    intel:
+      "北東から戦車1両、装甲車2台、歩兵2班。東岸の高台で森を抜ける敵を待ち伏せできる。崖下は死角になるので橋にも護衛を。西岸の林に車両の目撃情報あり。川には水上艇が2隻いる。",
+    arrows: [
+      [
+        [46, 17],
+        [42, 21],
+        [38, 32],
+      ],
+      [
+        [57, 14],
+        [55, 21],
+        [54, 32],
+        [38, 32],
+      ],
+      [
+        [32, 8],
+        [31, 27],
+        [30, 32],
+        [30, 37],
+      ],
+    ],
+  },
 ];
 // All points are public briefing estimates, independent of enemy spawns.
 // Route on the same navigation grid as the vehicles, including bridge crossings.
@@ -311,6 +367,8 @@ export function forecast(
   return operation.arrows
     .map((knots) => {
       const points: Point[] = [];
+      const [sx, sz] = knots[0];
+      const mode = world.boatFits(center(sz * grid + sx)) ? "boat" : "wheel";
       for (const [x, z] of knots) {
         const p = center(z * grid + x),
           tail = points.at(-1);
@@ -318,7 +376,7 @@ export function forecast(
           points.push(p);
           continue;
         }
-        const path = world.path(tail, p, "wheel", 3);
+        const path = world.path(tail, p, mode, 3);
         if (!path) return [];
         for (const next of path)
           if (dist(next, points.at(-1)!) > 0) points.push(next);

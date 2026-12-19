@@ -1,4 +1,5 @@
 import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
+import { Estuary } from "./estuary.ts";
 import { Evacuation } from "./evacuation.ts";
 import { Crossroads } from "./crossroads.ts";
 import { Broadcast, airtime } from "./broadcast.ts";
@@ -50,7 +51,8 @@ const briefings: Record<Stage["mission"], Briefing> = {
   broadcast: {
     title: "避難放送",
     victory: `南の送信所と、中継所AかBを守り、合計${airtime}秒放送する。`,
-    defeat: "送信所の円内に敵しかいない状態が20秒続くか、自軍が全滅するか、時間切れになる。",
+    defeat:
+      "送信所の円内に敵しかいない状態が20秒続くか、自軍が全滅するか、時間切れになる。",
     rules:
       "中継所は放送を遠くへ届ける施設。歩兵なら4秒、車両なら8秒で確保できる。敵が送信所に入るか、AとBの両方が使えなくなると放送が止まる。復旧すると続きから放送する。敵を全滅させても放送は必要。",
     secondary: "放送開始から終了まで一度も中断しない",
@@ -82,7 +84,8 @@ const briefings: Record<Stage["mission"], Briefing> = {
     defeat: "歩兵が全滅するか、記録を持ち帰る前に時間切れになる。",
     rules:
       "分かれ道の敵を倒すと監視所の鍵が開く。記録を運ぶ歩兵が倒れたら、別の歩兵を「記録」の印へ送ると拾える。",
-    secondary: "記録を取る前に故障車のそばで歩兵を8秒止めて修理し、最後まで車を守る",
+    secondary:
+      "記録を取る前に故障車のそばで歩兵を8秒止めて修理し、最後まで車を守る",
   },
   classic: {
     title: "殲滅戦",
@@ -92,12 +95,12 @@ const briefings: Record<Stage["mission"], Briefing> = {
     secondary: "",
   },
   escort: {
-    title: "輸送車護衛",
-    victory: "時間内に輸送車が西岸の目的地に到着する。",
+    title: "輸送車の護衛",
+    victory: "輸送車を橋の向こうの集合所まで時間内に届ける。",
     defeat: "輸送車を失うか、到着前に時間切れ。",
     rules:
-      "輸送車は自動で進まない。橋を確保するには歩兵で4秒、車両で8秒かかる。",
-    secondary: "橋を確保する",
+      "「車・川沿い」は黄色の破線、「車・丘回り」は水色の実線を通る。敵が全滅しても輸送車の到着が必要。橋の検問所は歩兵4秒、戦闘車両8秒で確保できる。",
+    secondary: "輸送車の到着時に橋の検問所を確保し、円内に敵を入れない",
   },
   defend: {
     title: "司令部防衛",
@@ -148,6 +151,7 @@ export class Mission {
   crossroads?: Crossroads;
   evacuation?: Evacuation;
   broadcast?: Broadcast;
+  estuary?: Estuary;
   readonly brief: ReturnType<typeof briefing>;
   get title() {
     return this.brief.title;
@@ -203,7 +207,14 @@ export class Mission {
       this.zones = sites[map].map(([x, z, post], i) =>
         zone("ABC"[i], x, z, post),
       );
-    if (this.kind === "escort")
+    if (mission === "escort" && map === 8) {
+      this.zones = [
+        zone("検問所", 38, 32, station(36, 30, 1, 0)),
+        zone("集合所", 12, 14, station(11, 12, 1, 0)),
+      ];
+      this.zones[1].owner = 0;
+      this.estuary = new Estuary(this.zones);
+    } else if (this.kind === "escort")
       this.zones = [zone("橋", 30, 32, bridgePost), zone("目的地", 14, 16)];
     if (this.kind === "defend") {
       // Two rows of three cells on the terrace, facing the open road.
@@ -215,6 +226,7 @@ export class Mission {
     }
   }
   bonus(g: Game) {
+    if (this.estuary) return this.estuary.held;
     if (this.broadcast)
       return this.broadcast.seconds > 0 && !this.broadcast.interrupted;
     if (this.evacuation) return this.evacuation.held;
@@ -274,9 +286,8 @@ export class Mission {
       enemy = g.team(1);
     if (this.kind === "escort") {
       if (!this.transport?.hp) return win("敗北", "輸送車が撃破された");
-      if (dist(this.transport, this.zones[1]) <= radius)
-        return win("勝利", "輸送車が目的地に到着");
-      if (timeout) return win("敗北", "輸送車が時間内に到着できなかった");
+      if (timeout && dist(this.transport, this.zones[1]) > radius)
+        return win("敗北", "輸送車が時間内に到着できなかった");
     }
     if (this.broadcast && !team.length) return win("敗北", "自軍全滅");
     if (!team.length)
@@ -286,7 +297,10 @@ export class Mission {
     const wasLive = this.broadcast?.live ?? false;
     for (const z of this.zones) {
       if (this.kind === "escort" && z === this.zones[1]) continue;
-      const occupies = (u: Unit) => !flying(u.d.mode) && dist(u, z) <= radius;
+      const occupies = (u: Unit) =>
+        !flying(u.d.mode) &&
+        (!this.estuary || (u !== this.transport && u.d.mode !== "boat")) &&
+        dist(u, z) <= radius;
       const a = team.some(occupies),
         b = enemy.some(occupies);
       z.contested = a && b;
@@ -327,6 +341,14 @@ export class Mission {
         }
       }
     }
+    // The checkpoint must still be safe on the frame the truck arrives.
+    if (this.transport && dist(this.transport, this.zones[1]) <= radius)
+      return win(
+        "勝利",
+        this.estuary
+          ? "輸送車が西岸の集合所に到着した"
+          : "輸送車が目的地に到着",
+      );
     if (this.broadcast) return this.broadcast.tick(g, dt, wasLive);
     if (this.kind === "control") {
       this.crossroads?.update(g);
