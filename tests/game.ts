@@ -7,7 +7,7 @@ import { report as sortieReport } from "../src/operation.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { crossings, traceStreets } from "../src/pavement.ts";
-import { footpathCurve } from "../src/roadbed.ts";
+import { footpathCurve, footpathField } from "../src/roadbed.ts";
 import { Game, score, rating, maxRange, shotAccuracy } from "../src/game.ts";
 import {
   World,
@@ -2791,6 +2791,21 @@ test("03 equipment, named sites and three briefing paths are reachable", async (
   const { operations, forecast } = await import("../src/operation.ts");
   assert.equal(forecast(g.world, operations[2]).length, 3);
 });
+test("03 hedgerow openings follow the eastern infantry path at both field boundaries", () => {
+  const { g } = thirdStage();
+  const { footpaths, tiles } = g.world;
+  const { field, footDistance } = footpathField(2048, footpaths);
+  const crossings = footpaths.flat().filter((p) => tiles[cell(p)].hedge);
+  assert.ok(crossings.length >= 2);
+  for (const { x, z } of crossings) {
+    assert.ok(footDistance(x, z) < 0.5);
+    assert.ok(footDistance(x - 6, z) > 3.9);
+    assert.ok(footDistance(x + 6, z) > 3.9);
+    const pixel = z * 2 * 2048 + x * 2;
+    assert.equal(footDistance(x, z), field[pixel * 4 + 1] / 64);
+  }
+});
+
 test("03 the eastern hedge stops sight and vehicles, while infantry can cross directly", () => {
   const { g } = thirdStage(),
     w = g.world;

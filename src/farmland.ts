@@ -1,10 +1,11 @@
 import { assembly, type Part } from "./assembly";
 import * as T from "three";
-import { center, step, type World } from "./world";
+import { center, grid, step, type World } from "./world";
 import type { Batch } from "./terrain";
 import type { Mission } from "./missions";
 import type { Crossroads } from "./crossroads";
 import { siteFlag } from "./outpost";
+import { noise } from "./roadbed";
 
 // The headlands follow field boundaries. Alternate the harvesting direction,
 // leaving paired wheel tracks, windrows and small groups of round bales.
@@ -123,31 +124,140 @@ export function harvest(
   c.restore();
 }
 
-const leaf = new T.DodecahedronGeometry(0.5, 0);
+// A low dome lets the crown catch light from the same sun as the other
+// scenery. The cutout breaks up the outline even at very close zoom.
+const crown = new T.PlaneGeometry(1, 1, 4, 4).rotateX(-Math.PI / 2);
+const vertices = crown.attributes.position;
+for (let i = 0; i < vertices.count; i++) {
+  const r = Math.hypot(vertices.getX(i), vertices.getZ(i));
+  vertices.setY(i, Math.max(0, 1 - 3.6 * r * r + 0.26 * (noise(i, 29) - 0.5)));
+}
+crown.computeVertexNormals();
+
+function hedgeMaterial() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext("2d")!;
+  let seed = 678;
+  const random = () =>
+    ((seed = Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  // Build a single mipmapped canopy from overlapping sprays of leaves.
+  // Place the outer sprays first so the sunlit centre overlaps them.
+  c.fillStyle = "#354937";
+  c.beginPath();
+  c.arc(128, 128, 92, 0, Math.PI * 2);
+  c.fill();
+  for (let k = 0; k < 168; k++) {
+    const angle = k * 2.4;
+    const r = Math.sqrt(1 - k / 168) * (90 + random() * 15);
+    const x = 128 + r * Math.cos(angle),
+      y = 128 + r * Math.sin(angle);
+    const size = 8 + random() * 17;
+    const tone = 0.74 + random() * 0.49 - r * 0.0021;
+    c.fillStyle = "#0c1e14a6";
+    c.beginPath();
+    c.arc(x + 3, y - 2, size * 0.92, 0, Math.PI * 2);
+    c.fill();
+    for (let i = 0; i < 65; i++) {
+      const a = random() * Math.PI * 2,
+        d = Math.sqrt(1 - i / 65) * size;
+      const light = Math.floor(
+        tone * (0.4 + random() * 0.8 + (0.38 * i) / 65) * 230,
+      );
+      c.fillStyle = `rgb(${light},${light},${light * 0.84})`;
+      c.beginPath();
+      c.ellipse(
+        x + d * Math.cos(a),
+        y + d * Math.sin(a),
+        1.1 + random() * 2.2,
+        1 + random(),
+        a,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
+    }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return new T.MeshLambertMaterial({
+    map,
+    alphaTest: 0.43,
+    side: T.DoubleSide,
+  });
+}
+let leaves: T.MeshLambertMaterial;
+
 export function hedgerow(
   w: World,
   b: Batch,
-  x: number,
-  z: number,
-  alongX: boolean,
+  tile: World["tiles"][number],
   random: () => number,
-  gap: (x: number, z: number) => boolean,
+  footDistance: (x: number, z: number) => number,
+  shade: (x: number, z: number, r: number, length: number) => void,
 ) {
-  for (let i = -7; i <= 7; i += 2) {
-    const dx = x + (alongX ? i : random() * 2 - 1),
-      dz = z + (alongX ? random() * 2 - 1 : i);
-    if (gap(dx, dz)) continue;
-    const height = 2.4 + random() * 2;
+  leaves ??= hedgeMaterial();
+  const x = (tile.x + 0.5) * step,
+    z = (tile.z + 0.5) * step;
+  const alongX = tile.hedge![1] === tile.hedge![3];
+  const clump = (
+    u: number,
+    v: number,
+    wide: number,
+    height: number,
+    tint: string,
+  ) => {
+    const dx = x + (alongX ? u : v),
+      dz = z + (alongX ? v : u);
+    // The footpath is a narrow opening, not a gap for vehicles.
+    const clearance = footDistance(dx, dz);
+    if (clearance < 1.6) return;
+    if (clearance < 255 / 64) wide = Math.min(wide, 2.1 * (clearance - 0.9));
+    shade(dx + height * 0.42, dz - height * 0.31, wide * 0.62, wide * 0.87);
     b.put(
       dx,
-      w.surface({ x: dx, z: dz }) + height * 0.36,
+      w.surface({ x: dx, z: dz }) + 0.08,
       dz,
-      4 + random(),
+      wide,
       height,
-      4 + random(),
-      ["#556329", "#687636", "#3a5329", "#78833b"][Math.floor(random() * 4)],
-      leaf,
-      random() * 3,
+      wide * 0.93,
+      tint,
+      crown,
+      random() * Math.PI * 2,
+      leaves,
+    );
+  };
+  // Dark brambles on both sides give the hedge a continuous silhouette
+  // against the field margins. Leave the vehicle gaps between tiles clear.
+  for (const side of [-1, 1]) {
+    for (const u of [-5.2, 0, 5.2]) {
+      clump(
+        u + random() * 1.55 - 0.775,
+        side * (2.1 + random() * 2),
+        4.25 + random() * 2.55,
+        1.4 + random() * 1.65,
+        random() < 0.3 ? "#4e6c36" : "#28543b",
+      );
+    }
+    // At a T or + junction the tile stores only the first hedge. Fill
+    // the missing half-row up to its neighbour, never across an opening.
+    const neighbour =
+      w.tiles[
+        (tile.z + (alongX ? side : 0)) * grid + tile.x + (alongX ? 0 : side)
+      ];
+    if (neighbour?.hedge && Math.abs(tile.x - neighbour.x) <= 1) {
+      clump(0, side * 5.7, 7.7, 4.1, "#548341");
+    }
+  }
+  for (const u of [-6, -2, 2, 6]) {
+    const tall = random() < 0.12;
+    const tint = tall ? "#87a54a" : random() < 0.6 ? "#58873e" : "#417841";
+    clump(
+      u + random() * 0.95 - 0.475,
+      random() * 2.7 - 1.35,
+      6.8 + random() * 2.8,
+      (tall ? 5.2 : 3.1) + random() * 2.1,
+      tint,
     );
   }
 }

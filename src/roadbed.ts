@@ -44,6 +44,20 @@ export function footpathCurve(line: Point[]) {
   return points;
 }
 
+// The renderer and the vegetation sampler must use the same RGBA stride.
+const green = (pixel: number) => 4 * pixel + 1;
+export function footpathField(n: number, lines: Point[][]) {
+  const field = new Uint8Array(4 * n * n).fill(255);
+  const scale = n / width;
+  for (const line of lines) traceFootpath(field, n, scale, footpathCurve(line));
+  const footDistance = (x: number, z: number) => {
+    if (x < 0 || z < 0 || x >= width || z >= width) return Infinity;
+    const pixel = Math.floor(x * scale) + n * Math.floor(z * scale);
+    return field[green(pixel)] / 64;
+  };
+  return { field, footDistance };
+}
+
 // Green stores distance from the worn centre, up to 4 metres. Measure to
 // segments, so both the bends and the shoulders are continuous.
 function traceFootpath(
@@ -71,7 +85,7 @@ function traceFootpath(
         const x = (k + 0.5) / scale - a.x,
           z = (j + 0.5) / scale - a.z;
         const f = clamp((x * dx + z * dz) / len, 0, 1);
-        const index = 4 * (j * n + k) + 1;
+        const index = green(j * n + k);
         field[index] = Math.min(
           field[index],
           Math.round(64 * Math.hypot(x - f * dx, z - f * dz)),
@@ -94,9 +108,7 @@ export function roads(
     m = w.map;
   const verge = new Float32Array(n * n).fill(-20);
   // Red encodes signed distance relative to the wheel track, 32 levels/m.
-  const field = new Uint8Array(4 * n * n).fill(255);
-  for (const line of w.footpaths)
-    traceFootpath(field, n, scale, footpathCurve(line));
+  const { field, footDistance } = footpathField(n, w.footpaths);
   for (const [id, path] of [...w.trails, ...spurs].entries()) {
     const spur = id >= w.trails.length;
     const half = spur ? 2.3 : id % 2 === 0 ? 3.3 : 2.5;
@@ -258,5 +270,5 @@ export function roads(
       ctx.restore();
     }
   }
-  return field;
+  return { distances: field, footDistance };
 }

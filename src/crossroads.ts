@@ -140,7 +140,7 @@ export class Crossroads {
     if (this.counter && g.elapsed < this.counter.at + 12)
       return this.counter.message;
     if (!this.east && g.elapsed >= 10)
-      return "車両は生垣の切れ目を通ります。歩兵は直接抜けられます。";
+      return "濃い緑の生垣は視界を遮ります。歩兵は通れますが、車両は切れ目へ。";
     if (!this.east)
       return "主力は風車Bか倉庫Cへ。「歩兵＋偵察車」→「Aへ」で、丘にも部隊を送れます。";
     if (this.zones.some((z) => z.contested))

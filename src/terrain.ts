@@ -334,7 +334,12 @@ export function terrain({ world: w, mission }: Game) {
   };
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  const distances = roads(ctx, w, random, accessRoads(w, mission.zones));
+  const { distances, footDistance } = roads(
+    ctx,
+    w,
+    random,
+    accessRoads(w, mission.zones),
+  );
   if (mission.crossroads) harvest(ctx, w, batch, random);
   if (mission.railway) {
     yard(w, ctx, batch, distances);
@@ -429,13 +434,6 @@ export function terrain({ world: w, mission }: Game) {
         Math.abs(z - p.base.position.z) < (hq ? 19 : vertical ? 17 : 10)
       );
     });
-  const density = ctx.canvas.width / width;
-  const footDistance = (x: number, z: number) => {
-    if (x < 0 || z < 0 || x >= width || z >= width) return Infinity;
-    const pixel =
-      Math.floor(x * density) + ctx.canvas.width * Math.floor(z * density);
-    return distances[2 * pixel + 1] / 64;
-  };
   const pine = (x: number, z: number, h: number) => {
     if (footDistance(x, z) < (m.escarpment ? 3.4 : 1.8)) return;
     if (
@@ -497,18 +495,7 @@ export function terrain({ world: w, mission }: Game) {
         );
       }
     } else if (t.hedge) {
-      const horizontal = t.hedge[1] === t.hedge[3];
-      hedgerow(
-        w,
-        batch,
-        x,
-        z,
-        horizontal,
-        random,
-        (a, b) => footDistance(a, b) < 2.5,
-      );
-      shade(x, z, 3, 7);
-      if (random() < 0.23) pine(x, z, 8 + random() * 5);
+      hedgerow(w, batch, t, random, footDistance, shade);
     } else if (t.forest) {
       const dense = t.forest === 2;
       const trail =
