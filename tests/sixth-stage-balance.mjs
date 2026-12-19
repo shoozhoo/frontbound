@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
 import { Game } from "../src/game.ts";
-import { report, grades } from "../src/operation.ts";
+import { report, grades, majorVictoryPercent } from "../src/operation.ts";
 import { campaign } from "../src/world.ts";
 
 const stage = campaign[5];
@@ -23,6 +24,7 @@ function play(seed, { rush, ridge, ahead, route }) {
   if (!g.result) throw Error("輸送車が到着できません");
   return report(g);
 }
+const inland = new Map();
 for (const [label, orders] of [
   ["開始直後に輸送車を出す", { rush: true, route: "coast" }],
   ["橋で迎撃・川沿いに車だけ送る", { route: "coast" }],
@@ -35,13 +37,12 @@ for (const [label, orders] of [
   ],
 ]) {
   const results = Array.from({ length: 12 }, (_, i) => play(i + 1, orders));
+  const mean =
+    results.reduce((sum, r) => sum + r.sides[0].percent, 0) / results.length;
+  if (orders.route === "inland") inland.set(orders.ridge ?? 0, mean);
   console.log(
     label,
-    "平均残存率 " +
-      (
-        results.reduce((sum, r) => sum + r.sides[0].percent, 0) / results.length
-      ).toFixed(1) +
-      "%",
+    "平均残存率 " + mean.toFixed(1) + "%",
     grades
       .map(
         (grade) =>
@@ -50,3 +51,12 @@ for (const [label, orders] of [
       .join(" / "),
   );
 }
+assert.ok(
+  inland.get(0) < majorVictoryPercent,
+  "橋への直行で戦力が残りすぎます",
+);
+assert.ok(inland.get(75) >= majorVictoryPercent, "高台での待ち伏せが不利です");
+assert.ok(
+  inland.get(75) - inland.get(0) >= 20,
+  "高台と橋の残存率の差が20ポイント未満です",
+);

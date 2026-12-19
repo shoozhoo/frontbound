@@ -9,7 +9,7 @@ export class Estuary {
   positions = [
     at(46, 17),
     at(48, 16),
-    at(57, 14),
+    at(55, 21),
     at(56, 16),
     at(54, 14),
     at(32, 8),
@@ -56,8 +56,8 @@ export class Estuary {
       return "ミナ「発進します」　橋を渡った先にも護衛を送ってください。";
     if (this.held || !g.team(1).some((u) => u.x >= 37 * step))
       return "車の道を選択。川沿いは近道。丘回りなら水上艇を避けられます。";
-    if (g.elapsed >= 16 && g.team(1).some((u) => u.d.mode === "track"))
-      return "北東から戦車が来ます。高台の北側で街道を見張り、橋にも護衛を残しましょう。";
+    if (g.elapsed >= 8 && g.team(1).some((u) => u.d.mode === "track"))
+      return "東の街道に敵戦車。橋に直行すると横から撃たれます。高台の北側から迎撃しましょう。";
     return "輸送車は待機中。「高台へ」で待ち伏せ。敵を撃退したら「橋へ」で検問所を確保しましょう。";
   }
   cpu(g: Game) {
@@ -73,8 +73,10 @@ export class Estuary {
     order(lead, point(42, 21), bridge);
     order(foot, point(42, 21), point(37, 33));
     order(boat, point(31, 27), point(30, 35));
-    if (g.elapsed >= 16) {
-      order(tank, point(54, 32), point(39, 32));
+    // Fire down the road from below the ridge while the patrol spots at the bridge.
+    const firingPoint = point(44, 32);
+    if (tank.goal.x > firingPoint.x) order(tank, point(54, 32), firingPoint);
+    if (g.elapsed >= 8) {
       order(armor, point(54, 32), bridge);
       order(rear, point(54, 32), point(37, 31));
     }
