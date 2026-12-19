@@ -78,7 +78,6 @@ export function groundDetail() {
 // the zoomed-out stripe is narrower than that pixel.
 export const groundUniforms = `
 uniform sampler2D routeDistances, microMap;
-uniform vec2 pavedRows;
 uniform float mapMetres;
 uniform bool coarseTerrain;
 float stripe(float offset, float radius, float pixel) {
@@ -114,18 +113,19 @@ export const meadowDetail = `
 `;
 
 export const roadDetail = `
- vec2 routes=texture2D(routeDistances,vMapUv).rg*255.;
+ vec4 routes=texture2D(routeDistances,vMapUv)*255.;
  float rutDist=(routes.r-64.)/32.;
  float walkDist=routes.g/64.;
- float off=min(abs(metres.y-pavedRows.x),abs(metres.y-pavedRows.y));
+ float off=routes.b/24.;
  float breakup=(rock.g-.25)*.76+(scree.g-.25)*.75+grit*.38;
  float edge=off+nearView*breakup*.35;
- float asphalt=1.-smoothstep(7.85,8.15,edge);
- float shoulder=1.-smoothstep(8.25,10.7,off+breakup);
+ float asphalt=1.-smoothstep(4.94,5.26,edge);
+ float shoulder=1.-smoothstep(5.2,7.7,off+breakup);
  vec3 baseLand=mix(water,land,smoothstep(-.4,.5,d));
  vec4 paint=texture2D(map,vMapUv);
  paint.rgb*=.85+texture2D(granite,detail*60.).r*.55;
- float dirt=(1.-shoulder)*(1.-smoothstep(2.,4.1,rutDist));
+ float entrance=smoothstep(3.3,4.,off)*(1.-smoothstep(1.35,3.3,rutDist));
+ float dirt=(1.-asphalt)*(1.-smoothstep(2.,4.1,rutDist));
  float groove=abs(rutDist+breakup*.24);
  float rut=1.-smoothstep(.09,.31,groove);
  float lip=1.-smoothstep(.02,.14,abs(groove-.32));
@@ -140,11 +140,12 @@ export const roadDetail = `
  paint.rgb*=1.-dirt*(1.-nearView)*wornTrack*.29/max(1.,pixel*2.);
  // Loose soil at the verge breaks into small islands of grass.
  float margin=paint.a*(1.-paint.a);
- float roadside=smoothstep(8.,9.,off)*(1.-smoothstep(10.5,11.5,off));
+ float roadside=smoothstep(5.2,6.,off)*(1.-smoothstep(7.5,8.5,off));
  paint.a=clamp(paint.a+nearView*roadside*margin*(3.7*breakup+1.1*grass),0.,1.);
  paint.a=clamp(paint.a+nearView*dirt*margin*(3.85*breakup+1.91*(.23-turf.g)+grass),0.,1.);
  vec3 groundColour=mix(baseLand,paint.rgb,paint.a);
 
+ vec3 beforePath=groundColour;
  // A single worn strip under the canopy. Flattened leaf litter extends
  // past the scuffed core, with dark damp soil or compressed snow in it.
  float pathEdge=walkDist+breakup*.68+(turf.g-mix(.23,.54,winter))*.41+grass*.27;
@@ -167,21 +168,31 @@ export const roadDetail = `
  groundColour=mix(groundColour,meadow*.93,snowRim*winter*nearView*.75);
  groundColour=mix(groundColour,tread,worn*.94);
 
- // Smooth longitudinal polishing, irregular aggregate and repaired cracks.
- float lane=abs(mod(off,3.6)-1.8);
- vec2 along=coarseTerrain ? vec2(.5) : texture2D(microMap,metres*vec2(.002,.042)).rg;
- float tyres=1.-smoothstep(.08,.52,abs(lane-.88+breakup*.17));
- float cracks=chips.b*smoothstep(.13,.36,rock.r)+fine.b*.39;
- float bitumen=grain*1.12+stones*.45-tyres*.16+(along.g-.5)*.19;
- float chipped=clamp(1.-cracks*.8+grit*.65+(scree.g-.28)*.75,.08,1.);
- float border=1.-smoothstep(.02,.15,abs(edge-7.92));
- groundColour*=1.+nearView*(shoulder-asphalt)*(grain+stones*.94);
- groundColour*=1.+nearView*asphalt*clamp(bitumen-cracks*.94-border*.39,-.85,1.);
- float dash=stripe(mod(metres.x+3.,10.)-5.,2.,pixelSize.x);
- float white=max(stripe(off-7.2,.10,pixelSize.y),dash*stripe(off-3.6,.10,pixelSize.y));
- float yellow=stripe(off,.12,pixelSize.y);
- float intact=mix(.87,chipped,nearView)*(1.-winter*.31);
- groundColour=mix(groundColour,vec3(.81,.79,.66),white*intact*.69);
- groundColour=mix(groundColour,vec3(.89,.58,.13),yellow*intact*.84);
+ groundColour=mix(groundColour,beforePath,asphalt);
+ // Follow the actual road curve, including the straight part of a bridge.
+ // The width of a stripe comes from the screen footprint of its distance.
+ float across=max(.015,fwidth(off));
+ float lane=abs(off-2.17);
+ float tyres=1.-smoothstep(.1,.57,abs(lane-.91+breakup*.11));
+ float junction=smoothstep(175.,238.,routes.a);
+ float cracks=chips.b*smoothstep(.095,.34,rock.r)+fine.b*.46;
+ float binder=clamp(grit*.72+stones*.32+(scree.g-.25)*.43,-.55,.55);
+ float chip=clamp(1.-cracks*.86+grit*.8+(scree.g-.28)*.9,.08,1.);
+ float lipShade=1.-smoothstep(.035,.18,abs(edge-5.04));
+ float centreDist=(routes.r-128.)/40.;
+ float centrePixel=max(.015,fwidth(centreDist));
+ float mid=1.-smoothstep(1.,2.5,off);
+ float seam=stripe(centreDist+.08*breakup,.035,centrePixel)*mid;
+ float polish=(1.-junction)*tyres*(.10+.09*nearView);
+ groundColour*=1.+nearView*max(0.,shoulder-asphalt)*(grain+stones*.83);
+ groundColour*=1.+asphalt*clamp(nearView*(binder-cracks*.86-lipShade*.36)-polish-.24*seam,-.84,.95);
+ // A little tracked dust on the apron, but no ruts cutting through asphalt.
+ groundColour=mix(groundColour,soil,entrance*asphalt*smoothstep(2.1,5.4,off)*(.11+.14*rock.r));
+ float dash=1.-smoothstep(2.-.5*pixel,2.+.5*pixel,routes.a/32.);
+ float white=stripe(off-4.46,.085,across)*(1.-entrance);
+ float yellow=dash*mid*stripe(centreDist,.118,centrePixel)*(1.-junction);
+ float intact=mix(.84,chip,nearView)*(1.-winter*.36);
+ groundColour=mix(groundColour,vec3(.78,.77,.69),white*intact*.61);
+ groundColour=mix(groundColour,vec3(.93,.65,.21),yellow*intact*.82);
  diffuseColor.rgb=groundColour;
 `;

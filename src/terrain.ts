@@ -1,3 +1,5 @@
+import { streets } from "./pavement";
+import { bridges } from "./bridges";
 import { northernScenery } from "./northern-scenery";
 import { waterworks, boardwalk } from "./waterworks";
 import { harborSite, pier } from "./harbor";
@@ -14,7 +16,7 @@ import {
 } from "./ground-detail";
 import { accessRoads, outpost } from "./outpost";
 import { escarpment } from "./escarpment";
-import { footpathCurve, noise, roads, weather } from "./roadbed";
+import { footpathCurve, noise, roads } from "./roadbed";
 import * as T from "three";
 import { cell, center, clamp, width, grid, step, type World } from "./world";
 import type { Game } from "./game";
@@ -86,7 +88,7 @@ function landscape(
     distances,
     paint.width,
     paint.height,
-    T.RGFormat,
+    T.RGBAFormat,
   );
   routes.flipY = true;
   routes.minFilter = routes.magFilter = T.LinearFilter;
@@ -116,9 +118,6 @@ function landscape(
   mask.needsUpdate = true;
   const map = new T.CanvasTexture(paint);
   map.colorSpace = T.SRGBColorSpace;
-  const rows = w.map.bridgeEnds
-    ? []
-    : w.map.bridges.map((row) => (row + 0.5) * step);
   const mat = new T.MeshLambertMaterial({ map });
   mat.userData.mask = mask;
   mat.userData.routes = routes;
@@ -130,9 +129,6 @@ function landscape(
       routeDistances: { value: routes },
       microMap: { value: micro },
       mapMetres: { value: width },
-      pavedRows: {
-        value: new T.Vector2(rows[0] ?? -width, rows[1] ?? -width),
-      },
       season: {
         value: new T.Vector2(w.map.estuary ? 1 : 0, w.map.winter ? 1 : 0),
       },
@@ -336,132 +332,19 @@ export function terrain({ world: w, mission }: Game) {
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   };
-  const road = (size: number, color: string) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = size;
-    ctx.stroke();
-  };
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   const distances = roads(ctx, w, random, accessRoads(w, mission.zones));
   if (mission.crossroads) harvest(ctx, w, batch, random);
   if (mission.railway) {
+    yard(w, ctx, batch, distances);
     ctx.save();
     ctx.globalCompositeOperation = "destination-over";
     fields(ctx);
     ctx.restore();
   }
-  for (const paved of [w.paved, w.branch]) {
-    if (!paved.length) continue;
-    // Follow the same spline as the road speed bonus, even at the hairpin.
-    ctx.save();
-    ctx.beginPath();
-    for (const [x, z] of paved) ctx.lineTo((x + 0.5) * step, (z + 0.5) * step);
-    road(15, "#87796488");
-    road(12, "#837e71");
-    road(10.6, "#454549");
-    road(9.9, "#636466");
-    ctx.setLineDash([4.5, 6]);
-    road(0.26, "#ebd59bce");
-    ctx.restore();
-  }
-  for (const [i, row] of m.bridges.entries()) {
-    ctx.save();
-    if (m.bridgeEnds) {
-      const [from, to] = m.bridgeEnds[i];
-      ctx.beginPath();
-      ctx.rect(from * step, 0, (to - from) * step, width);
-      ctx.clip();
-    }
-    const z = row * step + 8,
-      tiles = w.tiles.filter((t) => t.bridge && t.z === row);
-    const left = tiles[0].x * step - 12,
-      right = tiles.at(-1)!.x * step + 28;
-    ctx.fillStyle = "#07182e73";
-    ctx.fillRect(left + 5, z - 11, right - left, 19);
-    ctx.beginPath();
-    ctx.moveTo(0, z);
-    ctx.lineTo(width, z);
-    road(21, "#93887971");
-    road(18, "#756e60b5");
-    road(16, "#333941ed");
-    road(15, "#616569cd");
-    for (const side of [-1, 1]) {
-      for (const offset of [1.8, 5.4]) {
-        ctx.beginPath();
-        ctx.moveTo(0, z + side * offset);
-        ctx.lineTo(width, z + side * offset);
-        road(2, "#20272e31");
-      }
-      const edge = z + side * 8.8;
-      for (const [x, sign] of [
-        [left, -1],
-        [right, 1],
-      ]) {
-        batch.put(x, 6.2, edge, 4, 2.5, 2, "#9e9786");
-        batch.put(
-          x + sign * 6,
-          5.8,
-          edge + side * 1.2,
-          10,
-          1.7,
-          1.4,
-          "#928c7e",
-          box,
-          -side * sign * 0.24,
-        );
-        for (let k = 0; k < 3; k++) {
-          const post = x + sign * (4 + k * 2.8);
-          batch.put(post, 6.4, edge + side * 1.2, 0.5, 2.8, 0.5, "#252e31");
-          batch.put(post, 7.6, edge + side * 1.2, 0.6, 0.64, 0.6, "#ffca61");
-        }
-      }
-      const steel = m.estuary ? "#c28c47" : m.winter ? "#687c89" : "#98462f",
-        count = Math.round((right - left) / 22),
-        span = (right - left) / count;
-      batch.put((left + right) / 2, 6, edge, right - left, 1.5, 1.2, "#a2a6a1");
-      batch.put((left + right) / 2, 15, edge, right - left, 0.65, 0.68, steel);
-      for (let i = 0; i <= count; i++) {
-        const x = left + span * i;
-        batch.put(x, 10, edge, 0.7, 10, 0.7, steel);
-        batch.put(x, 6, edge, 2, 2, 1.75, "#727d82");
-        if (i < count) {
-          batch.beam(x, 7, x + span / 2, 15, edge, steel);
-          batch.beam(x + span / 2, 15, x + span, 7, edge, steel);
-        }
-        if (i % 2 === 0) {
-          batch.put(x, 11.5, edge, 0.27, 12, 0.27, "#384045");
-          batch.put(x, 17.5, edge - side * 0.9, 0.5, 0.28, 2.4, "#fff6c9");
-        }
-      }
-    }
-    weather(ctx, z, random, m.winter);
-    if (m.bridgeEnds) {
-      ctx.setLineDash([4.5, 6]);
-      ctx.beginPath();
-      ctx.moveTo(0, z);
-      ctx.lineTo(width, z);
-      road(0.28, "#f2cd7c");
-    }
-    ctx.restore();
-  }
-  for (let i = 0; i < 18000; i++) {
-    const x = random() * width,
-      z = random() * width;
-    if (
-      m.bridges.some(
-        (r, i) =>
-          Math.abs(z - 8 - r * 16) < 9 &&
-          (!m.bridgeEnds ||
-            (x >= m.bridgeEnds[i][0] * step && x < m.bridgeEnds[i][1] * step)),
-      )
-    ) {
-      ctx.fillStyle = random() < 0.5 ? "#fff9df0f" : "#101c2619";
-      ctx.fillRect(x, z, random() * 6, 0.6);
-    }
-  }
+  bridges(w, batch, ctx, surfaces[1]);
   if (mission.rescue) passWorks(w, batch);
-  if (mission.railway) yard(w, ctx, batch);
   if (mission.crossroads) farmBuildings(w, batch, mission.crossroads, ctx);
   if (mission.evacuation) sawmill(w, batch, ctx);
   if (mission.estuary) pier(w, batch, ctx);
@@ -891,12 +774,18 @@ export function relief(w: World, topo = false) {
   c.strokeStyle = w.map.winter ? "#706863" : "#9b885e";
   c.lineWidth = 2.1;
   c.lineJoin = c.lineCap = "round";
-  for (const path of [...w.trails, w.paved, w.branch]) {
-    if (path === w.paved) c.strokeStyle = "#b4b4a8";
+  for (const path of w.trails) {
     c.beginPath();
     for (const [x, z] of path) c.lineTo((x + 0.5) * 3, (z + 0.5) * 3);
     c.stroke();
   }
+  c.strokeStyle = "#b4b4a8";
+  c.beginPath();
+  for (const path of streets(w)) {
+    c.moveTo((path[0][0] * 192) / width, (path[0][1] * 192) / width);
+    for (const [x, z] of path) c.lineTo((x * 192) / width, (z * 192) / width);
+  }
+  c.stroke();
   for (const track of w.rails) {
     c.strokeStyle = "#253237";
     c.lineWidth = 2.4;

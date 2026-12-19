@@ -6,6 +6,7 @@ import {
 import { report as sortieReport } from "../src/operation.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { crossings, traceStreets } from "../src/pavement.ts";
 import { footpathCurve } from "../src/roadbed.ts";
 import { Game, score, rating, maxRange, shotAccuracy } from "../src/game.ts";
 import {
@@ -675,6 +676,76 @@ test("forest fringe permits ambush at short range and slows vehicles", () => {
   g.drive(u, 1 / 60);
   assert.equal(u.v, u.d.speed * 0.55);
 });
+test("paved roads form one continuous surface through junctions and across bridge approaches", () => {
+  const n = 2048;
+  const field = new Uint8Array(n * n * 4);
+  const scratch = new Float32Array(n * n);
+  const index = (x, z) => 4 * (Math.floor(z * 2) * n + Math.floor(x * 2));
+  const offset = (x, z) => field[index(x, z) + 2] / 24;
+  let bridges = 0;
+  for (const stage of campaign) {
+    const w = new World(stage.map);
+    field.fill(255);
+    const paths = traceStreets(w, field, scratch);
+    for (const line of paths) {
+      for (const [x, z] of line) {
+        if (x < 0 || x >= 1024 || z < 0 || z >= 1024) continue;
+        assert.ok(
+          w.tiles[cell({ x, z })].road,
+          stage.name + " painting outside the road corridor",
+        );
+      }
+    }
+    // Flood-fill the rendered pavement, not the much wider navigation grid.
+    const knots = [...w.map.paved, ...(w.map.branch ?? [])].filter(
+      ([x, z]) => x >= 0 && x < 64 && z >= 0 && z < 64,
+    );
+    const addresses = knots.map(([x, z]) =>
+      index((x + 0.5) * step, (z + 0.5) * step),
+    );
+    const queue = [addresses[0]];
+    scratch.fill(0);
+    scratch[queue[0] / 4] = 1;
+    for (let i = 0; i < queue.length; i++) {
+      const p = queue[i];
+      for (const q of [p - 4, p + 4, p - 4 * n, p + 4 * n]) {
+        if (
+          field[q + 2] < 4.8 * 24 &&
+          !scratch[q / 4] &&
+          Math.abs((p % (n * 4)) - (q % (n * 4))) <= 4
+        ) {
+          scratch[q / 4] = 1;
+          queue.push(q);
+        }
+      }
+    }
+    for (const [i, p] of addresses.entries()) {
+      assert.ok(
+        scratch[p / 4] && field[p + 2] < 3 * 24,
+        stage.name + " disconnected at " + knots[i],
+      );
+    }
+    for (const { vertical, start, end, axis } of crossings(w)) {
+      bridges++;
+      for (let s = start - 2; s <= end + 2; s += 0.5) {
+        const off = (d) =>
+          vertical ? offset(axis + d, s) : offset(s, axis + d);
+        assert.ok(off(0) < 0.65, stage.name + " deck centre at " + s);
+        for (const d of [-4.5, 4.5])
+          assert.ok(off(d) < 5.1, stage.name + " narrow deck at " + s);
+      }
+    }
+    if (w.map.id === 5) {
+      // The farm crossroads used to have a gravel strip on the through
+      // road, two overlapping centre lines and four square corners.
+      assert.equal(field[index(520, 520) + 3], 255);
+      assert.ok(offset(526, 525) < 5.1);
+      assert.ok(offset(535, 535) > 6);
+    }
+  }
+  assert.equal(bridges, 8);
+});
+
 test("trail branches are reachable and shift orders retain the chosen route", () => {
   for (const stage of stages) {
     const g = encounter(stage, [0]),

@@ -237,6 +237,6 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 - [atlas.ts](src/atlas.ts) で国全図を描画し、[operation.ts](src/operation.ts) に作戦の背景、予想進路、戦闘結果の集計をまとめています。
 - [data.json](src/data.json) で機体・武器・ステージを定義する。機種番号は units 内の添字。固定配備は同じ機種番号を必要な台数分並べる。編成の妥当性と移動は [world.ts](src/world.ts)、自動隊形は [formation.ts](src/formation.ts)、地図上のモデルの縮尺は [scale.ts](src/scale.ts)、戦闘は [game.ts](src/game.ts)、任務は [missions.ts](src/missions.ts) で処理する。
 - [elevation.ts](src/elevation.ts) は高低差の補正、[visibility.ts](src/visibility.ts) は索敵圏と射程の表示、[contours.ts](src/contours.ts) は等高線と標高の色分けを担当する。
-- [terrain.ts](src/terrain.ts) で地形と植生を配置し、[roadbed.ts](src/roadbed.ts) で道の形とわだちの位置を求める。[ground-detail.ts](src/ground-detail.ts) は地表の細部と路面標示を描く。
+- [terrain.ts](src/terrain.ts) で地形と植生を配置し、[roadbed.ts](src/roadbed.ts) で未舗装路の形とわだちの位置を求める。[pavement.ts](src/pavement.ts) は舗装路と橋をつなぎ、合流部の形と路面標示の位置を計算する。[bridges.ts](src/bridges.ts) は橋の鋼材、歩道、欄干と影を描く。[ground-detail.ts](src/ground-detail.ts) は地表の細部と路面標示を描く。
 - [main.ts](src/main.ts) が画面と操作、[view.ts](src/view.ts) が戦場、[fleet.ts](src/fleet.ts) が機種ごとのモデルと図鑑を担当する。
 - [Blenderファイル](art/fleet.blend) と [制作スクリプト](art/fleet.py) を同梱。Blenderで `blender -b --factory-startup --python-exit-code 1 --python art/fleet.py` を実行すると編集ファイルと public/fleet.glb を再生成する。手作業で変更したモデルは先に別名で保存する。

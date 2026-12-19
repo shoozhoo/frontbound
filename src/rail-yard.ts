@@ -1,7 +1,7 @@
-import {assembly, type Part} from "./assembly";
+import { assembly, type Part } from "./assembly";
 import * as T from "three";
 import type { Batch } from "./terrain";
-import { step, clamp, type World } from "./world";
+import { step, clamp, width, type World } from "./world";
 import { finalPush, type Railway } from "./railway";
 
 export function fields(c: CanvasRenderingContext2D) {
@@ -35,7 +35,12 @@ export function fields(c: CanvasRenderingContext2D) {
   }
 }
 
-export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
+export function yard(
+  w: World,
+  c: CanvasRenderingContext2D,
+  b: Batch,
+  routes: Uint8Array,
+) {
   const block = (
     x: number,
     z: number,
@@ -46,33 +51,13 @@ export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
     col: string,
     angle = 0,
   ) => b.put(x, w.surface({ x, z }) + y, z, a, h, d, col, undefined, angle);
-  // The county road crosses the short north-west tributary north to south.
-  const bx = 18.5 * step,
-    bz = 20.5 * step;
-  block(bx, bz, 0.13, 15, 66, 0.55, "#565b5d");
-  for (const side of [-1, 1]) {
-    block(bx + side * 7, bz, 1.5, 0.39, 66, 0.4, "#a1a8a3");
-    block(bx + side * 6, bz, 0.44, 0.22, 66, 0.07, "#d0c9a8");
-    for (let j = -32; j <= 32; j += 4)
-      block(bx + side * 7, bz + j, 0.98, 0.51, 0.55, 1.38, "#525556");
-  }
-  for (let i = -31; i <= 31; i += 6)
-    block(bx, bz + i, 0.45, 0.2, 3, 0.08, "#dfce94");
   // Ballast and sleeper shadows use the same centreline as the moving cars.
   c.save();
-  c.lineCap = "round";
+  // Work behind the asphalt so the ballast stops at the paved crossing.
+  c.globalCompositeOperation = "destination-over";
   for (const line of w.rails) {
     c.beginPath();
     for (const [x, z] of line) c.lineTo((x + 0.5) * step, (z + 0.5) * step);
-    for (const [size, col] of [
-      [7, "#866b51a8"],
-      [4.6, "#68615c"],
-      [3.5, "#918677"],
-    ] as const) {
-      c.strokeStyle = col;
-      c.lineWidth = size;
-      c.stroke();
-    }
     c.setLineDash([0.36, 0.58]);
     c.lineWidth = 2.9;
     c.lineCap = "butt";
@@ -80,6 +65,15 @@ export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
     c.stroke();
     c.setLineDash([]);
     c.lineCap = "round";
+    for (const [size, col] of [
+      [3.5, "#918677"],
+      [4.6, "#68615c"],
+      [7, "#866b51a8"],
+    ] as const) {
+      c.strokeStyle = col;
+      c.lineWidth = size;
+      c.stroke();
+    }
     for (let i = 1; i < line.length; i++) {
       const [x, z] = line[i - 1],
         [u, v] = line[i],
@@ -87,6 +81,24 @@ export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
         dz = (v - z) * step;
       if (x < -0.5 || u > 63.5) continue;
       const angle = Math.atan2(-dz, dx);
+      // Inset crossing panels carry the road across both tracks.
+      const mx = (x + 0.5) * step + dx / 2,
+        mz = (z + 0.5) * step + dz / 2,
+        scale = c.canvas.width / width,
+        pixel =
+          Math.floor(mz * scale) * c.canvas.width + Math.floor(mx * scale);
+      if (routes[pixel * 4 + 2] < 7 * 24) {
+        block(
+          mx,
+          mz,
+          0.19,
+          Math.hypot(dx, dz) - 0.035,
+          3.9,
+          0.19,
+          "#656362",
+          angle,
+        );
+      }
       for (const side of [-0.78, 0.78]) {
         const a = (x + 0.5) * step + dx / 2 + side * Math.sin(angle),
           d = (z + 0.5) * step + dz / 2 + side * Math.cos(angle);
@@ -153,7 +165,7 @@ export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
     block(x - 2, z + depth / 2, 2.3, 1.6, 0.28, 2.7, "#544334");
   }
   for (const [x, z] of [
-    [511, 594],
+    [517, 587],
     [789, 580],
     [184, 767],
   ]) {
@@ -163,18 +175,14 @@ export function yard(w: World, c: CanvasRenderingContext2D, b: Batch) {
   }
   // Point motor and the red-and-white level crossing barriers.
   block(513, 610, 0.69, 2.1, 1.5, 1.3, "#d59938");
-  for (const sign of [-1, 1]) {
-    block(520 + sign * 12, 600 + sign * 3, 1.3, 0.5, 0.55, 2.6, "#494238");
+  for (const [x, z] of [
+    [507, 603],
+    [524, 592],
+    [517, 607],
+  ]) {
+    block(x, z, 1.3, 0.5, 0.55, 2.6, "#494238");
     for (let j = 0; j < 7; j++)
-      block(
-        520 + sign * 12,
-        600 + sign * 3,
-        2 + j * 0.68,
-        0.22,
-        0.3,
-        0.7,
-        j % 2 ? "#c44631" : "#fff2db",
-      );
+      block(x, z, 2 + j * 0.68, 0.22, 0.3, 0.7, j % 2 ? "#c44631" : "#fff2db");
   }
 }
 

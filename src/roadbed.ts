@@ -1,3 +1,4 @@
+import { traceStreets } from "./pavement.ts";
 import { clamp, step, width, type Point, type World } from "./world.ts";
 
 export function noise(x: number, z: number) {
@@ -70,7 +71,7 @@ function traceFootpath(
         const x = (k + 0.5) / scale - a.x,
           z = (j + 0.5) / scale - a.z;
         const f = clamp((x * dx + z * dz) / len, 0, 1);
-        const index = 2 * (j * n + k) + 1;
+        const index = 4 * (j * n + k) + 1;
         field[index] = Math.min(
           field[index],
           Math.round(64 * Math.hypot(x - f * dx, z - f * dz)),
@@ -93,7 +94,7 @@ export function roads(
     m = w.map;
   const verge = new Float32Array(n * n).fill(-20);
   // Red encodes signed distance relative to the wheel track, 32 levels/m.
-  const field = new Uint8Array(2 * n * n).fill(255);
+  const field = new Uint8Array(4 * n * n).fill(255);
   for (const line of w.footpaths)
     traceFootpath(field, n, scale, footpathCurve(line));
   for (const [id, path] of [...w.trails, ...spurs].entries()) {
@@ -106,11 +107,7 @@ export function roads(
         dx = a - x,
         dz = b - z;
       const len = dx * dx + dz * dz;
-      const opening = m.bridges.some(
-        (r) => Math.abs(z - (r + 0.5) * step) < 11,
-      );
-      const breadth =
-        half + 1.65 * (noise(x / 26, z / 26) - 0.5) + (opening ? 1.35 : 0);
+      const breadth = half + 1.35 * (noise(x / 26, z / 26) - 0.5);
       const rut = (spur ? 0.92 : 1.07) + 0.42 * (noise(x / 16, z / 16) - 0.5);
       for (
         let j = Math.max(0, Math.floor((Math.min(z, b) - 11) * scale));
@@ -128,8 +125,8 @@ export function roads(
           const d = Math.sqrt((u - dx * f) ** 2 + (v - dz * f) ** 2),
             p = j * n + k;
           verge[p] = Math.max(verge[p], breadth - d);
-          field[2 * p] = Math.min(
-            field[2 * p],
+          field[4 * p] = Math.min(
+            field[4 * p],
             Math.round(64 + (d - rut) * 32),
           );
         }
@@ -151,7 +148,7 @@ export function roads(
     const edge =
       verge[i] + grain * 0.36 + clods * 2.4 + (noise(x / 12, z / 12) - 0.5) * 2;
     const wet = noise(x / 18, z / 18),
-      rut = Math.max(0, 1 - Math.abs(field[2 * i] - 64) / 18);
+      rut = Math.max(0, 1 - Math.abs(field[4 * i] - 64) / 18);
     const coverage = clamp(0.49 + edge * 0.19, 0, 1);
     if (!coverage) continue;
     const mud = clamp((wet - 0.55) * 3, 0, 1);
@@ -169,62 +166,97 @@ export function roads(
     }
     pixels[i * 4 + 3] = Math.round(coverage * (m.winter ? 215 : 242));
   }
-  ctx.putImageData(img, 0, 0);
+
+  const patches: number[] = [];
   // Broad patches of exposed and shaded soil between the smaller stones.
   for (let i = 0; i < 96000; i++) {
     const x = random() * width,
       z = random() * width;
     const edge = verge[Math.floor(z * scale) * n + Math.floor(x * scale)];
     if (edge < -3 || edge > 2) continue;
-    ctx.fillStyle = random() < 0.55 ? "#493a2829" : "#f1e3bc30";
+    patches.push(x, z, random(), random(), random());
+  }
+  // Reuse the dirt verge buffer after painting the wheel tracks. Building
+  // the pavement from the union avoids doubling shadows and paint at forks.
+  const paved = traceStreets(w, field, verge);
+
+  for (let i = 0; i < field.length; i += 4) {
+    const off = field[i + 2] / 24;
+    if (off >= 9) continue;
+    const x = (((i / 4) % n) + 0.5) / scale,
+      z = (Math.floor(i / 4 / n) + 0.5) / scale;
+    const grit = noise(x * 2, z * 2) - 0.5,
+      flecks = noise(x / 1.7, z / 1.7) - 0.5;
+    const age = noise(x / 22, z / 22) - 0.5,
+      stone = noise(x / 5, z / 5) - 0.5;
+    const dirt = off < 3.5 ? 0 : 1 - clamp((field[i] - 104) / 96, 0, 1);
+    const merge = clamp((off - 4.8) * 1.6 + grit * 0.5, 0, 1);
+    const rim = clamp(1 - Math.abs(off - 5.18) * 2, 0, 1) * (1 - dirt);
+    const tar = 85 + age * 20 + stone * 9 + flecks * 8 + grit * 14 - 18 * rim;
+    const sand = 140 + stone * 35 + grit * 57 + flecks * 26 + age * 20;
+    const snow = m.winter
+      ? clamp((off - 3.85 + flecks * 0.5 + age) * 0.51, 0, 0.82)
+      : 0;
+    const fade =
+      clamp((8 - off + stone * 1.2 + grit * 0.83) * 0.52, 0, 1) *
+      (1 - merge * dirt);
+    const under = (pixels[i + 3] / 255) * (1 - fade);
+    if (!fade) continue;
+    for (let k = 0; k < 3; k++) {
+      const pavement = tar + [0, 4, 7][k];
+      const colour = pavement + (sand - k * 12 - pavement) * merge;
+      const surface = colour + (205 + 11 * k - colour) * snow;
+      pixels[i + k] = (surface * fade + pixels[i + k] * under) / (fade + under);
+    }
+    pixels[i + 3] = Math.round(255 * (fade + under));
+  }
+  ctx.putImageData(img, 0, 0);
+  for (let i = 0; i < patches.length; i += 5) {
+    const x = patches[i],
+      z = patches[i + 1];
+    if (
+      field[4 * (Math.floor(z * scale) * n + Math.floor(x * scale)) + 2] <
+      6 * 24
+    )
+      continue;
+    ctx.fillStyle = patches[i + 2] < 0.55 ? "#493a2829" : "#f1e3bc30";
     ctx.beginPath();
     ctx.ellipse(
       x,
       z,
-      0.3 + random() * 0.75,
-      0.2 + random() * 0.56,
+      0.3 + patches[i + 3] * 0.75,
+      0.2 + patches[i + 4] * 0.56,
       x,
       0,
       Math.PI * 2,
     );
     ctx.fill();
   }
-  return field;
-}
-
-// Repair seams, patched asphalt and thin, branching frost cracks.
-export function weather(
-  ctx: CanvasRenderingContext2D,
-  z: number,
-  random: () => number,
-  winter: boolean,
-) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, z - 8, width, 16);
-  ctx.clip();
-  for (let i = 0; i < 72; i++) {
-    const x = random() * width,
-      y = z + (random() - 0.5) * 16;
-    ctx.fillStyle = i % 2 ? "#11181d26" : "#c3c6b61a";
-    ctx.fillRect(x, y, 2 + random() * 10, 1 + random() * 3.5);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let j = 1; j < 7; j++)
-      ctx.lineTo(
-        x + j * 0.82 + random(),
-        y + Math.sin(i) * j * 1.5 + random() * 1.5,
-      );
-    ctx.strokeStyle = "#151b2040";
-    ctx.lineWidth = 0.21;
-    ctx.stroke();
+  // Patches follow the lane, not the texture axes. A darker bitumen
+  // perimeter and lighter exposed aggregate catch the light differently.
+  for (const path of paved) {
+    for (let i = 2; i < path.length - 2; i++) {
+      const [x, z] = path[i];
+      const age = noise(x, z);
+      if (age > 0.21) continue;
+      const [u, v] = path[i - 1],
+        [a, b] = path[i + 1];
+      const side = age < 0.105 ? -1 : 1;
+      const len = 1.2 + 5 * noise(x / 3, z / 4);
+      const depth = 0.6 + 1.65 * noise(z, x);
+      ctx.save();
+      ctx.translate(x, z);
+      ctx.rotate(Math.atan2(b - v, a - u));
+      ctx.translate(0, side * (1.25 + 1.48 * noise(z / 3, x / 3)));
+      ctx.fillStyle = age < 0.055 ? "#c5b8a313" : "#14182039";
+      ctx.strokeStyle = "#19181b44";
+      ctx.lineWidth = 0.19;
+      ctx.beginPath();
+      ctx.roundRect(-len / 2, -depth / 2, len, depth, 0.14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
-  if (winter)
-    for (let x = 0; x < width; x += 0.5)
-      for (const side of [-1, 1]) {
-        const drift = 0.5 + noise(x / 15, side) * 1.5 + random();
-        ctx.fillStyle = "#e2edf29a";
-        ctx.fillRect(x, z + side * 8, 0.5, -side * drift);
-      }
-  ctx.restore();
+  return field;
 }
