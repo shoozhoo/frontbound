@@ -71,7 +71,6 @@ import {
   campaign as stages,
   cell,
   center,
-  step,
   flying,
   units,
   weapons,
@@ -94,6 +93,7 @@ import {
   jamRadius,
   type Unit,
 } from "./game";
+import { DeploymentPanel } from "./deployment-panel";
 import { View } from "./view";
 import { Controls, preventPageZoom } from "./input";
 const icons = {
@@ -199,9 +199,8 @@ function stars(n: number) {
 const grading = () =>
   `主任務達成で★1 辛勝。戦力を${victoryPercent}%以上残すか、副任務を達成すると★2 勝利。副任務を達成し、戦力を${majorVictoryPercent(stage)}%以上残すと★3 大勝。`;
 const names = stages.map((s) => s.name);
-let briefingTab = 0,
-  placing = 0,
-  placementArea = 0;
+let briefingTab = 0;
+let deployment: DeploymentPanel;
 let planned: number[] = [];
 let briefPose: (Point & { angle: number; zoom: number }) | undefined;
 const onBriefMap = () =>
@@ -309,10 +308,9 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
   briefingTab = 0;
   briefPose = view.briefFrame = undefined;
   input.stop();
-  placing = 0;
-  placementArea = 0;
   const op = operations[index];
   game = new Game(stage, list, planned);
+  deployment = new DeploymentPanel(game);
   view.deploying = false;
   view.forecast = forecast(game.world, op);
   view.preview = true;
@@ -373,7 +371,7 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
    <button data-do="advance">編成へ${icon("arrow-right")}</button><button class="primary" data-do="start">戦闘開始${icon("play")}</button>
    <button class="nextLine" data-do="nextLine"><span>次へ</span>${icon("chevron-right")}</button>
  </div></section>
- <div id="deployGrid"></div>
+ <div id="deployGrid" hidden></div><div id="deployDock" hidden></div>
  <div class="mapname">${game.mission.rescue ? '<span class="roadKey">━ 街道</span>　<span class="pathKey">┄ 小道</span>' : `<span>${game.mission.title}　/　${time(stage.time)}</span>`}　<b>${forecastKey}</b></div>`;
   counts();
   if (reset) showLine(-1);
@@ -403,7 +401,7 @@ function showLine(n: number) {
   $("#placements").hidden = true;
   $("#deploymentAreas").hidden = true;
   $(".mapname").hidden = true;
-  $("#deployGrid").replaceChildren();
+  $("#deployGrid").hidden = $("#deployDock").hidden = true;
   const shot = story[Math.max(0, n)];
   $("#shotName").textContent = overview ? game.mission.title : shot.place;
   $("#message").innerHTML = overview
@@ -451,129 +449,19 @@ function switchBrief(tab: number) {
   $("#formation").hidden = tab !== 1;
   view.deploying = tab === 2;
   $(".rows").hidden = view.deploying;
-  $("#placements").hidden = !view.deploying;
-  $("#deploymentAreas").hidden = !view.deploying || !stage.deployment;
+  for (const id of [
+    "placements",
+    "deploymentAreas",
+    "deployGrid",
+    "deployDock",
+  ])
+    $("#" + id).hidden = !view.deploying;
   $(".mapname").hidden = view.deploying;
-  if (view.deploying) deploymentList();
-  else {
+  if (!view.deploying) {
     const rows = $(".rows");
     rows.scrollTop = 0;
   }
   resize();
-}
-function gridLabel(p: Point, area: number) {
-  const [x, , z] = game.deploymentAreas[area];
-  return (
-    String.fromCharCode(65 + Math.floor(p.x / step) - x) +
-    (Math.floor(p.z / step) - z + 1)
-  );
-}
-function deploymentList(previewArea?: number) {
-  const team = game.team(0);
-  placing = Math.min(placing, team.length - 1);
-  const current = team[placing];
-  const source = game.initialArea[current.id];
-  placementArea = previewArea ?? (source < 0 ? 1 : source);
-  const panel = $("#placements"),
-    old = panel.scrollTop;
-  const landing = game.mission.north?.landing;
-  const across = (u: typeof current) => landing?.includes(cell(u));
-  const deployed = team.filter(across).length;
-  const ferry = landing
-    ? `<div class="landing"><span>東岸の旧渡し場　${deployed}/2班</span><button data-do="ferry" ${current.type !== 7 || placing >= stage.preset.length || (!across(current) && deployed >= 2) ? "disabled" : ""}>${across(current) ? "西岸に戻す" : "東岸に先行"}</button></div>`
-    : "";
-  const position = (u: Unit) => {
-    const area = game.initialArea[u.id];
-    if (area < 0) return "東岸";
-    return (
-      (stage.deployment ? game.areaNames[area] + " " : "") + gridLabel(u, area)
-    );
-  };
-  if (stage.deployment) {
-    const tabs = game.deploymentAreas.map((_, i) => {
-      const members = team.filter((u) => game.initialArea[u.id] === i);
-      const boats = members.filter((u) => u.d.mode === "boat").length;
-      return `<button data-do="area" data-i="${i}" aria-pressed="${placementArea === i}">${game.areaNames[i]}　${members.length - boats}${boats ? " ＋ " + boats + "艇" : ""}</button>`;
-    });
-    const available = game
-      .deploymentCells(current)
-      .some((k) => game.areaOf(k) === placementArea && k !== cell(current));
-    const hint = available
-      ? "青緑の点で配置"
-      : current.d.mode === "boat"
-        ? "空き水面なし"
-        : "空き地点なし";
-    $("#deploymentAreas").innerHTML =
-      `<div class="areaTabs">${tabs.join("")}</div>
-      <div class="areaHint"><b>${pad(placing + 1)} ${current.d.name}</b><span>${hint}</span></div>${ferry}`;
-  }
-  const help = stage.deployment
-    ? "部隊 → 配置先の隊 → 青緑の点の順に選択。" +
-      (current.d.mode === "boat"
-        ? "水上艇は戦闘中に別に選択します。"
-        : landing
-          ? "東岸へ渡れるのは固定の歩兵のみです。"
-          : "")
-    : `部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。`;
-  panel.innerHTML = `<p>${help}</p>
-  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${position(u)}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
-  panel.scrollTop = old;
-  const chosen = $(".deployRoster [aria-pressed=true]");
-  if (
-    chosen.offsetTop < panel.scrollTop ||
-    chosen.offsetTop + chosen.offsetHeight >
-      panel.scrollTop + panel.clientHeight
-  )
-    chosen.scrollIntoView({ block: "nearest" });
-}
-function gridButtons() {
-  const grid = $("#deployGrid");
-  if (!view.deploying) {
-    grid.innerHTML = "";
-    return;
-  }
-  const team = game.team(0),
-    active = team[placing];
-  const occupied = team.map((u) => cell(u));
-  const size = Math.min(46, ((step * view.hud.width) / view.span) * 0.88);
-  const marker = (k: number, i: number) => {
-    const pos = center(k);
-    const [x, y] = view.project(pos, game.world.surface(pos));
-    const label = gridLabel(pos, placementArea);
-    return `<button class="${i < 0 ? "vacant" : i === placing ? "chosenPin" : "occupied"}" style="left:${x}px;top:${y}px;--sz:${size}px" data-do="${i < 0 ? "locate" : "piece"}" data-i="${i < 0 ? k : i}" aria-label="${i < 0 ? active.d.name + "を" + label + "に配置" : team[i].d.name + pad(i + 1) + "を選択"}">${i < 0 ? "" : pad(i + 1)}</button>`;
-  };
-  const [x1, x2, z1, z2] = game.deploymentAreas[placementArea];
-  let axes = "";
-  // Keep the column labels above the highest point on the first row.
-  const surface = (x: number, z: number) =>
-    stage.deployment
-      ? game.world.surface({ x: (x + 0.5) * step, z: (z + 0.5) * step })
-      : 7;
-  let top = 0;
-  for (let x = x1; x <= x2; x++) top = Math.max(top, surface(x, z1));
-  const axis = (i: number, j: number, h: number, t: string) => {
-    const [x, y] = view.project(
-      { x: (i + 0.5) * step, z: (j + 0.5) * step },
-      h,
-    );
-    return `<span style="left:${x}px;top:${y}px">${t}</span>`;
-  };
-  for (let x = x1; x <= x2; x++)
-    axes += axis(x, z1 - 1, top, String.fromCharCode(65 + x - x1));
-  const rowX =
-    game.mission.north?.landing && placementArea === 0 ? x2 + 1 : x1 - 1;
-  for (let z = z1; z <= z2; z++)
-    axes += axis(rowX, z, surface((x1 + x2) / 2, z), String(z - z1 + 1));
-  grid.innerHTML =
-    axes +
-    game
-      .deploymentCells(active)
-      .filter((k) => game.areaOf(k) === placementArea && !occupied.includes(k))
-      .map((k) => marker(k, -1))
-      .join("") +
-    occupied
-      .map((k, i) => (game.areaOf(k) === placementArea ? marker(k, i) : ""))
-      .join("");
 }
 function changeRoster(type: number, add: boolean) {
   const next = list.slice();
@@ -595,7 +483,7 @@ function changeRoster(type: number, add: boolean) {
     return;
   }
   list = next;
-  placing = add ? list.length - 1 : 0;
+  deployment = new DeploymentPanel(game);
   view.place(game);
   counts();
   resize();
@@ -686,39 +574,24 @@ function resize() {
         80,
         (portrait ? r.top : H) - top - (view.deploying || portrait ? 0 : 42),
       );
-    const [x1, x2, z1, z2] = game.deploymentAreas[placementArea];
-    const x = view.deploying ? ((x1 + x2 + 1) * step) / 2 : 512;
-    const z = view.deploying ? ((z1 + z2 + 1) * step) / 2 : 512;
-    const deploymentWidth = Math.max(
-      game.mission.estuary ? 244 : 209,
-      (x2 - x1 + 3.5) * step,
-    );
-    const deploymentHeight = Math.max(151, (z2 - z1 + 1) * step + 15);
-    const scale = Math.min(
-      w / (view.deploying ? deploymentWidth : 1085),
-      h / (view.deploying ? deploymentHeight : 867),
-    );
-    const fit = W / scale,
+    if (view.deploying) {
+      deployment.draw(view, left, top, w, h);
+      return;
+    }
+    const fit = W / Math.min(w / 1085, h / 867),
       cx = left + w / 2,
       cy = top + h / 2;
-    const pose = view.deploying ? undefined : briefPose;
-    if (!view.deploying) view.briefFrame = { cx, cy, fit };
+    const pose = briefPose;
+    view.briefFrame = { cx, cy, fit };
     view.angle = pose?.angle ?? 0;
     view.span = fit / (pose?.zoom ?? 1);
-    const height = view.deploying
-      ? stage.deployment
-        ? game.world.surface({ x, z })
-        : 8
-      : game.mission.rescue
-        ? 75
-        : 15;
+    const height = game.mission.rescue ? 75 : 15;
     // Align the same world point with the visible map after a tab or size change.
     const anchor = view.ground(cx, cy);
-    view.x += (pose?.x ?? x) - anchor.x;
-    view.z += (pose?.z ?? z - height / Math.tan(view.pitch)) - anchor.z;
+    view.x += (pose?.x ?? 512) - anchor.x;
+    view.z += (pose?.z ?? 512 - height / Math.tan(view.pitch)) - anchor.z;
     view.update();
     view.draw();
-    gridButtons();
   } else if (screen === "battle") {
     if (
       (game.mission.crossroads ||
@@ -1701,39 +1574,15 @@ document.addEventListener("click", (e) => {
       switchBrief(briefingTab < 0 ? 1 : (briefingTab + 1) % 3);
       break;
     case "area":
-      deploymentList(i);
-      resize();
-      break;
     case "piece":
-      placing = i;
-      deploymentList();
-      resize();
-      break;
-    case "locate":
-      if (game.reposition(game.team(0)[placing], i)) {
-        deploymentList();
-        resize();
-      }
-      break;
-    case "ferry": {
-      const landing = game.mission.north!.landing!;
-      const team = game.team(0),
-        unit = team[placing];
-      const vacancies = game.deploymentCells(unit);
-      const slot = landing.includes(cell(unit))
-        ? (vacancies.find((k) => game.areaOf(k) === placementArea) ??
-          vacancies[0])
-        : landing.find((k) => !team.some((u) => cell(u) === k));
-      if (slot !== undefined && game.reposition(unit, slot)) {
-        deploymentList();
-        resize();
-      }
-      break;
-    }
+    case "wingSelect":
+    case "allDeploy":
+    case "typeDeploy":
+    case "multiDeploy":
+    case "ferry":
+    case "undoDeploy":
     case "autoPlace":
-      game = new Game(stage, list);
-      view.place(game);
-      deploymentList();
+      deployment.action(action, i, e.shiftKey || e.ctrlKey || e.metaKey);
       resize();
       break;
     case "plus":

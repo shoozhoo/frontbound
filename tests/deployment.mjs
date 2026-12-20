@@ -38,6 +38,49 @@ try {
     const names = stage === 7 ? ["西隊", "東隊"] : ["北隊", "南隊"];
     const first = p.locator(".deployRoster [data-i='0'] em");
     const pins = p.locator("#deployGrid .occupied, #deployGrid .chosenPin");
+    const selected = p.locator(".deployRoster [aria-pressed=true]");
+    const zone = (i) => p.locator(`#deployGrid [data-zone="${i}"]`);
+    const teamSize = stage - 1;
+    const before = await p.innerText(".deployRoster");
+    assert.equal(await selected.count(), teamSize);
+    await photo("overview");
+    await zone(0).hover();
+    await p.mouse.down();
+    await zone(1).hover();
+    assert.equal(await p.locator("#deployGhost i").count(), teamSize);
+    assert.equal(await p.innerText(".deployRoster"), before);
+    await photo("drag");
+    await p.mouse.up();
+    assert.ok(
+      (await selected.allInnerTexts()).every((s) => s.includes(names[1])),
+    );
+    await tap("undoDeploy");
+    assert.equal(await p.innerText(".deployRoster"), before);
+    await tap("typeDeploy", 1);
+    assert.equal(await selected.count(), stage === 7 ? 3 : 5);
+    await zone(1).tap();
+    assert.ok(
+      (await selected.allInnerTexts()).every((s) => s.includes(names[1])),
+    );
+    await tap("undoDeploy");
+    await tap("multiDeploy");
+    for (const i of [0, 2])
+      await p.locator(`.deployRoster [data-i="${i}"]`).tap();
+    assert.equal(await selected.count(), 2);
+    await tap("multiDeploy");
+    if (stage === 10) {
+      await tap("ferry");
+      assert.ok(
+        (await selected.allInnerTexts()).every((s) => s.includes("東岸")),
+      );
+      await tap("undoDeploy");
+    }
+    await zone(1).tap();
+    assert.equal(await selected.count(), 2);
+    assert.ok(
+      (await selected.allInnerTexts()).every((s) => s.includes(names[1])),
+    );
+    await tap("undoDeploy");
     for (const [width, height] of [
       [1366, 820],
       [390, 844],
@@ -46,7 +89,16 @@ try {
     ]) {
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(250);
+      await tap("wingSelect", 0);
       await photo(width);
+      await zone(1).tap();
+      assert.equal(await selected.count(), teamSize);
+      assert.ok(
+        (await selected.allInnerTexts()).every((s) => s.includes(names[1])),
+      );
+      await tap("undoDeploy");
+      await p.locator(".deployRoster [data-i='0']").tap();
+      await photo(width + "-detail");
       assert.ok((await first.innerText()).includes(names[0]));
       assert.equal(await pins.count(), stage - 1);
       await tap("area", 1);
@@ -62,10 +114,13 @@ try {
         "true",
       );
       await tap("autoPlace");
-      await p.locator(".deployRoster [data-i='0']").tap();
+      assert.equal(await p.innerText(".deployRoster"), before);
+      await tap("undoDeploy");
+      assert.ok((await first.innerText()).includes(names[1]));
+      await tap("undoDeploy");
     }
-    await tap("area", 1);
-    await tap("locate");
+    await tap("typeDeploy", 1);
+    await zone(1).tap();
     await tap("start");
     await tap("pause");
     await tap(stage === 7 ? "bank" : "division", 1);

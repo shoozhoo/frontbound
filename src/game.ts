@@ -175,6 +175,7 @@ export class Game {
   readonly initialArea: number[] = [];
   readonly deploymentAreas: number[][];
   readonly areaNames: string[];
+  private readonly startCells: number[];
   roll = Math.random;
   constructor(
     s: Stage,
@@ -195,6 +196,10 @@ export class Game {
       ...(this.mission.broadcast?.landmarks.map((p) => p.cell) ?? []),
       ...(this.mission.rescue?.landmarks.map((p) => p.cell) ?? []),
     ]);
+    const starts = this.deploymentAreas.map((bounds) =>
+      this.spawnSlots(bounds),
+    );
+    this.startCells = starts.flatMap((slots) => slots.map((slot) => slot.i));
     if (!validRoster(s, list))
       throw Error("固定配備・使用機種・予算を確認してください");
     this.initial = cost(list);
@@ -213,9 +218,9 @@ export class Game {
       const slots =
         side && scenario
           ? [scenario.positions.map((i) => ({ i, point: center(i) }))]
-          : (side ? [s.zones[1]] : this.deploymentAreas).map((bounds) =>
-              this.spawnSlots(bounds),
-            );
+          : side
+            ? [this.spawnSlots(s.zones[1])]
+            : starts;
       team.forEach((type, k) => {
         const d = type === -1 ? transport : units[type];
         const requested = side ? undefined : initialCells[k];
@@ -335,42 +340,51 @@ export class Game {
       })
       .sort((a, b) => a.rank - b.rank);
   }
-  private freeSlot(i: number, mode: string, except?: Unit) {
+  private freeSlot(i: number, mode: string, moving?: ReadonlySet<Unit>) {
     const point = center(i);
     return (
       this.world.tiles[i].water === (mode === "boat") &&
       this.world.mainRegion(mode).has(i) &&
-      this.all.every((u) => u === except || dist(u, point) >= step * Math.SQRT2)
+      this.all.every(
+        (u) => moving?.has(u) || dist(u, point) >= step * Math.SQRT2,
+      )
     );
   }
-  deploymentCells(u: Unit) {
+  deploymentCells(u: Unit, moving: ReadonlySet<Unit> = new Set([u])) {
     if (u.support || u.side || this.elapsed || !this.all.includes(u)) return [];
-    return this.deploymentAreas
-      .flatMap((bounds) => this.spawnSlots(bounds))
-      .filter((s) => this.freeSlot(s.i, u.d.mode, u))
-      .map((s) => s.i);
+    return this.startCells.filter((i) => this.freeSlot(i, u.d.mode, moving));
   }
-  reposition(u: Unit, i: number) {
+  // Validate the complete proposal against stationary units and each other
+  // before changing any position. This also permits swaps and atomic undo.
+  deploy(moves: ReadonlyMap<Unit, number>) {
+    if (this.elapsed || !moves.size) return false;
+    const moving = new Set(moves.keys());
     const ferry = this.mission.north?.landing;
-    if (ferry?.includes(i)) {
+    const taken: Point[] = [];
+    for (const [u, i] of moves) {
+      if (u.side || u.support || !u.hp || this.all[u.id] !== u) return false;
+      if (ferry?.includes(i)) {
+        if (u.type !== 7 || u.id >= this.stage.preset.length) return false;
+      } else if (!this.startCells.includes(i)) return false;
+      const p = center(i);
       if (
-        this.elapsed ||
-        u.side ||
-        u.type !== 7 ||
-        u.id >= this.stage.preset.length ||
-        !this.team(0).includes(u) ||
-        this.team(0).filter((v) => v !== u && ferry.includes(cell(v))).length >=
-          2 ||
-        !this.freeSlot(i, u.d.mode, u)
+        !this.freeSlot(i, u.d.mode, moving) ||
+        taken.some((q) => dist(p, q) < step * Math.SQRT2)
       )
         return false;
-    } else if (!this.deploymentCells(u).includes(i)) return false;
-    Object.assign(u, center(i));
-    u.goal = center(i);
-    this.initialArea[u.id] = this.areaOf(i);
-    u.y = this.alt(u);
+      taken.push(p);
+    }
+    for (const [u, i] of moves) {
+      Object.assign(u, center(i));
+      u.goal = center(i);
+      this.initialArea[u.id] = this.areaOf(i);
+      u.y = this.alt(u);
+    }
     this.mission.north?.setup(this);
     return true;
+  }
+  reposition(u: Unit, i: number) {
+    return this.deploy(new Map([[u, i]]));
   }
   alt(u: Unit) {
     if (u.d.mode === "strike") {

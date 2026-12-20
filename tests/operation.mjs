@@ -56,6 +56,7 @@ try {
   await photo("formation");
   await go("advance");
   await photo("deploy");
+  await go("piece", 4);
   const active = () =>
     p.locator(".deployRoster [aria-pressed=true]").innerText();
   assert.match(await active(), /追加/);
@@ -94,6 +95,7 @@ try {
     await go("advance");
     await go("plus", i === 1 ? 2 : 0);
     await go("brief", 2);
+    await go("area", 0);
     await photo("deploy" + i);
     await pick("locate").tap();
     await go("start");

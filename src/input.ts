@@ -34,7 +34,7 @@ export function preventPageZoom() {
       start = undefined;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest("#overlay, #map, .turntable")) {
+      if (target.closest("#overlay, #map, #deployGrid, .turntable")) {
         lastTap = undefined;
         cancel(event);
         return;

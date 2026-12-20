@@ -458,9 +458,6 @@
   font-size: 12px;
   color: #c1d5df;
 }
-#placements > [data-do="autoPlace"] {
-  font-size: 13px;
-}
 #deployGrid button {
   position: absolute;
   translate: -50% -50%;
@@ -672,13 +669,13 @@ dialog.debrief {
 #deployGrid span {
   position: absolute;
   translate: -50% -50%;
-  font: 600 12px monospace;
+  font: 600 clamp(9px, calc(var(--sz) * .55), 12px) monospace;
   color: #eafffc;
   text-shadow:
     0 1px 3px #001,
     0 0 4px #001;
   background: #06191fc7;
-  padding: 2px 4px;
+  padding: 1px 3px;
   border-radius: 3px;
 }
 .grading {
@@ -1006,7 +1003,7 @@ dialog.debrief {
 .menu .route { color: var(--mint); letter-spacing: .02em; margin-right: 10px; }
 .landing {
   display:flex; justify-content:space-between; align-items:center;
-  position:sticky; top:0; background:#102f38; color:var(--mint);
+  background:#102f38; color:var(--mint);
   padding:5px 8px; z-index:2;
 }
 .landing button { font-size:13px; min-height:34px; }
@@ -1103,4 +1100,211 @@ dialog.debrief {
 }
 .areaHint b {
   color: #e4f1f4;
+}
+
+#deployGrid,
+#deployDock {
+  position: absolute;
+  overflow: hidden;
+  touch-action: none;
+  pointer-events: auto;
+}
+#deployDock {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+#deployDock button,
+.areaHint button,
+.deployTypes button {
+  padding: 0 10px;
+  min-height: 34px;
+  font-size: 13px;
+  gap: 5px;
+}
+#deployDock button {
+  background: #071a26ed;
+  min-height: 38px;
+}
+#deployDock [aria-pressed="true"],
+.areaHint [aria-pressed="true"],
+.deployTypes [aria-pressed="true"] {
+  background: #17443f;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#deployDock [data-do="autoPlace"] {
+  color: #ffd88c;
+}
+.areaHint b {
+  margin-right: auto;
+  color: #ffe49b;
+}
+.areaHint button:disabled {
+  opacity: 0.55;
+}
+.areaTabs button {
+  padding: 0 4px;
+}
+.deployTypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 0;
+}
+.deployTypes .insignia {
+  width: 19px;
+  height: 16px;
+}
+#placements p {
+  font-size: 13px;
+  color: #aec4cf;
+}
+.deployRoster button[aria-pressed="true"] b {
+  color: #ffda88;
+}
+#deployGrid {
+  cursor: crosshair;
+  isolation: isolate;
+}
+#deployGrid button {
+  touch-action: none;
+  transition: none;
+}
+#deployGrid .chosenPin {
+  cursor: grab;
+}
+#deployGrid .zoneTarget {
+  min-width: 28px;
+  border-radius: 3px;
+  background: #0bc3a138;
+  border: 1.5px solid var(--mint);
+  box-shadow:
+    0 0 0 1px #021d22,
+    inset 0 0 12px #00b7a367;
+  cursor: crosshair;
+}
+#deployGrid .zoneTarget:hover {
+  background: #23e8be65;
+}
+#deployGrid .zoneTarget b {
+  position: absolute;
+  bottom: 100%;
+  font: bold 13px sans-serif;
+  white-space: nowrap;
+  color: var(--mint);
+  background: #04232ff2;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+#deployGrid i {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+  border: 1px solid #03202d;
+  border-radius: 50%;
+  background: var(--mint);
+  width: clamp(4px, calc(var(--sz) * 0.85), 13px);
+  aspect-ratio: 1;
+  box-shadow: 0 1px 3px #0018;
+}
+#deployGrid i.chosenPin {
+  background: #ffce65;
+  box-shadow: 0 0 3px #301a04;
+}
+#deployGrid.previewing .chosenPin {
+  opacity: 0.38;
+}
+#deployGrid.previewing .occupied {
+  opacity: 0.8;
+}
+#deployGrid #deployGhost i {
+  width: var(--sz);
+  display: grid;
+  place-items: center;
+  background: #9b6418bf;
+  color: white;
+  font: bold clamp(10px, 1vw, 14px) monospace;
+  border: 2px dashed #fff3ce;
+  box-shadow:
+    0 0 0 1px #04302e,
+    0 0 10px #ffcd4777;
+}
+#deployGrid.deployOverview #deployGhost i {
+  width: clamp(5px, var(--sz), 14px);
+  border: 1px solid white;
+  background: #ffc358ca;
+}
+#deployHint {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 10px;
+  font-size: clamp(11px, 1.1vw, 14px);
+  white-space: nowrap;
+  background: #051826eb;
+  border-radius: 4px;
+  color: #d7fff7;
+  pointer-events: none;
+}
+#deployGrid.previewing #deployHint {
+  color: #ffe49b;
+}
+@media (max-width: 680px), (max-height: 500px) {
+  .areaTabs button {
+    min-height: 32px;
+    font-size: 13px;
+  }
+  .areaHint button,
+  .deployTypes button,
+  #deployDock button {
+    font-size: 12px;
+    padding: 0 6px;
+    min-height: 32px;
+  }
+  .areaHint {
+    font-size: 12px;
+    margin: 4px 0;
+  }
+  .deployTypes {
+    gap: 3px;
+  }
+  .landing {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+  .landing button {
+    padding: 0 6px;
+    min-height: 30px;
+  }
+  #deployGrid .zoneTarget b {
+    font-size: 11px;
+  }
+  #deployDock {
+    gap: 3px;
+  }
+  #deployHint {
+    padding: 2px 4px;
+  }
+  .prep:has(#deployGrid:not([hidden])) .operationTitle {
+    display: none;
+  }
+}
+#deployGrid:not(.deployOverview) :is(button, #deployGhost i) {
+  font-size: clamp(8px, calc(var(--sz) * 0.45), 15px);
+  border-width: clamp(1px, calc(var(--sz) * 0.07), 2px);
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .prep:has(#deployGrid:not([hidden])) .setup {
+    top: 50%;
+  }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  #deployDock button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
 }

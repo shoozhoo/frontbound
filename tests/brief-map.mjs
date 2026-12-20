@@ -91,7 +91,7 @@ try {
   await click("brief", 2);
   assert.ok(await page.locator(".briefCamera").isHidden());
   assert.equal(await page.locator("#forecast").count(), 0);
-  assert.ok(await page.locator("#deployGrid .chosenPin").isVisible());
+  assert.ok(await page.locator("#deployGrid .chosenPin").first().isVisible());
   await click("brief", 0);
   same(turn, await pose());
   await click("briefFit");

@@ -1,3 +1,4 @@
+import { Deployment, areaCenter } from "../src/deployment.ts";
 import {
   encodeBattle,
   restoreBattle,
@@ -3860,4 +3861,168 @@ test("single-start autosaves preserve live positions and forward infantry when r
     assert.ok(retry.initialArea.includes(0) && retry.initialArea.includes(1));
     if (landing) assert.deepEqual(retry.mission.north!.state.forward, [0]);
   }
+});
+
+test("deployment previews are reversible and each fixed group can change banks as a whole", () => {
+  for (const s of campaign) {
+    const g = new Game(s, s.preset);
+    const d = new Deployment(g);
+    const team = g.team(0);
+    const original = team.map(cell);
+    const enemies = g.team(1).map(cell);
+    for (const i of g.deploymentAreas.keys()) {
+      const wing = d.wing(i);
+      d.select(wing);
+      const area = g.deploymentAreas.length - i - 1;
+      const target = areaCenter(g.deploymentAreas[area]);
+      const moves = d.planner.plan(area, target)!;
+      assert.equal(moves.size, wing.length);
+      assert.deepEqual(team.map(cell), original);
+      assert.ok(d.apply(moves));
+      for (const u of team) {
+        assert.equal(cell(u), moves.get(u) ?? original[u.id]);
+        if (moves.has(u)) assert.equal(g.initialArea[u.id], area);
+      }
+      const plan = team.map(cell);
+      const retry = new Game(s, s.preset, plan);
+      assert.deepEqual(retry.team(0).map(cell), plan);
+      assert.deepEqual(retry.initialArea, g.initialArea);
+      assert.deepEqual(g.team(1).map(cell), enemies);
+      d.undo();
+      assert.deepEqual(team.map(cell), original);
+      assert.ok(!d.canUndo);
+    }
+  }
+});
+
+test("deployment puts scouts and tanks ahead of infantry and support toward the closest enemy", () => {
+  const s = campaign[4];
+  const g = new Game(s, s.preset);
+  const d = new Deployment(g);
+  const p = areaCenter(g.deploymentAreas[0]);
+  const enemy = g.team(1).sort((a, b) => dist(a, p) - dist(b, p))[0];
+  const moves = d.planner.plan(0, p)!;
+  const depth = (type: number) => {
+    const pos = center(moves.get(g.team(0).find((u) => u.type === type)!)!);
+    return (pos.x - p.x) * (enemy.x - p.x) + (pos.z - p.z) * (enemy.z - p.z);
+  };
+  assert.ok(depth(0) >= depth(1) && depth(1) >= depth(2));
+  assert.ok(depth(2) >= depth(7) && depth(7) >= depth(5));
+  assert.ok(depth(0) > depth(5));
+});
+
+test("mixed groups reject dry placements, respect ferry limits, and undo multiple orders", () => {
+  const s = campaign[9];
+  const list = [...s.preset, 4, 4, 7];
+  const g = new Game(s, list);
+  const d = new Deployment(g);
+  const team = g.team(0),
+    original = team.map(cell);
+  const [a, b, c] = team;
+  const boats = team.filter((u) => u.d.mode === "boat");
+  d.select(boats);
+  d.select([a, b, c], true);
+  d.select([c], true);
+  assert.equal(d.selected.size, 4);
+  assert.equal(d.planner.plan(0, areaCenter(g.deploymentAreas[0])), undefined);
+  const moves = d.planner.plan(1, areaCenter(g.deploymentAreas[1]))!;
+  assert.ok(d.apply(moves));
+  for (const [u, i] of moves)
+    assert.equal(g.world.tiles[i].water, u.d.mode === "boat");
+  const moved = team.map(cell);
+  const [x, y] = g.mission.north!.landing!;
+  const extra = team.at(-1)!;
+  assert.ok(
+    !d.apply(
+      new Map([
+        [a, x],
+        [extra, y],
+      ]),
+    ),
+  );
+  assert.ok(
+    !d.apply(
+      new Map([
+        [a, x],
+        [b, x],
+      ]),
+    ),
+  );
+  assert.ok(
+    !d.apply(
+      new Map([
+        [a, x],
+        [b, cell(c)],
+      ]),
+    ),
+  );
+  assert.deepEqual(team.map(cell), moved);
+  assert.ok(
+    d.apply(
+      new Map([
+        [a, x],
+        [b, y],
+      ]),
+    ),
+  );
+  assert.deepEqual(g.mission.north!.state.forward, [a.id, b.id]);
+  d.undo();
+  assert.deepEqual(team.map(cell), moved);
+  assert.deepEqual(g.mission.north!.state.forward, []);
+  d.undo();
+  assert.deepEqual(team.map(cell), original);
+  assert.ok(!d.canUndo);
+  g.elapsed = 1;
+  assert.ok(!g.deploy(moves));
+});
+
+test("group changes can exchange occupied slots but never displace stationary units or overlap", () => {
+  const s = campaign[7],
+    g = new Game(s, s.preset);
+  const team = g.team(0),
+    orig = team.map(cell);
+  const [a, b, c] = team;
+  assert.ok(
+    g.deploy(
+      new Map([
+        [a, orig[1]],
+        [b, orig[0]],
+      ]),
+    ),
+  );
+  assert.ok(
+    !g.deploy(
+      new Map([
+        [a, orig[0]],
+        [b, orig[2]],
+      ]),
+    ),
+  );
+  assert.ok(
+    !g.deploy(
+      new Map([
+        [a, orig[0]],
+        [b, orig[0]],
+      ]),
+    ),
+  );
+  assert.ok(
+    !g.deploy(
+      new Map([
+        [a, orig[0]],
+        [b, orig[0] + 1],
+      ]),
+    ),
+  );
+  assert.ok(
+    !g.deploy(
+      new Map([
+        [a, orig[0]],
+        [b, 55 * 64 + 28],
+      ]),
+    ),
+  );
+  assert.equal(cell(a), orig[1]);
+  assert.equal(cell(b), orig[0]);
+  assert.equal(cell(c), orig[2]);
 });
