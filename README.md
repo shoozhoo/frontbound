@@ -2,6 +2,8 @@
 
 ブラウザ用の1人用3Dリアルタイム戦術ゲーム。ゲーム本体はローカルで完結します。
 
+[撃ち合いの攻略ガイド](docs/tactics.md)　移動と停止の使い分け、相手別の交戦距離、森と稜線の使い方を実測例で紹介します。
+
 ## 本編 01　途絶えた通信
 
 [ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage01/summary.jpg)　・　[無線](docs/stage01/story.jpg)　・　[第7監視所と進入路](docs/stage01/outpost.jpg)　・　[作戦地図](docs/stage01/brief.jpg)　・　[敵の予想進路の動画](docs/stage01/forecast.mp4)　・　[初遭遇](docs/stage01/contact.jpg)　・　[森を登る歩兵](docs/stage01/climb.jpg)　・　[森の木の階段](docs/stage01/slope.jpg)　・　[斜面を横から見る](docs/stage01/side.jpg)　・　[帰路の選択](docs/stage01/choice.jpg)　・　[東の巡回路](docs/stage01/trail.jpg)
