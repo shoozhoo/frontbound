@@ -36,9 +36,13 @@ export class Crossroads {
     return this.millSafe ? this.zones[1] : center(at(36, 54));
   }
   get epilogue() {
-    if (!this.millSafe)
-      return "先頭の救急車が麦の倉庫の前で止まった。助手席から降りた看護師が、白衣の裾についた麦わらを払う。\n「この裏道、次の車にも教えといて。大通りはまだ通れないから」";
-    return "「北部病院なら、今の角を右だぞ」\n救急車の運転手が窓から顔を出した。\n「今朝から麦の倉庫だよ。あんたらも、けが人が出たらそっちへ頼む」";
+    const route = this.millSafe
+      ? "第7中隊が風車の交差点を守り、北部病院を出た最後の救急車も、大通りを通ることができた。"
+      : "風車の交差点は、まだ安全を確認できていない。第7中隊は北部病院を出た最後の救急車を、南の農道へ案内した。\n「この裏道なら、敵に出くわさずに済みます」";
+    return (
+      route +
+      "\n\n麦の倉庫では、積み上げた袋の間にベッドが並んでいた。最後の患者を運び込むと、看護師が入口に看板を掛けた。\n「北部病院　臨時診療所」"
+    );
   }
   readonly zones: Mission["zones"];
   constructor(zones: Mission["zones"]) {

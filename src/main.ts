@@ -1389,6 +1389,16 @@ function finish() {
     mission.estuary?.epilogue ??
     mission.polder?.epilogue(n === 3) ??
     mission.north?.epilogue(n === 3);
+  const story =
+    win && epilogue
+      ? `<section class="epilogue">
+        <strong>戦闘後　${operations[index].location}</strong>
+        ${epilogue
+          .split("\n\n")
+          .map((paragraph) => `<p>${paragraph}</p>`)
+          .join("")}
+      </section>`
+      : "";
   const row = (title: string, a: string | number, b: string | number) =>
     `<tr><th>${title}</th><td>${a}</td><td>${b}</td></tr>`;
   const check = (ok: boolean, text: string) =>
@@ -1412,8 +1422,8 @@ function finish() {
       ${row("損失数", ours.lost, theirs.lost)}
     </tbody></table>
     <ul>${check(win, "主任務を達成")}${check(secondary, mission.secondary)}${check(retained, `${secondary ? "大勝" : "勝利"}条件　自軍の戦力を${requiredPercent}%以上維持`)}</ul>
-    ${win && epilogue ? `<p class="epilogue">${epilogue}</p>` : ""}
-    ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>第3章終了　次の命令</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>第7〜10戦の最高評価で3戦連続大勝なら反転攻勢</small></section>` : ""}
+    ${story}
+    ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>第3章終了　次の命令</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>第7〜9戦か第8〜10戦の最高評価がすべて大勝なら「反転攻勢」</small></section>` : ""}
     <div class="record">${!win ? "主任務未達のため星なし　" : ""}${!ok ? "保存できませんでした" : win && firstClear ? "初回クリア　" : ""}最高評価　${best(index) ? grades[best(index)] : "未クリア"}</div>`,
     '<button data-do="menu">ステージ選択</button><button data-do="retry">再挑戦</button>' +
       (win && index < stages.length - 1

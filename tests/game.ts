@@ -2522,6 +2522,7 @@ test("01 the guard gates recovery, a scout cannot repair, and the 8s repair rest
   assert.equal(sortieReport(g).sides[0].count, 3);
   r.car.hp = 0;
   assert.equal(g.mission.bonus(g), false);
+  assert.match(r.epilogue, /返事がない/);
 });
 test("01 playthrough with a repair and road extraction keeps the patrol alive", () => {
   const { g, rescue: r, b, until, approach } = firstStage();
@@ -3745,6 +3746,23 @@ test("10 only two fixed infantry can start across the river, recall survives rel
   assert.equal(r.mission.north!.bonus, false);
 });
 
+test("07–10 separate the local victory from the adjacent brigade's outcome", () => {
+  for (const [stage, brigade, advance, retreat] of [
+    [7, "第2旅団", /橋を渡った/, /橋を渡れず/],
+    [8, "第6旅団", /峠を越えた/, /山を下りる/],
+    [9, "第2旅団", /駅は無事/, /駅を離れて/],
+    [10, "第6旅団", /街道を抜けて/, /南へ退く/],
+  ] as const) {
+    const mission = stage === 7 ? seventhStage().p : northernStage(stage).n;
+    const [scene, report] = mission.epilogue(false).split("\n\n");
+    const [majorScene, majorReport] = mission.epilogue(true).split("\n\n");
+    assert.ok(scene && scene === majorScene);
+    assert.ok(report.includes(brigade) && majorReport.includes(brigade));
+    assert.match(report, retreat);
+    assert.match(majorReport, advance);
+  }
+});
+
 test("chapter three only branches on three successive major victories in 07–10", async () => {
   const { frontRoute, frontOrders } = await import("../src/north.ts");
   for (const [grades, route] of [
@@ -3756,7 +3774,11 @@ test("chapter three only branches on three successive major victories in 07–10
   ] as const) {
     const stars = [3, 3, 3, 3, 3, 3, ...grades];
     assert.equal(frontRoute(stars), route);
-    assert.ok(frontOrders(stars, grades[3] === 3).startsWith(route));
+    for (const major of [false, true]) {
+      const orders = frontOrders(stars, major);
+      assert.ok(orders.startsWith(route));
+      assert.match(orders, route === "B" ? /北へ進め/ : /撤退せよ/);
+    }
   }
 });
 

@@ -118,10 +118,21 @@ try {
   await p.waitForSelector("dialog.debrief[open]");
   await photo("result");
   assert.match(await p.innerText(".epilogue"), /遮断機/);
+  assert.match(await p.innerText(".epilogue p:last-child"), /楡川駅/);
+  await size(390, 844);
+  await p.locator(".epilogue").scrollIntoViewIfNeeded();
+  assert.ok(
+    await p
+      .locator("dialog.debrief")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await photo("result-mobile");
+  await size(1366, 820);
   await click("retry");
   await p.waitForSelector(".setup");
   await click("start");
   await click("all");
+  assert.equal(await p.locator("#roster .on[data-do=unit]").count(), 3);
   await click("task");
   await skip(25);
   await click("resume");
@@ -135,7 +146,11 @@ try {
   await click("task");
   await waitForRecovery();
   assert.match(await p.innerText("#objectives"), /避難済み/);
-  assert.match(await p.innerText("[data-do=task]"), /街道・3隊/);
+  // Losses on the climb can change the size of the escort.
+  const survivors = await p.locator("#roster [data-do=unit]").count();
+  assert.ok(survivors >= 2);
+  assert.equal(await p.locator("#roster .on[data-do=unit]").count(), survivors);
+  assert.equal(await p.innerText("[data-do=task]"), `街道・${survivors}隊`);
   await photo("choice");
   await click("pause");
   await p.mouse.move(790, 330);

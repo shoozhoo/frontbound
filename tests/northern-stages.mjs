@@ -150,6 +150,14 @@ try {
         assert.ok((await p.innerText(".verdict")).startsWith(grade));
         assert.match(await p.innerText(".debrief ul"), /大勝条件.*58%/);
         assert.ok((await p.innerText(".frontOrder p")).startsWith(route));
+        assert.match(
+          await p.innerText(".epilogue p:last-child"),
+          grade === "大勝" ? /街道を抜けて/ : /南へ退く/,
+        );
+        assert.match(
+          await p.innerText(".frontOrder p"),
+          route === "B" ? /北へ進め/ : /撤退せよ/,
+        );
         assert.equal(await p.locator("[data-do=next]").count(), 0);
         await p.locator(".frontOrder").scrollIntoViewIfNeeded();
         await photo("10-result-" + route);

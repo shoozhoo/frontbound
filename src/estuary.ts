@@ -29,7 +29,10 @@ export class Estuary {
     return bridge.owner === 0 && bridge.claim !== 1 && !bridge.contested;
   }
   get epilogue() {
-    return "ミナが荷台の幌をめくると、待っていた人たちがいっせいに立ち上がった。\n「お年寄りからね。荷物は私が積みます」\n\n手伝おうと両手を出したら、濡れた毛布を三枚、腕に載せられた。";
+    return (
+      "満潮になる前に、ミナの輸送車が西岸の集合所に着いた。毛布を振っていたおばあさんが、運転席をのぞき込んだ。\n「ほんとに来てくれたんだね」\n「約束したでしょう。さあ、手を貸しますよ」\n\n" +
+      "住民が荷台に乗り込む間に、第7中隊に次の命令が届いた。\n「北湖湿原で第3戦車中隊、第5歩兵中隊と合流せよ。明日、北の堤防を取り返す」"
+    );
   }
   // Keep orders on the ordinary movement queue so stop, manual orders and saves work.
   send(g: Game, route: "coast" | "inland") {
