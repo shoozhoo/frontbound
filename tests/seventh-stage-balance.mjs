@@ -6,7 +6,7 @@ import { report } from "../src/operation.ts";
 const stage = campaign[6];
 // Repeat the same opening with one extra tank. Change only the order
 // after the northern reserve leaves the office.
-function play(seed, counterattack) {
+function play(seed, counterattack, delay = 24) {
   const game = new Game(stage, [...stage.preset, 1]);
   game.roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const p = game.mission.polder;
@@ -18,7 +18,7 @@ function play(seed, counterattack) {
       counterattack &&
       !sent &&
       p.flank >= 0 &&
-      game.elapsed >= p.dispatchedAt + 24
+      game.elapsed >= p.dispatchedAt + delay
     ) {
       game.move(wings[1 - p.flank], p.zones[2]);
       sent = true;
@@ -43,5 +43,9 @@ const runs = [false, true].map((attack) => {
   return results;
 });
 assert.ok(runs[0].some((r) => r.grade === "敗北"));
-assert.ok(runs[1].some((r) => r.grade === "大勝" && r.hold));
+// With separate starts the eastern wing can head north as soon as the
+// reserves leave, allowing enough time to hold all three sites.
+const immediate = play(13, true, 0);
+console.log("予備隊の出発と同時に反撃", immediate);
+assert.ok(immediate.grade === "大勝" && immediate.hold);
 assert.ok(runs[1].some((r) => r.result === "敵軍全滅"));

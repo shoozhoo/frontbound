@@ -7,6 +7,7 @@ import {
   underLedge,
 } from "./elevation.ts";
 import { planFormation, setMarchPace, type Waypoint } from "./formation.ts";
+import { timberStacks } from "./north.ts";
 import { Mission, radius } from "./missions.ts";
 import {
   World,
@@ -170,6 +171,10 @@ export class Game {
   initial: number;
   event: (msg: EventName, p: Point) => void = () => {};
   mission: Mission;
+  // Indexed by friendly unit ID, frozen at sortie even as units move or die.
+  readonly initialArea: number[] = [];
+  readonly deploymentAreas: number[][];
+  readonly areaNames: string[];
   roll = Math.random;
   constructor(
     s: Stage,
@@ -180,6 +185,8 @@ export class Game {
     this.mission = new Mission(s);
     validate(s);
     this.stage = s;
+    this.deploymentAreas = s.deployment ?? [s.zones[0]];
+    this.areaNames = this.mission.north?.names ?? ["西隊", "東隊"];
     this.world = new World(s.map, [
       ...this.mission.zones.flatMap((z) => z.post ?? []),
       ...(this.mission.railway?.stations ?? []),
@@ -205,8 +212,10 @@ export class Game {
         this.mission.estuary;
       const slots =
         side && scenario
-          ? scenario.positions.map((i) => ({ i, point: center(i) }))
-          : this.spawnSlots(side);
+          ? [scenario.positions.map((i) => ({ i, point: center(i) }))]
+          : (side ? [s.zones[1]] : this.deploymentAreas).map((bounds) =>
+              this.spawnSlots(bounds),
+            );
       team.forEach((type, k) => {
         const d = type === -1 ? transport : units[type];
         const requested = side ? undefined : initialCells[k];
@@ -220,9 +229,16 @@ export class Game {
             this.all.filter((u) => ferry!.includes(cell(u))).length >= 2)
         )
           throw Error("先発隊は固定の歩兵2班までです");
-        const p = (
-          advance ? [{ i: requested, point: center(requested) }] : slots
-        ).find(
+        // Balance each type first, then the overall numbers. Fall back to
+        // the other start if the preferred one is full or lacks water.
+        const candidates = advance
+          ? [{ i: requested, point: center(requested) }]
+          : slots.length === 1
+            ? slots[0]
+            : this.preferSecondArea(type)
+              ? [...slots[1], ...slots[0]]
+              : [...slots[0], ...slots[1]];
+        const p = candidates.find(
           ({ i }) =>
             (requested === undefined
               ? side ||
@@ -256,6 +272,7 @@ export class Game {
         };
         u.y = this.alt(u);
         this.all.push(u);
+        if (!side) this.initialArea[u.id] = this.areaOf(cell(u));
         if (type === -1) this.mission.transport = u;
       });
     });
@@ -264,8 +281,27 @@ export class Game {
     this.mission.evacuation?.setup(this);
     this.mission.north?.setup(this);
   }
-  private spawnSlots(side: number) {
-    const [x1, x2, z1, z2] = this.stage.zones[side];
+  private preferSecondArea(type: number) {
+    let same = 0,
+      total = 0;
+    for (const u of this.all) {
+      const area = this.initialArea[u.id];
+      if (area < 0) continue;
+      const balance = area === 0 ? 1 : -1;
+      total += balance;
+      if (u.type === type) same += balance;
+    }
+    if (same || total) return (same || total) > 0;
+    // The eastern route in the polder needs an extra tank for the detour.
+    return !!this.mission.polder && type === 1;
+  }
+  areaOf(i: number) {
+    const { x, z } = this.world.tiles[i];
+    return this.deploymentAreas.findIndex(
+      ([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d,
+    );
+  }
+  private spawnSlots([x1, x2, z1, z2]: number[]) {
     // Each stage places the zone on one shore. Keep even aircraft and
     // drones over land, reserving the adjoining water for boats.
     const ideal = {
@@ -280,6 +316,10 @@ export class Game {
         t.z <= z2 &&
         !t.cliff &&
         !t.forest &&
+        (!this.stage.deployment ||
+          (!this.world.stations.has(i) &&
+            (this.stage.mission !== "timber" ||
+              !timberStacks.some(([x, z]) => x === t.x && z === t.z)))) &&
         t.y < 28
           ? [{ i, point: center(i), water: t.water }]
           : [],
@@ -305,7 +345,8 @@ export class Game {
   }
   deploymentCells(u: Unit) {
     if (u.support || u.side || this.elapsed || !this.all.includes(u)) return [];
-    return this.spawnSlots(0)
+    return this.deploymentAreas
+      .flatMap((bounds) => this.spawnSlots(bounds))
       .filter((s) => this.freeSlot(s.i, u.d.mode, u))
       .map((s) => s.i);
   }
@@ -326,6 +367,7 @@ export class Game {
     } else if (!this.deploymentCells(u).includes(i)) return false;
     Object.assign(u, center(i));
     u.goal = center(i);
+    this.initialArea[u.id] = this.areaOf(i);
     u.y = this.alt(u);
     this.mission.north?.setup(this);
     return true;

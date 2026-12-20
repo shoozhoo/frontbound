@@ -1,5 +1,5 @@
 import { Game, type Shot, type Unit } from "./game.ts";
-import { campaign, cost, weapons } from "./world.ts";
+import { campaign, cell, cost, weapons } from "./world.ts";
 import type { Waypoint } from "./formation.ts";
 
 export const battleKey = "ridgeline.battle";
@@ -30,6 +30,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
   return {
     version,
     stage: g.stage.name,
+    splitDeployment: !!g.stage.deployment,
     planned,
     view,
     elapsed: g.elapsed,
@@ -124,7 +125,22 @@ export function restoreBattle(raw: string) {
   // Recreate the map, definitions and scenario objects as at deployment.
   // Mutate the existing instances so that the transport, patrol and objective
   // pointers held by the scenario and game all refer to the same objects.
-  const game = new Game(stage, list, planned, enemies);
+  // Old saves used one start. Validate that plan, preserve ferry assignments
+  // and rebuild only the retry positions. Live coordinates are restored below.
+  const migrate = stage.deployment && !s.splitDeployment;
+  let starts: (number | undefined)[] = planned;
+  if (migrate) {
+    const legacy = new Game(
+      { ...stage, deployment: undefined },
+      list,
+      planned,
+      enemies,
+    );
+    const landing = legacy.mission.north?.landing;
+    starts = planned.map((i) => (landing?.includes(i) ? i : undefined));
+  }
+  const game = new Game(stage, list, starts, enemies);
+  if (migrate) planned.splice(0, planned.length, ...game.team(0).map(cell));
   const m = game.mission;
   check(
     game.all.length === s.units.length && m.zones.length === s.zones.length,

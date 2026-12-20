@@ -1069,7 +1069,9 @@ export class View {
         }
         c.restore();
       }
-      g.stage.zones.forEach(([x, X, z, Z], i) => {
+      const split = g.stage.deployment;
+      (split ?? g.stage.zones).forEach(([x, X, z, Z], i) => {
+        const enemy = !split && i > 0;
         if (
           (g.mission.rescue ||
             g.mission.railway ||
@@ -1079,7 +1081,7 @@ export class View {
             g.mission.north ||
             g.mission.polder ||
             g.mission.estuary) &&
-          i
+          enemy
         )
           return;
         const corners = [
@@ -1087,20 +1089,31 @@ export class View {
           [X + 1, z],
           [X + 1, Z + 1],
           [x, Z + 1],
-        ].map(([col, row]) => this.project({ x: col * step, z: row * step }));
+        ].map(([col, row]) => {
+          const p = { x: col * step, z: row * step };
+          return this.project(p, split ? g.world.surface(p) : 0);
+        });
         const xs = corners.map((p) => p[0]);
         const a = Math.min(...xs),
           d = Math.max(...xs);
         const b = corners[0][1],
           e = corners[2][1];
-        c.fillStyle = (i ? red : cyan) + "44";
-        c.strokeStyle = i ? red : cyan;
+        c.fillStyle = (enemy ? red : cyan) + "44";
+        c.strokeStyle = enemy ? red : cyan;
         c.beginPath();
         for (const [px, py] of corners) c.lineTo(px, py);
         c.closePath();
         c.fill();
         c.stroke();
         c.fillStyle = "#06181bea";
+        if (split) {
+          const cx = (a + d) / 2;
+          const cy = (b + e) / 2;
+          c.fillRect(cx - 19, cy - 10, 38, 20);
+          c.fillStyle = cyan;
+          c.fillText(g.areaNames[i], cx, cy + 4);
+          return;
+        }
         const labelX = (a + d) / 2 > this.hud.width * 0.72 ? a - 56 : d + 56;
         c.fillRect(labelX - 50, (b + e) / 2 - 13, 100, 26);
         c.fillStyle = c.strokeStyle;

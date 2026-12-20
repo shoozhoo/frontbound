@@ -106,11 +106,11 @@ try {
       // Same chapter record, different stage 10 finishes: 55% (A) and 58% (B).
       const planned = sortie(10, 0).team(0).map(cell);
       await click("menu");
-      for (const [route, seed, grade] of [
-        ["A", 1, "勝利"],
-        ["B", 148854652, "大勝"],
+      for (const [route, seed, grade, seconds] of [
+        ["A", 34, "勝利", 373],
+        ["B", 3, "大勝", 383],
       ]) {
-        const game = sortie(10, 365, seed);
+        const game = sortie(10, seconds, seed);
         const data = encodeBattle(game, planned, {
           x: 792,
           z: 520,

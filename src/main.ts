@@ -200,7 +200,8 @@ const grading = () =>
   `主任務達成で★1 辛勝。戦力を${victoryPercent}%以上残すか、副任務を達成すると★2 勝利。副任務を達成し、戦力を${majorVictoryPercent(stage)}%以上残すと★3 大勝。`;
 const names = stages.map((s) => s.name);
 let briefingTab = 0,
-  placing = 0;
+  placing = 0,
+  placementArea = 0;
 let planned: number[] = [];
 let briefPose: (Point & { angle: number; zoom: number }) | undefined;
 const onBriefMap = () =>
@@ -309,6 +310,7 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
   briefPose = view.briefFrame = undefined;
   input.stop();
   placing = 0;
+  placementArea = 0;
   const op = operations[index];
   game = new Game(stage, list, planned);
   view.deploying = false;
@@ -361,6 +363,7 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
    <div><i></i>林の縁　車両55％・徒歩90％</div>
    <div><i></i>未舗装路　速度110％</div><div><i></i>${game.mission.polder ? "黄緑の破線は歩兵専用の木道" : game.mission.crossroads ? "生垣は歩兵のみ。黄緑の破線は畑の小道" : "密林は徒歩のみ。黄緑の破線は歩兵道"}</div></div></div>
  </div>
+ <div id="deploymentAreas" hidden></div>
  <div id="placements" hidden></div>
  <div class="briefActions">
    <div class="storyControls">
@@ -398,6 +401,7 @@ function showLine(n: number) {
   view.deploying = false;
   $(".rows").hidden = true;
   $("#placements").hidden = true;
+  $("#deploymentAreas").hidden = true;
   $(".mapname").hidden = true;
   $("#deployGrid").replaceChildren();
   const shot = story[Math.max(0, n)];
@@ -448,6 +452,7 @@ function switchBrief(tab: number) {
   view.deploying = tab === 2;
   $(".rows").hidden = view.deploying;
   $("#placements").hidden = !view.deploying;
+  $("#deploymentAreas").hidden = !view.deploying || !stage.deployment;
   $(".mapname").hidden = view.deploying;
   if (view.deploying) deploymentList();
   else {
@@ -456,10 +461,19 @@ function switchBrief(tab: number) {
   }
   resize();
 }
-function deploymentList() {
+function gridLabel(p: Point, area: number) {
+  const [x, , z] = game.deploymentAreas[area];
+  return (
+    String.fromCharCode(65 + Math.floor(p.x / step) - x) +
+    (Math.floor(p.z / step) - z + 1)
+  );
+}
+function deploymentList(previewArea?: number) {
   const team = game.team(0);
   placing = Math.min(placing, team.length - 1);
   const current = team[placing];
+  const source = game.initialArea[current.id];
+  placementArea = previewArea ?? (source < 0 ? 1 : source);
   const panel = $("#placements"),
     old = panel.scrollTop;
   const landing = game.mission.north?.landing;
@@ -468,8 +482,41 @@ function deploymentList() {
   const ferry = landing
     ? `<div class="landing"><span>東岸の旧渡し場　${deployed}/2班</span><button data-do="ferry" ${current.type !== 7 || placing >= stage.preset.length || (!across(current) && deployed >= 2) ? "disabled" : ""}>${across(current) ? "西岸に戻す" : "東岸に先行"}</button></div>`
     : "";
-  panel.innerHTML = `${ferry}<p>${landing ? "固定の歩兵5班から先発隊を選べます。" : ""}部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。</p>
-  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${across(u) ? "東岸" : String.fromCharCode(65 + Math.floor(u.x / step) - stage.zones[0][0]) + (Math.floor(u.z / step) - stage.zones[0][2] + 1)}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
+  const position = (u: Unit) => {
+    const area = game.initialArea[u.id];
+    if (area < 0) return "東岸";
+    return (
+      (stage.deployment ? game.areaNames[area] + " " : "") + gridLabel(u, area)
+    );
+  };
+  if (stage.deployment) {
+    const tabs = game.deploymentAreas.map((_, i) => {
+      const members = team.filter((u) => game.initialArea[u.id] === i);
+      const boats = members.filter((u) => u.d.mode === "boat").length;
+      return `<button data-do="area" data-i="${i}" aria-pressed="${placementArea === i}">${game.areaNames[i]}　${members.length - boats}${boats ? " ＋ " + boats + "艇" : ""}</button>`;
+    });
+    const available = game
+      .deploymentCells(current)
+      .some((k) => game.areaOf(k) === placementArea && k !== cell(current));
+    const hint = available
+      ? "青緑の点で配置"
+      : current.d.mode === "boat"
+        ? "空き水面なし"
+        : "空き地点なし";
+    $("#deploymentAreas").innerHTML =
+      `<div class="areaTabs">${tabs.join("")}</div>
+      <div class="areaHint"><b>${pad(placing + 1)} ${current.d.name}</b><span>${hint}</span></div>${ferry}`;
+  }
+  const help = stage.deployment
+    ? "部隊 → 配置先の隊 → 青緑の点の順に選択。" +
+      (current.d.mode === "boat"
+        ? "水上艇は戦闘中に別に選択します。"
+        : landing
+          ? "東岸へ渡れるのは固定の歩兵のみです。"
+          : "")
+    : `部隊を選び、${current.d.mode === "boat" ? "水上" : "地上"}の青緑の点をタップして配置します。`;
+  panel.innerHTML = `<p>${help}</p>
+  <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${placing === i}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < stage.preset.length ? "固定" : "追加"}　${position(u)}</em></button>`).join("")}</div><button data-do="autoPlace">自動配置に戻す</button>`;
   panel.scrollTop = old;
   const chosen = $(".deployRoster [aria-pressed=true]");
   if (
@@ -492,34 +539,40 @@ function gridButtons() {
   const marker = (k: number, i: number) => {
     const pos = center(k);
     const [x, y] = view.project(pos, game.world.surface(pos));
-    const label =
-      String.fromCharCode(65 + Math.floor(pos.x / step) - stage.zones[0][0]) +
-      (Math.floor(pos.z / step) - stage.zones[0][2] + 1);
+    const label = gridLabel(pos, placementArea);
     return `<button class="${i < 0 ? "vacant" : i === placing ? "chosenPin" : "occupied"}" style="left:${x}px;top:${y}px;--sz:${size}px" data-do="${i < 0 ? "locate" : "piece"}" data-i="${i < 0 ? k : i}" aria-label="${i < 0 ? active.d.name + "を" + label + "に配置" : team[i].d.name + pad(i + 1) + "を選択"}">${i < 0 ? "" : pad(i + 1)}</button>`;
   };
-  const [x1, x2, z1, z2] = stage.zones[0];
+  const [x1, x2, z1, z2] = game.deploymentAreas[placementArea];
   let axes = "";
-  const axis = (i: number, j: number, t: string) => {
+  // Keep the column labels above the highest point on the first row.
+  const surface = (x: number, z: number) =>
+    stage.deployment
+      ? game.world.surface({ x: (x + 0.5) * step, z: (z + 0.5) * step })
+      : 7;
+  let top = 0;
+  for (let x = x1; x <= x2; x++) top = Math.max(top, surface(x, z1));
+  const axis = (i: number, j: number, h: number, t: string) => {
     const [x, y] = view.project(
       { x: (i + 0.5) * step, z: (j + 0.5) * step },
-      7,
+      h,
     );
     return `<span style="left:${x}px;top:${y}px">${t}</span>`;
   };
   for (let x = x1; x <= x2; x++)
-    axes += axis(x, z1 - 1, String.fromCharCode(65 + x - x1));
-  for (let z = z1; z <= z2; z++) axes += axis(x1 - 1, z, String(z - z1 + 1));
+    axes += axis(x, z1 - 1, top, String.fromCharCode(65 + x - x1));
+  const rowX =
+    game.mission.north?.landing && placementArea === 0 ? x2 + 1 : x1 - 1;
+  for (let z = z1; z <= z2; z++)
+    axes += axis(rowX, z, surface((x1 + x2) / 2, z), String(z - z1 + 1));
   grid.innerHTML =
     axes +
     game
       .deploymentCells(active)
-      .filter((k) => !occupied.includes(k))
+      .filter((k) => game.areaOf(k) === placementArea && !occupied.includes(k))
       .map((k) => marker(k, -1))
       .join("") +
     occupied
-      .map((k, i) =>
-        game.mission.north?.landing?.includes(k) ? "" : marker(k, i),
-      )
+      .map((k, i) => (game.areaOf(k) === placementArea ? marker(k, i) : ""))
       .join("");
 }
 function changeRoster(type: number, add: boolean) {
@@ -633,7 +686,7 @@ function resize() {
         80,
         (portrait ? r.top : H) - top - (view.deploying || portrait ? 0 : 42),
       );
-    const [x1, x2, z1, z2] = stage.zones[0];
+    const [x1, x2, z1, z2] = game.deploymentAreas[placementArea];
     const x = view.deploying ? ((x1 + x2 + 1) * step) / 2 : 512;
     const z = view.deploying ? ((z1 + z2 + 1) * step) / 2 : 512;
     const deploymentWidth = Math.max(
@@ -652,7 +705,13 @@ function resize() {
     if (!view.deploying) view.briefFrame = { cx, cy, fit };
     view.angle = pose?.angle ?? 0;
     view.span = fit / (pose?.zoom ?? 1);
-    const height = view.deploying ? 8 : game.mission.rescue ? 75 : 15;
+    const height = view.deploying
+      ? stage.deployment
+        ? game.world.surface({ x, z })
+        : 8
+      : game.mission.rescue
+        ? 75
+        : 15;
     // Align the same world point with the visible map after a tab or size change.
     const anchor = view.ground(cx, cy);
     view.x += (pose?.x ?? x) - anchor.x;
@@ -1641,10 +1700,14 @@ document.addEventListener("click", (e) => {
     case "advance":
       switchBrief(briefingTab < 0 ? 1 : (briefingTab + 1) % 3);
       break;
+    case "area":
+      deploymentList(i);
+      resize();
+      break;
     case "piece":
       placing = i;
       deploymentList();
-      gridButtons();
+      resize();
       break;
     case "locate":
       if (game.reposition(game.team(0)[placing], i)) {
@@ -1656,8 +1719,10 @@ document.addEventListener("click", (e) => {
       const landing = game.mission.north!.landing!;
       const team = game.team(0),
         unit = team[placing];
+      const vacancies = game.deploymentCells(unit);
       const slot = landing.includes(cell(unit))
-        ? game.deploymentCells(unit)[0]
+        ? (vacancies.find((k) => game.areaOf(k) === placementArea) ??
+          vacancies[0])
         : landing.find((k) => !team.some((u) => cell(u) === k));
       if (slot !== undefined && game.reposition(unit, slot)) {
         deploymentList();

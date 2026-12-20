@@ -91,17 +91,12 @@ export class Polder {
       radio
     );
   }
-  // Split by type, preserving assignments when units are lost or repositioned.
   detachment(g: Game, east: boolean) {
-    const counts = new Map<number, number>();
-    return g.all.filter((u) => {
-      if (u.side || u.d.mode === "boat") return false;
-      const index = counts.get(u.type) ?? 0;
-      counts.set(u.type, index + 1);
-      const toEast =
-        u.type === 1 || u.type === 3 ? index % 2 === 0 : index % 2 === 1;
-      return u.hp && toEast === east;
-    });
+    return g
+      .team(0)
+      .filter(
+        (u) => u.d.mode !== "boat" && g.initialArea[u.id] === Number(east),
+      );
   }
   cpu(g: Game) {
     const enemy = g.all.filter((u) => u.side);

@@ -3781,3 +3781,83 @@ test("10 both crossings carry vehicles and boats can navigate under them without
     );
   }
 });
+
+test("large stages balance two starts, including full rosters and water-only boats", () => {
+  for (const [index, stage] of campaign.entries()) {
+    const fixed = new Game(stage, stage.preset);
+    if (index < 6) {
+      assert.deepEqual(fixed.deploymentAreas, [stage.zones[0]]);
+      continue;
+    }
+    assert.equal(fixed.deploymentAreas.length, 2);
+    for (const area of [0, 1])
+      assert.equal(
+        fixed.initialArea.filter((a) => a === area).length,
+        stage.preset.length / 2,
+      );
+    for (const type of stage.available) {
+      const list = [...stage.preset];
+      while (cost(list) + units[type].cost <= stage.budget) list.push(type);
+      const g = new Game(stage, list);
+      const allies = g.team(0);
+      for (const u of allies) {
+        const i = cell(u);
+        assert.ok(g.initialArea[u.id] >= 0);
+        assert.ok(!g.world.stations.has(i));
+        assert.equal(g.initialArea[u.id], g.areaOf(i));
+        assert.equal(g.world.tiles[i].water, u.d.mode === "boat");
+        assert.ok(g.world.mainRegion(u.d.mode).has(i));
+        assert.ok(
+          allies.every((v) => v === u || dist(u, v) >= step * Math.SQRT2),
+        );
+      }
+      assert.deepEqual(g.team(1).map(cell), fixed.team(1).map(cell));
+    }
+  }
+});
+
+test("changing starts changes battle shortcuts and survives movement, losses, reload and retry", () => {
+  for (const stage of campaign.slice(6)) {
+    const g = new Game(stage, stage.preset);
+    const [unit, other] = g.team(0);
+    const east = (game: Game) =>
+      (
+        game.mission.polder?.detachment(game, true) ??
+        game.mission.north!.detachment(game, 1)
+      ).map((u) => u.id);
+    assert.ok(!east(g).includes(unit.id));
+    const newSpot = g.deploymentCells(unit).find((i) => g.areaOf(i) === 1)!;
+    assert.ok(g.reposition(unit, newSpot));
+    const plan = g.team(0).map(cell);
+    assert.ok(east(g).includes(unit.id));
+    const retry = new Game(stage, stage.preset, plan);
+    assert.deepEqual(east(retry), east(g));
+    Object.assign(unit, center(0));
+    other.hp = 0;
+    g.elapsed = 5;
+    assert.ok(east(g).includes(unit.id));
+    assert.ok(!east(g).includes(other.id));
+    const saved = restoreBattle(encodeBattle(g, plan, savedView));
+    assert.deepEqual(east(saved.game), east(g));
+    assert.deepEqual(saved.planned, plan);
+    assert.equal(cell(saved.game.all[unit.id]), 0);
+  }
+});
+
+test("single-start autosaves preserve live positions and forward infantry when retry plans are split", () => {
+  for (const stage of campaign.slice(6)) {
+    const old = new Game({ ...stage, deployment: undefined }, stage.preset);
+    const landing = old.mission.north?.landing;
+    if (landing) assert.ok(old.reposition(old.all[0], landing[0]));
+    const plan = old.team(0).map(cell);
+    old.elapsed = 10;
+    const data = JSON.parse(encodeBattle(old, plan, savedView));
+    delete data.splitDeployment;
+    const { game, planned } = restoreBattle(JSON.stringify(data));
+    assert.deepEqual(game.team(0).map(cell), plan);
+    assert.equal(game.elapsed, 10);
+    const retry = new Game(stage, stage.preset, planned);
+    assert.ok(retry.initialArea.includes(0) && retry.initialArea.includes(1));
+    if (landing) assert.deepEqual(retry.mission.north!.state.forward, [0]);
+  }
+});

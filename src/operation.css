@@ -1078,3 +1078,29 @@ dialog.debrief {
   .briefCamera { gap: 3px; }
   .briefCamera button:nth-child(odd):not(:first-child) { margin-left: 0; }
 }
+
+.areaTabs,
+.areaHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.areaTabs button {
+  flex: 1;
+  min-height: 36px;
+  font-size: 14px;
+}
+.areaTabs button[aria-pressed="true"] {
+  background: #17443f;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.areaHint {
+  margin: 5px 0;
+  font-size: 13px;
+  color: var(--mint);
+}
+.areaHint b {
+  color: #e4f1f4;
+}

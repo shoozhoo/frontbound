@@ -101,6 +101,7 @@ function missionKind(kind: string) {
 }
 export const campaign = data.campaign.map((s) => ({
   ...s,
+  deployment: s.deployment,
   random: s.random as number[],
   mission: missionKind(s.mission),
 }));
@@ -127,7 +128,11 @@ export function validate(s: Stage) {
     !s.fixed.length ||
     ![s.time, s.cpu, s.budget].every((n) => Number.isInteger(n) && n > 0) ||
     s.zones.length !== 2 ||
-    s.zones.some(
+    (s.deployment &&
+      (s.deployment.length !== 2 ||
+        (s.deployment[0][1] >= s.deployment[1][0] &&
+          s.deployment[0][3] >= s.deployment[1][2]))) ||
+    [...s.zones, ...(s.deployment ?? [])].some(
       ([a, b, c, d]) =>
         ![a, b, c, d].every((v) => Number.isInteger(v) && v >= 0 && v < grid) ||
         a > b ||

@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Batch } from "./terrain";
 import type { World } from "./world";
-import { point } from "./north";
+import { point, timberStacks } from "./north";
 
 // All three sites use the same world coordinates as the navigation grid.
 export function northernScenery(
@@ -28,19 +28,7 @@ export function northernScenery(
   if (w.map.id === 10) {
     const log = new T.CylinderGeometry(0.35, 0.35, 1, 9).rotateZ(Math.PI / 2);
     // Cut timber stacked in alternating rows with lighter sawn ends.
-    for (const [a, c] of [
-      [28, 55],
-      [28, 57],
-      [29, 57],
-      [28, 58],
-      [33, 53],
-      [33, 54],
-      [33, 55],
-      [12, 23],
-      [49, 32],
-      [50, 33],
-      [25, 46],
-    ]) {
+    for (const [a, c] of timberStacks) {
       const p = point(a, c),
         y = w.surface(p);
       ctx.fillStyle = "#ad8b5d99";

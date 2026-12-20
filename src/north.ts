@@ -5,6 +5,19 @@ import type { Mission } from "./missions.ts";
 type Zone = Mission["zones"][number];
 const at = (x: number, z: number) => z * grid + x;
 export const point = (x: number, z: number) => center(at(x, z));
+export const timberStacks = [
+  [28, 55],
+  [28, 57],
+  [29, 57],
+  [28, 58],
+  [33, 53],
+  [33, 54],
+  [33, 55],
+  [12, 23],
+  [49, 32],
+  [50, 33],
+  [25, 46],
+];
 const secure = (z: Zone) => z.owner === 0 && !z.contested && z.claim !== 1;
 const entered = (z: Zone) => z.claim === 0 || z.contested || z.owner === 0;
 
@@ -70,14 +83,11 @@ export abstract class NorthernBattle {
         .map((u) => u.id);
   }
   detachment(g: Game, i: number) {
-    const counts = new Map<number, number>();
-    return g.all.filter((u) => {
-      if (u.side || u.d.mode === "boat") return false;
-      const n = counts.get(u.type) ?? 0;
-      counts.set(u.type, n + 1);
+    return g.team(0).filter((u) => {
+      if (u.d.mode === "boat") return false;
       const advance = this.state.forward.includes(u.id);
-      if (i === 2) return !!u.hp && (this.landing ? advance : u.type === 7);
-      return !!u.hp && !advance && n % 2 === i;
+      if (i === 2) return this.landing ? advance : u.type === 7;
+      return !advance && g.initialArea[u.id] === i;
     });
   }
   protected enemies(g: Game) {
