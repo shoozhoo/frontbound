@@ -68,6 +68,37 @@ try {
     assert.equal(await page.textContent(".site.current .mapText"), name);
   }
   await shot("campaign5");
+  // Simulate a returning player with independent records for both old lists.
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("ridgeline");
+        request.onsuccess = () => {
+          const tx = request.result.transaction("data", "readwrite");
+          tx.objectStore("data").put(
+            { trialStars: [3, 3, 3], campaignStars: [0, 2, 1, 3] },
+            "profile",
+          );
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+  await page.reload();
+  await page.waitForSelector(".stage");
+  assert.equal(await page.innerText("footer b"), "3 / 10");
+  assert.deepEqual(
+    await page
+      .locator(".stage")
+      .evaluateAll((items) =>
+        items.map((el) => el.querySelectorAll(".gold").length),
+      ),
+    [0, 2, 1, 3, 0, 0, 0, 0, 0, 0],
+  );
+  assert.doesNotMatch(
+    await page.textContent(".cards"),
+    /未クリア|敗北|辛勝|勝利|大勝/,
+  );
   for (const [width, height] of [
     [390, 844],
     [320, 568],
@@ -81,8 +112,31 @@ try {
     const layout = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
       const map = box(".country"),
-        list = box(".cards");
+        list = box(".cards"),
+        footer = box("footer");
       return {
+        progress:
+          !footer.height ||
+          (footer.top >= box(".dispatch").bottom &&
+            footer.left >= box("[data-do=prepare]").right),
+        stars: [...document.querySelectorAll(".stage")].every((card) => {
+          const stars = card.querySelectorAll(".stars svg");
+          const rect = card.getBoundingClientRect();
+          return (
+            stars.length === 3 &&
+            [...stars].every((star) => {
+              const r = star.getBoundingClientRect();
+              return (
+                r.width >= 10 &&
+                r.height >= 10 &&
+                r.left >= rect.left &&
+                r.right <= rect.right &&
+                r.top >= rect.top &&
+                r.bottom <= rect.bottom
+              );
+            })
+          );
+        }),
         inside:
           box(".stage").top >= box("header").bottom - 1 &&
           box("[data-do=prepare]").bottom <= innerHeight,
@@ -90,37 +144,10 @@ try {
       };
     });
     assert.ok(
-      layout.inside && layout.separate,
+      layout.progress && layout.stars && layout.inside && layout.separate,
       JSON.stringify({ width, layout }),
     );
   }
-  // Simulate a returning player with independent records for both old lists.
-  await page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const request = indexedDB.open("ridgeline");
-        request.onsuccess = () => {
-          const tx = request.result.transaction("data", "readwrite");
-          tx.objectStore("data").put(
-            { trialStars: [3, 3, 3], campaignStars: [0, 2, 1, 0] },
-            "profile",
-          );
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-  );
-  await page.reload();
-  await page.waitForSelector(".stage");
-  assert.equal(await page.innerText("footer b"), "2 / 10");
-  assert.deepEqual(
-    await page
-      .locator(".stage")
-      .evaluateAll((items) =>
-        items.map((el) => el.querySelectorAll(".gold").length),
-      ),
-    [0, 2, 1, 0, 0, 0, 0, 0, 0, 0],
-  );
   await click("settings");
   await page.selectOption("#quality", "0.7");
   await page.uncheck("#meter");
@@ -186,7 +213,7 @@ try {
   await page.reload();
   await page.waitForSelector(".stage.selected");
   assert.equal(await page.locator(".stage:enabled").count(), 10);
-  assert.equal(await page.innerText("footer b"), "2 / 10");
+  assert.equal(await page.innerText("footer b"), "3 / 10");
   console.log(
     "Campaign selection, map, legacy scores, touch, retry and reload OK",
   );

@@ -202,8 +202,8 @@ try {
   await click("menu");
   await p.reload();
   await p.waitForSelector(".storyStage.selected");
-  assert.doesNotMatch(await p.innerText(".storyStage.selected"), /未クリア/);
-  assert.match(await p.innerText(".stage[data-i='1']"), /未クリア/);
+  assert.ok((await p.locator(".storyStage.selected .stars .gold").count()) > 0);
+  assert.equal(await p.locator(".stage[data-i='1'] .stars .gold").count(), 0);
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

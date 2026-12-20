@@ -182,7 +182,7 @@ const unlocked = (i: number) =>
   Number.isInteger(i) && i >= 0 && i < stages.length;
 function stars(n: number) {
   return (
-    '<span class="stars">' +
+    `<span class="stars" role="img" aria-label="星${n}個／3個">` +
     [1, 2, 3]
       .map(
         (i) =>
@@ -218,7 +218,7 @@ function menu() {
        s,
        i,
      ) => `<button data-do="stage" data-i="${i}" class="stage storyStage ${index === i ? "selected" : ""}" ${unlocked(i) ? "" : "disabled"}>
- <strong>${stageCode(i)}</strong><div>${s.name}<em>${s.theme.split("・")[0]}　·　${best(i) ? grades[best(i)] : "未クリア"}</em></div>${unlocked(i) ? stars(best(i)) : icon("lock-keyhole")}</button>`,
+ <strong>${stageCode(i)}</strong><div><span class="stageName">${s.name}</span><em>${s.theme.split("・")[0]}</em></div>${unlocked(i) ? stars(best(i)) : icon("lock-keyhole")}</button>`,
    )
    .join("")}</div>
  <div class="stats"><div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div></div>
