@@ -916,6 +916,30 @@
           grid-template-columns: 1fr;
         }
       }
+      #endingTrial, #tryEnding { color: var(--mint); margin-bottom: 10px; }
+      .endingGrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .endingTask {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .endingTask input { width: 18px; height: 18px; accent-color: var(--mint); flex: none; }
+      .endingTask small { display: block; line-height: 1.55; }
+      .endingTask:has(:checked) { background: #183837; color: var(--mint); }
+      #endingResult { background: #1b2b34; padding: 16px; border-top: 2px solid var(--sand); }
+      .endingTitle { display: block; color: var(--sand); margin: 12px 0 6px; }
+      #endingResult .aftermath { margin: 10px 0 0; }
+      @media (max-width: 760px) {
+        .endingGrid { grid-template-columns: 1fr; }
+      }
     </style>
   </head>
   <body>
@@ -1321,7 +1345,7 @@
           "坑口を敵だけが連続20秒占有、または必要帰還数を下回る。",
           "生存する全地上部隊を帰還させ、損失を1隊以内に抑える。",
           "谷を一つずつ守るには、検車場を出る時点で二手に分かれる必要がある。西の岩棚には車両がすれ違える退避所がある。山腹の横道は歩兵だけが通れる。",
-          "トンネルを抜けた先で、ミナが道端に座っていた。こちらがライトを二度つけると、立ち上がって、空いている駐車場所へ誘導してくれた。\n\n「北へ戻る便は、いつ出ますか」\n荷台から降りた人に聞かれて、ミナは首を振った。峠の北はもう連邦軍の手にあった。\n\nその朝、第7中隊が南で最初に受けた仕事は、学校の机を廊下に出して、教室に寝床を作ることだった。",
+          "最後の避難車がトンネルに入った。九分間、入口を守った第7中隊にも、ようやく撤退の命令が出た。南口でミナが一台ずつ車を数えていた。",
         ],
         [
           "11B",
@@ -1416,7 +1440,7 @@
           "復旧前の歩兵全滅、または制限時間超過。",
           "放送開始後、南の帰還路を一度も奪われない。",
           "第1戦と同じ地形。今度は監視所からさらに北へ進む。南の帰還路には第1戦の南の基地が使われる。",
-          "停戦の翌朝、当直の兵が無線の音量を上げた。\n「こちら第7監視所。午前五時四十分、定時連絡です」\n「受信した。続けてくれ」\n「……以上です。今朝は、特にありません」\n\n停戦から四日後、峠の南を出た路線バスが、国境の検問所で止まった。運転席にはミナがいた。\n警備兵が新しい遮断機を上げた。ミナはライトを二度つけ、ゆっくりとバスを発進させた。",
+          "九十秒の停戦放送が終わった。第7監視所の無線に、初めてドラヴェン軍の声が入った。\n「放送を確認した。こちらも射撃をやめる」",
         ],
       ];
       // 00..99 grid coordinates, x eastward and y southward. Terrain primitives
@@ -4199,7 +4223,7 @@
               event:
                 "トンネルが開き、自軍も通れる。「第7中隊、基地に戻れ」。帰還した隊の名前が一つずつ無線から消える。",
               action:
-                "半数で帰還確定が可能。全員を待つ間も坑口を守る必要がある。最後の味方が抜けた瞬間に判定し、残した部隊も含めて結果に名前を出す。",
+                "半数で帰還確定が可能。全員を待つ間も坑口を守る必要がある。最後の味方が抜けた瞬間に判定し、残した部隊も含めて結果に名前を出す。これまでの救援と今回の帰還状況で、峠へ迎えの車を出せるかが変わる。",
               marks: "a5068最後の隊 o5081坑口 x5094帰還 e6559追撃",
               threat: "6559 5068 5081",
               convoy: "5068 5081 5094",
@@ -4428,7 +4452,7 @@
               event:
                 "放送の背後で南の帰還路に警報。どちらかの回線が争奪・喪失になると放送は中断し、再確保すると続きから流れる。",
               action:
-                "残る敵を追うか、守る二地点と帰路に残るか。90秒で敵味方の銃声が順に消える。停戦を確認し、翌朝の定時連絡の場面に移る。",
+                "残る敵を追うか、守る二地点と帰路に残るか。90秒で敵味方の銃声が順に消える。停戦を確認する。南の帰還路と、北上中に守った道の状況で、住民がいつ帰れるかが変わる。",
               marks:
                 "o5214検問所 o4646監視所 q3686帰還路 e2253残存隊 a3869友軍",
               threat: "2253 3869 3686",
@@ -4674,6 +4698,7 @@
         by("brief").innerHTML = `<div class="kicker">作戦の背景</div>
  <p class="intro">${s.story}</p>
  ${s.chapter === 2 ? '<button id="front">他の戦線の報告・分岐を試す</button>' : ""}
+ ${s.i >= 10 ? '<button id="tryEnding">副任務を切り替えて結末を試す</button>' : ""}
  <div class="conditions"><div class="row" style="margin-bottom:8px"><h3>${s.mission}</h3><small>制限 ${s.minutes} 分</small></div>
  <p><b style="color:var(--sand)">主任務</b>${s.win}${[2, 6, 7, 8, 9, 15, 18].includes(i) ? "敵全滅でも勝利。" : ""}</p>
  <p><b style="color:var(--mint)">副任務　★ 大勝条件の一つ</b>${s.bonus}</p>
@@ -4683,10 +4708,11 @@
  <div class="team"><div class="row"><h3>出撃編成</h3><strong style="color:var(--mint)">追加予算　${s.budget}</strong></div>
  <p><small>固定　</small>${base}</p>
  <div class="labels"><small>追加候補</small>${s.options.map((k) => `<span class="chip">${unitNames[k]} <b>${costs[k]}</b></span>`).join("")}</div></div>
- <details open><summary>${storyHeading(s)}　<small>原稿案</small></summary><p class="aftermath">${s.after}</p>
+ <details open><summary>${s.id.startsWith("15") ? "二つのエンディング" : "戦闘後の物語"}　<small>原稿案</small></summary>${storyText(s)}
  <button id="readAll">全20戦の原稿を通して読む</button></details>`;
         by("readAll").onclick = readAftermath;
         if (by("front")) by("front").onclick = frontPreview;
+        if (by("tryEnding")) by("tryEnding").onclick = () => endingPreview(s.id.at(-1));
         const prev = i === 15 ? 9 : i - 1;
         by("turn").innerHTML =
           `${i ? ref(stages[prev], "←") : '<span class="muted">全20戦の作戦地図集　／　本編設計案</span>'}
@@ -4698,10 +4724,92 @@
         window.scrollTo(0, 0);
       }
       window.addEventListener("hashchange", show);
-      function storyHeading(s) {
-        if (s.id === "15A") return "エンディング「帰還」";
-        if (s.id === "15B") return "エンディング「夜明け」";
-        return "戦闘後の物語";
+      const endings = {
+        A: [
+          {
+            title: "帰還",
+            text: "峠の北をドラヴェン軍が占領した。南では、学校の教室を避難所に変える作業が始まった。\n\n「北へ戻る便は、いつ出ますか」\nミナは首を振った。バスの行き先を白い紙で覆い、代わりに『小学校』と書いた。\n\nその晩、黒板に北の村の名前が並んだ。第7中隊の兵たちは、家族を捜しに来た人を隣の教室まで案内した。",
+          },
+          {
+            title: "迎えの灯",
+            text: "峠の北はドラヴェン軍の手に落ちた。両軍の交渉で、日没までの二時間だけ、北口に残った住民を迎えに行けることになった。\n\n「運転手はいる。道を知ってる人、乗ってくれない？」\n支谷で助けた誘導員が助手席に飛び乗った。帰ってきた第7中隊が、トンネルの両側に立って車を通した。\n\n夕方、暗い穴の奥でライトが二度またたいた。ミナの後ろに、もう一台。さらにもう一台。",
+          },
+        ],
+        B: [
+          {
+            title: "国境郵便",
+            text: "停戦から一週間。国境までの道を通れるのは、まだ両軍が認めた連絡車だけだった。ミナは座席に郵便袋を積み、検問所まで毎朝一往復した。\n\n谷の救護所で母親を捜していた青年に、ようやく返事が届いた。封筒には、峠の南の小学校の住所があった。\n\n「迎えに来なくていいよ。バスが出たら、私のほうから帰ります」",
+          },
+          {
+            title: "夜明け",
+            text: "翌朝、国境から定時連絡が入った。\n「こちら第7監視所。午前五時四十分」\n「受信した。続けてくれ」\n「……以上です。今朝は、特にありません」\n\n停戦から四日後。峠の南から来た最初の路線バスを、谷の救護所に「母を捜しています」と書き残した青年が待っていた。運転席のミナがライトを二度つけた。\n\n一番前の席で、母親が両手を振っていた。",
+          },
+        ],
+      };
+      const endingRule = "第11〜14戦のうち3戦以上で副任務を達成し、第15戦でも副任務を達成すると、二つ目の結末へ。";
+      function storyText(s) {
+        const scene = `<p class="aftermath">${s.after}</p>`;
+        if (!s.id.startsWith("15")) return scene;
+        const route = s.id.at(-1);
+        return scene + `<small>${endingRule}</small>` + endings[route]
+          .map((end, i) => `<strong class="endingTitle">${route}${i + 1}　${end.title}</strong>
+            <p class="aftermath">${end.text}</p>`).join("");
+      }
+
+      // A and B have separate records. The atlas assumes five cleared missions.
+      const bonusRecords = new Set();
+      const consequences = {
+        A: {
+          early: "南へ逃れた人の輸送に手いっぱいで、峠へ戻す車と人をそろえられない。",
+          last: "峠を守った部隊の再編に時間がかかり、迎えの車を出せなかった。",
+          both: "車と案内役がそろい、峠を守る部隊も戻った。もう一度、迎えに行ける。",
+        },
+        B: {
+          early: "北へ続く道の安全確認が遅れ、住民を乗せて走れる区間がつながらない。",
+          last: "放送中に南の帰還路を奪われた。安全を確認するまで路線バスは運休だ。",
+          both: "北へ続く道と監視所への帰還路がつながり、住民を乗せたバスが走れる。",
+        },
+      };
+      function endingPreview(route) {
+        const missions = stages.filter((s) => s.id.endsWith(route));
+        modal("分岐後の5戦とエンディング", `<div class="content">
+          <div class="tabs">
+            <button data-route="A">A　最後の峠</button>
+            <button data-route="B">B　反転攻勢</button>
+          </div>
+          <p>${endingRule}</p>
+          <p class="muted">5戦ともクリアした想定です。達成した副任務にチェックを入れてください。ゲームの記録は変わりません。</p>
+          <div class="endingGrid">
+            <div id="endingTasks">${missions.map((s) => `
+              <label class="endingTask"><input type="checkbox" value="${s.id}" ${bonusRecords.has(s.id) ? "checked" : ""}>
+              <span>${s.id}　${s.title}<small>${s.bonus}</small></span></label>`).join("")}
+            </div>
+            <section id="endingResult" aria-live="polite"></section>
+          </div>
+        </div>`);
+        function updateEnding() {
+          const count = missions.slice(0, 4).filter((s) => bonusRecords.has(s.id)).length;
+          const final = missions[4];
+          const last = bonusRecords.has(final.id);
+          const index = count >= 3 && last ? 1 : 0;
+          const end = endings[route][index];
+          const reason = consequences[route][count < 3 ? "early" : last ? "both" : "last"];
+          by("endingResult").innerHTML = `<small>第11〜14戦　${count} / 4　　最終戦　${last ? "達成" : "未達"}</small>
+            <h3 class="endingTitle">${route}${index + 1}　${end.title}</h3>
+            <p class="aftermath">${final.after}</p>
+            <p style="color:var(--mint)">${reason}</p>
+            <p class="aftermath">${end.text}</p>`;
+        }
+        for (const tab of by("body").querySelectorAll("[data-route]")) {
+          tab.setAttribute("aria-pressed", tab.dataset.route === route);
+          tab.onclick = () => endingPreview(tab.dataset.route);
+        }
+        by("endingTasks").onchange = ({ target }) => {
+          if (target.checked) bonusRecords.add(target.value);
+          else bonusRecords.delete(target.value);
+          updateEnding();
+        };
+        updateEnding();
       }
       const frontReports = [
         [
@@ -4786,7 +4894,9 @@
             });
           const [branch, message] = frontOrder(frontGrades);
           by("command").innerHTML =
-            `<b>開戦12日目　北部軍からの命令</b><p>${message}</p>${ref(stages[branch === "A" ? 10 : 15], branch === "A" ? "A　総撤退 →" : "B　北進 →")}`;
+            `<b>開戦12日目　北部軍からの命令</b><p>${message}</p>${ref(stages[branch === "A" ? 10 : 15], branch === "A" ? "A　総撤退 →" : "B　北進 →")}
+            <button id="followRoute">${branch}ルートの結末を試す</button>`;
+          by("followRoute").onclick = () => endingPreview(branch);
         }
         for (const button of by("body").querySelectorAll("button"))
           button.onclick = () => {
@@ -4801,13 +4911,12 @@
         modal(
           "戦闘後の物語　／　原稿案",
           `<div id="reading" class="content">
-          <p class="muted">共通の10戦に続き、通常ルートと大勝ルートの結末を掲載しています。各戦の題名を押すと作戦図を開きます。</p>
+          <p class="muted">共通の10戦に続き、A・Bそれぞれの最終戦に二つずつ、計四つの結末を掲載しています。各戦の題名を押すと作戦図を開きます。</p>
           ${stages
             .map(
               (s) => `<section>
           <h3><a href="#${s.id}">${s.id}　${s.title}</a>　<small>${s.i < 10 ? "共通" : s.i < 15 ? "通常ルート" : "大勝ルート"}</small></h3>
-          ${s.id.startsWith("15") ? `<strong>${storyHeading(s)}</strong>` : ""}
-          <p class="aftermath">${s.after}</p>
+          ${storyText(s)}
           ${s.chapter === 2 ? `<p><b>勝利　${frontReports[s.i - 6][0]}</b>　${frontReports[s.i - 6][2]}</p><p><b>大勝　${frontReports[s.i - 6][0]}</b>　${frontReports[s.i - 6][4]}</p>` : ""}</section>`,
             )
             .join("")}</div>`,
@@ -4880,10 +4989,12 @@
           `<div class="content atlas"><div>
  <div class="tabs"><button id="A">A　通常ルート</button><button id="B">B　大勝ルート</button></div>
  <div id="nation"></div><p class="muted">番号を選ぶと作戦詳細を開きます。緑は共通戦、黄は分岐後の戦場、白は閲覧中の戦場です。</p></div>
- <section><h3>最後の峠　／　全15戦</h3><p>北のドラヴェン連邦が国境を越えた。エルディア共和国の第7独立機動中隊は、白峰峠を越える避難路を守りながら南下する。国境で聞いた無線と、輸送隊長ミナの二度の灯が、二つの結末をつなぐ。</p>
+ <section><h3>最後の峠　／　全15戦</h3><p>北のドラヴェン連邦が国境を越えた。エルディア共和国の第7独立機動中隊は、白峰峠を越える避難路を守りながら南下する。第10戦で進路が分かれ、その後の5戦で四つの結末のどれを迎えるかが決まる。</p>
  <h3>01–10　共通</h3><p>国境の異変を調べ、平野から渓谷、河口へと後退する。北湖で第3戦車中隊と第5歩兵中隊、森で第12小隊と合流。双峰を取り返し、白峰の敵司令部へ攻め込む。</p>
  <div id="branch"></div>
- <h3>分岐条件案</h3><p>第3章の07〜10をクリアし、07〜09か08〜10の3戦連続で大勝するとBへ。それ以外はAへ。各戦の最高評価で判定し、再挑戦も可能。01〜06の評価は問わない。</p><button id="frontTrial">他の戦線の報告・分岐を試す</button></section></div>`,
+ <h3>分岐条件案</h3><p>第3章の07〜10をクリアし、07〜09か08〜10の3戦連続で大勝するとBへ。それ以外はAへ。各戦の最高評価で判定し、再挑戦も可能。01〜06の評価は問わない。</p><button id="frontTrial">他の戦線の報告・分岐を試す</button>
+ <h3>第15戦のあと</h3><p>${endingRule}</p>
+ <button id="endingTrial">四つの結末を試す</button></section></div>`,
         );
         function update(b) {
           const list = stages.filter(
@@ -4892,9 +5003,10 @@
           by("A").setAttribute("aria-pressed", !b);
           by("B").setAttribute("aria-pressed", b);
           by("branch").innerHTML = b
-            ? "<h3>11B–15B　反転攻勢　／　夜明け</h3><p>合同反撃に成功し、第12小隊と湖の両岸から北進。橋が閉鎖された翠嶺渓谷を抜け、初戦の監視所から停戦を伝える。14・15は再訪地点から番号をずらして表示。</p>"
-            : "<h3>11A–15A　最後の峠　／　帰還</h3><p>峠の南へ撤退する。誘導員を救出し、行方の分からない住民を迎えに戻る。最終戦では車列を守った後、中隊自身も山を下りる。</p>";
+            ? "<h3>11B–15B　反転攻勢　／　国境郵便・夜明け</h3><p>合同反撃に成功し、第12小隊と湖の両岸から北進。橋が閉鎖された翠嶺渓谷を抜け、初戦の監視所から停戦を伝える。14・15は再訪地点から番号をずらして表示。</p>"
+            : "<h3>11A–15A　最後の峠　／　帰還・迎えの灯</h3><p>峠の南へ撤退する。誘導員を救出し、行方の分からない住民を迎えに戻る。最終戦では車列を守った後、中隊自身も山を下りる。</p>";
           by("nation").innerHTML = national(list);
+          by("endingTrial").onclick = () => endingPreview(b ? "B" : "A");
         }
         by("frontTrial").onclick = frontPreview;
         by("A").onclick = () => update(false);
