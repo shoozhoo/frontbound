@@ -143,7 +143,7 @@
 本編第1〜10戦から自由に選べます。作戦完了数にはこの10戦の最高評価だけを使います。
 
 1. [国全図](docs/stage05/home.jpg)の番号または一覧で戦場を選び、「ブリーフィングへ」を押します。
-2. 最初の[作戦概要](docs/stage01/summary.jpg)で戦況、今回の任務、勝利条件、制限時間、敗北条件を確認します。「無線を読む」で[現地の交信](docs/stage01/story.jpg)を読み進めるか、「作戦地図へ」または Esc で直接[作戦地図](docs/stage01/brief.jpg)に移ります。地図では赤いひし形が敵の予想位置、矢印が予想進路です。副任務と詳しいルールも確認できます。戦闘中は[左上の「勝利条件」](docs/stage01/battle-goal.jpg)を押すと時間が止まり、[勝利・敗北条件と残り時間](docs/stage01/battle-conditions.jpg)を確認できます。閉じた後も一時停止は続きます。左下の「再開」で戦闘を続けます。
+2. 最初の[作戦概要](docs/stage01/summary.jpg)で戦況、今回の任務、勝利条件、制限時間、敗北条件を確認します。「無線を読む」で[現地の交信](docs/stage01/story.jpg)を確認できます。矢印の左が話している人、右が呼びかけている相手です。「作戦地図へ」または Esc で直接[作戦地図](docs/stage01/brief.jpg)に移ります。地図では赤いひし形が敵の予想位置、矢印が予想進路です。副任務と詳しいルールも確認できます。戦闘中は[左上の「勝利条件」](docs/stage01/battle-goal.jpg)を押すと時間が止まり、[勝利・敗北条件と残り時間](docs/stage01/battle-conditions.jpg)を確認できます。閉じた後も一時停止は続きます。左下の「再開」で戦闘を続けます。
    - 作戦地図と部隊編成では、ホイールで地図を拡大・縮小し、左ドラッグで移動、右ドラッグで回転できます。タッチ操作では1本指で移動、2本指で広げる・つまむと拡大・縮小、ひねると回転します。上部の「全景」（四隅のアイコン）で北を上にした全体表示に戻ります。
 3. [部隊編成](docs/stage04/roster.jpg)の＋と−で追加分を調整します。固定部隊は外せません。機種名を押すと図鑑が開きます。
 4. 初期配置は自動のまま出撃できます。変更する場合は、隊名か機種を選び、全景の青緑の枠をタップしてください。ドラッグすると半透明の隊形が表示され、枠内で離すと確定します。
@@ -237,7 +237,7 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 - [crossroads.ts](src/crossroads.ts) が第3戦の敵の進出と副任務を、[farmland.ts](src/farmland.ts) が麦畑、生垣、農場、風車、麦の倉庫と救急車の描画を担当します。
 - [railway.ts](src/railway.ts) が第2戦の進行を、[rail-yard.ts](src/rail-yard.ts) が駅、橋、線路、列車の描画を担当します。
 - [rescue.ts](src/rescue.ts) で本編第1戦の進行、敵の行動、味方の偵察車の修理、記録の受け渡しを処理します。
-- 導入シーンのセリフと撮影位置は [operation.ts](src/operation.ts) で設定します。[view.ts](src/view.ts) で戦場にカメラを置き、[story.css](src/story.css) で字幕の表示とアニメーションを調整できます。
+- 導入シーンの発信者・宛先・セリフ・撮影位置は [operation.ts](src/operation.ts) で設定します。[view.ts](src/view.ts) で戦場にカメラを置き、[story.css](src/story.css) で字幕の表示とアニメーションを調整できます。
 - [atlas.ts](src/atlas.ts) で国全図を描画し、[operation.ts](src/operation.ts) に作戦の背景、予想進路、戦闘結果の集計をまとめています。
 - [data.json](src/data.json) で機体・武器・ステージを定義する。機種番号は units 内の添字。固定配備は同じ機種番号を必要な台数分並べる。編成の妥当性と移動は [world.ts](src/world.ts)、自動隊形は [formation.ts](src/formation.ts)、地図上のモデルの縮尺は [scale.ts](src/scale.ts)、戦闘は [game.ts](src/game.ts)、任務は [missions.ts](src/missions.ts) で処理する。
 - [elevation.ts](src/elevation.ts) は高低差の補正、[visibility.ts](src/visibility.ts) は索敵圏と射程の表示、[contours.ts](src/contours.ts) は等高線と標高の色分けを担当する。

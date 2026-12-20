@@ -39,6 +39,27 @@ try {
         ? 110
         : 780,
     );
+    if (/^\d+-\d+$/.test(tag)) {
+      const route = p.locator("#message .speaker");
+      assert.ok(
+        (
+          await route.locator("span:not(.signal, .recipient)").innerText()
+        ).trim(),
+      );
+      assert.match(await route.locator(".recipient").innerText(), /→.+へ$/);
+      assert.equal(await p.locator(".dialogue span").count(), 2);
+      const title = await p.locator(".episode").boundingBox();
+      const message = await p.locator("#message").boundingBox();
+      const bar = await p.locator(".briefActions").boundingBox();
+      assert.ok(
+        title.y + title.height < message.y,
+        tag + " title overlaps radio",
+      );
+      assert.ok(
+        message.y + message.height <= bar.y + 1,
+        tag + " radio overlaps controls",
+      );
+    }
     await p.screenshot({ path: "/tmp/story-" + tag + ".jpg", quality: 94 });
     console.log(tag, await p.innerText("#shotName"));
   };

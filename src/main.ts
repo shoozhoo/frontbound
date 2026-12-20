@@ -406,7 +406,7 @@ function showLine(n: number) {
   $("#shotName").textContent = overview ? game.mission.title : shot.place;
   $("#message").innerHTML = overview
     ? missionSummary()
-    : `<div class="speaker"><span class="signal" aria-hidden="true">${[5, 13, 19, 10, 16, 7, 11, 5].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 0.137}s"></i>`).join("")}</span>${shot.speaker}</div><div class="dialogue">${shot.lines.map((line) => `<span>${line}</span>`).join("")}</div>`;
+    : `<div class="speaker"><span class="signal" aria-hidden="true">${[5, 13, 19, 10, 16, 7, 11, 5].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 0.137}s"></i>`).join("")}</span><span>${shot.speaker}</span><span class="recipient"><i aria-hidden="true">→</i>${shot.recipient}へ</span></div><div class="dialogue">${shot.lines.map((line) => `<span>${line}</span>`).join("")}</div>`;
   $("#lineNumber").innerHTML = overview
     ? "作戦概要"
     : `<b>${pad(n + 1)}</b> ${story.map((_, k) => `<i class="${k <= n ? "heard" : ""}"></i>`).join("")} ${pad(story.length)}`;
