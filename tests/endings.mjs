@@ -33,10 +33,22 @@ try {
         await heading.innerText(),
         titles[(route === "A" ? 0 : 2) + Number(second)],
       );
-      assert.match(
-        await page.innerText("#endingResult"),
-        route === "A" ? /撤退の命令/ : /停戦放送/,
-      );
+      const result = await page.innerText("#endingResult");
+      if (route === "A") {
+        assert.match(result, /撤退の命令/);
+        assert.doesNotMatch(result, /南洋同盟|全域で開戦前/);
+      } else {
+        assert.match(result, /停戦放送/);
+        assert.match(result, /領土をすべて取り戻し、両国の国境は全域で開戦前/);
+        if (second) {
+          assert.match(result, /主力の大半を失った/);
+          assert.match(result, /海外の駐留軍を呼び戻した/);
+          assert.match(result, /南洋同盟だけになった/);
+        } else {
+          assert.match(result, /南洋同盟との軍事的な均衡は保たれた/);
+          assert.doesNotMatch(result, /主力の大半を失った/);
+        }
+      }
     }
   }
   await page.click('[data-route="A"]');
