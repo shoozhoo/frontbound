@@ -126,6 +126,8 @@ try {
       .locator("dialog.debrief")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
+  assert.match(await p.innerText(".campaignReport"), /回答期限を待たずに侵攻/);
+  await p.locator(".campaignReport").scrollIntoViewIfNeeded();
   await photo("result-mobile");
   await size(1366, 820);
   await click("retry");
@@ -195,7 +197,7 @@ try {
   await photo("trail");
   await skip(170);
   await p.waitForSelector("dialog.debrief[open]");
-  assert.match(await p.innerText(".epilogue"), /番号、役に立ったか/);
+  assert.match(await p.innerText(".epilogue"), /偵察車を残して退避/);
   await click("next");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /二度鳴る汽笛/);

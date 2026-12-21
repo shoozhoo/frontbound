@@ -117,7 +117,7 @@ try {
   await p.waitForSelector(".debrief[open]");
   await photo("result");
   assert.ok(await p.locator('[data-do="next"]').isVisible());
-  assert.match(await p.innerText(".epilogue"), /山を描いていた/);
+  assert.match(await p.innerText(".epilogue"), /両岸の救護車二台/);
   await click("retry");
   await p.waitForSelector(".setup");
   await click("start");

@@ -148,6 +148,7 @@ try {
         await click("resume");
         await p.waitForSelector(".frontOrder");
         assert.ok((await p.innerText(".verdict")).startsWith(grade));
+        assert.match(await p.innerText(".campaignReport"), /三日で降伏/);
         assert.match(await p.innerText(".debrief ul"), /大勝条件.*58%/);
         assert.ok((await p.innerText(".frontOrder p")).startsWith(route));
         assert.match(

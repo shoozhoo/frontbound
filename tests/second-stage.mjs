@@ -116,7 +116,7 @@ try {
   await skip(7);
   await p.waitForSelector(".debrief[open]");
   await photo("result");
-  assert.match(await p.innerText(".epilogue"), /拡声器/);
+  assert.match(await p.innerText(".epilogue"), /避難列車/);
   await click("next");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /麦畑の交差点/);

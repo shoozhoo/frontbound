@@ -2522,7 +2522,7 @@ test("01 the guard gates recovery, a scout cannot repair, and the 8s repair rest
   assert.equal(sortieReport(g).sides[0].count, 3);
   r.car.hp = 0;
   assert.equal(g.mission.bonus(g), false);
-  assert.match(r.epilogue, /返事がない/);
+  assert.match(r.epilogue, /戦闘中に撃破/);
 });
 test("01 playthrough with a repair and road extraction keeps the patrol alive", () => {
   const { g, rescue: r, b, until, approach } = firstStage();
@@ -2535,7 +2535,7 @@ test("01 playthrough with a repair and road extraction keeps the patrol alive", 
   g.move([b], r.home, false, "road");
   until(() => !!g.result, 90);
   assert.equal(sortieReport(g).grade, "大勝");
-  assert.match(r.epilogue, /一台、無事/);
+  assert.match(r.epilogue, /偵察車は引き続き街道を警戒/);
 });
 test("01 skipping repairs enables a full return on the eastern path, with no second automatic pause", () => {
   const { g, rescue: r, approach, until } = firstStage();
@@ -2553,7 +2553,7 @@ test("01 skipping repairs enables a full return on the eastern path, with no sec
   assert.equal(r.choosing, false);
   assert.equal(g.result, "勝利");
   assert.equal(sortieReport(g).secondary, false);
-  assert.match(r.epilogue, /役に立ったか/);
+  assert.match(r.epilogue, /偵察車を残して退避/);
 });
 test("01 the road allows escorts and exposes the party to the quarry patrol", () => {
   const { g, rescue: r, approach, until } = firstStage();
@@ -2756,7 +2756,7 @@ test("02 a defended junction and a detachment at the signal can escort the last 
   assert.equal(r.whistles, 2);
   assert.equal(g.result, "勝利");
   assert.equal(sortieReport(g).secondary, true);
-  assert.match(r.epilogue, /帽子/);
+  assert.match(r.epilogue, /青信号/);
 });
 
 function thirdStage(extra = [1]) {

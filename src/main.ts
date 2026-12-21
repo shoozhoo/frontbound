@@ -1392,11 +1392,15 @@ function finish() {
   const story =
     win && epilogue
       ? `<section class="epilogue">
-        <strong>戦闘後　${operations[index].location}</strong>
+        <strong>戦果　${operations[index].location}</strong>
         ${epilogue
           .split("\n\n")
           .map((paragraph) => `<p>${paragraph}</p>`)
           .join("")}
+      </section>
+      <section class="campaignReport">
+        <strong>${operations[index].headline}</strong>
+        <p>${operations[index].report}</p>
       </section>`
       : "";
   const row = (title: string, a: string | number, b: string | number) =>

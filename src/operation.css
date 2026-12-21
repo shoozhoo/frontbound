@@ -704,7 +704,8 @@ dialog.debrief {
 .menu .storyStage strong {
   color: #ffdc93;
 }
-.epilogue {
+.epilogue,
+.campaignReport {
   margin: 16px 0;
   line-height: 1.7;
   border-left: 2px solid #e5c684;
@@ -715,7 +716,15 @@ dialog.debrief {
 .epilogue strong {
   color: #ffdc93;
 }
-.epilogue p {
+.campaignReport {
+  border-color: var(--mint);
+  color: #e0eef4;
+}
+.campaignReport strong {
+  color: var(--mint);
+}
+.epilogue p,
+.campaignReport p {
   margin: 6px 0 0;
   white-space: pre-line;
   line-break: strict;

@@ -113,6 +113,7 @@ try {
     const summary = p.locator("#message .missionSummary");
     const orders = await summary.innerText();
     const summaryText = await summary.textContent();
+    if (i === 0) assert.match(summaryText, /ドラヴェン連邦.*武装解除/);
     for (const label of [
       "戦況",
       "今回の任務",
@@ -147,6 +148,7 @@ try {
     }
     await go("nextLine");
     await shot(i + "-0");
+    if (i === 6) assert.match(await p.innerText("#message"), /西は鉄橋、東は峠道/);
     if (i === 0) {
       await p.emulateMedia({ reducedMotion: "reduce" });
       await go("previousLine");

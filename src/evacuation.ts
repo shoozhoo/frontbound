@@ -154,10 +154,7 @@ export class Evacuation {
     return this.delivered.filter(Boolean).length;
   }
   get epilogue() {
-    return (
-      "救護車は二台とも、けが人を乗せて谷の南口を抜けた。東岸から来た車の曇った窓に、子どもが指で山を描いていた。\n「お母さん、うちはこのへん？」\n母親が小さな家を描き足した。\n\n" +
-      "その夜、南の橋が通れなくなった。谷にはまだ味方が三部隊いる。通信兵はレム台地の放送係を呼び出した。\n「停電で谷の部隊と連絡が取れない。放送で別の道を知らせてやってくれ」"
-    );
+    return "両岸の救護車二台が南口を通過。その夜、南橋が通行不能になった。谷に残る三部隊に迂回路を伝える手段は、レム台地の送信所しかない。";
   }
   private call(g: Game, text: string) {
     this.radio = text;

@@ -115,7 +115,7 @@ try {
   await p.waitForSelector(".verdict");
   await photo("result");
   assert.match(await p.innerText(".outcome"), /120秒間送信/);
-  assert.match(await p.innerText(".epilogue"), /炭焼き峠/);
+  assert.match(await p.innerText(".epilogue"), /三部隊は白峰峠の旧道/);
   assert.equal(await p.locator("[data-do=next]").count(), 1);
   await click("menu");
   assert.equal(await p.innerText("footer b"), "1 / 10");

@@ -29,10 +29,7 @@ export class Estuary {
     return bridge.owner === 0 && bridge.claim !== 1 && !bridge.contested;
   }
   get epilogue() {
-    return (
-      "満潮になる前に、ミナの輸送車が西岸の集合所に着いた。毛布を振っていたおばあさんが、運転席をのぞき込んだ。\n「ほんとに来てくれたんだね」\n「約束したでしょう。さあ、手を貸しますよ」\n\n" +
-      "住民が荷台に乗り込む間に、第7中隊に次の命令が届いた。\n「北湖湿原で第3戦車中隊、第5歩兵中隊と合流せよ。明日、北の堤防を取り返す」"
-    );
+    return "満潮前に輸送車が西岸に到着し、河口の住民の移送が始まった。南部からの増援が北湖湿原に集まり、第7中隊にも合流命令が出た。";
   }
   // Keep orders on the ordinary movement queue so stop, manual orders and saves work.
   send(g: Game, route: "coast" | "inland") {
@@ -48,15 +45,15 @@ export class Estuary {
   guidance(g: Game) {
     const truck = g.mission.transport!;
     if (truck.x < 26 * step && g.team(1).some((u) => u.x < 26 * step && u.seen))
-      return "ミナ「西の林からも撃ってくる！」　護衛を西岸へ。丘を回れば川沿いの敵を避けられます。";
+      return "輸送隊「西の林からも撃ってくる！」　護衛を西岸へ。丘を回れば川沿いの敵を避けられます。";
     if (truck.x < 26 * step)
       return this.held
-        ? "ミナ「橋を渡ったよ。集合所は北だね」　到着まで検問所を守ってください。"
+        ? "輸送隊「渡橋完了。北の集合所へ向かいます」　到着まで検問所を守ってください。"
         : "輸送車は西岸です。到着時に検問所を守っていれば副任務達成です。";
     if (this.crossing && g.team(1).some((u) => u.d.mode === "boat"))
-      return "ミナ「北からもう一隻！」　危ないときは「車を止める」で待機できます。";
+      return "輸送隊「北から敵艇がもう一隻！」　危ないときは「車を止める」で待機できます。";
     if (truck.path.length)
-      return "ミナ「発進します」　橋を渡った先にも護衛を送ってください。";
+      return "輸送隊「発進します」　橋を渡った先にも護衛を送ってください。";
     if (this.held || !g.team(1).some((u) => u.x >= 37 * step))
       return "車の道を選択。川沿いは近道。丘回りなら水上艇を避けられます。";
     if (g.elapsed >= 8 && g.team(1).some((u) => u.d.mode === "track"))

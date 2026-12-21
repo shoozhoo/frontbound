@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { operations } from "../src/operation.ts";
 
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -16,7 +17,12 @@ try {
   await page.click("#tryEnding");
   const tasks = page.locator("#endingTasks input");
   const heading = page.locator("#endingResult h3");
-  const titles = ["A1　帰還", "A2　迎えの灯", "B1　国境郵便", "B2　夜明け"];
+  const titles = [
+    "A1　帰還",
+    "A2　白峰協定",
+    "B1　国境の再開",
+    "B2　二強時代の終わり",
+  ];
   for (const route of ["A", "B"]) {
     if (route === "B") await page.click('[data-route="B"]');
     assert.equal(await tasks.count(), 5);
@@ -38,31 +44,31 @@ try {
       if (route === "A") {
         assert.match(result, /撤退の命令/);
         assert.match(result, /中立国の仲介/);
-        assert.doesNotMatch(result, /南洋同盟/);
+        assert.match(result, /制裁の発動も迫った連邦/);
         if (second) {
           assert.match(result, /両国とも国境から同じ距離/);
           assert.match(result, /第三国の監視団/);
         } else {
           assert.match(
             result,
-            /エルディアだけが国境地帯に戦車と重砲を置けない/,
+            /エルディアは五年間、国境地帯に戦車と重砲を置かない.*連邦側には同じ制限がない/,
           );
-          assert.match(result, /避難のときの鞄/);
-          assert.match(result, /最後の一人まで、返事があった/);
+          assert.match(result, /開戦の目的を達した/);
+          assert.match(result, /北部の避難路/);
         }
       } else {
         assert.match(result, /停戦放送/);
         if (second) {
           assert.match(result, /第三国の仲介を受けず、単独で/);
           assert.match(result, /連邦だけが十年間/);
-          assert.match(result, /復旧費も、連邦が全額負担/);
-          assert.match(result, /主力の大半を失った/);
-          assert.match(result, /海外の駐留軍を呼び戻した/);
+          assert.match(result, /復旧費を連邦が全額負担/);
+          assert.match(result, /精鋭部隊の大半を失った/);
+          assert.match(result, /五年後.*海外基地の半数/);
           assert.match(result, /南洋同盟だけになった/);
         } else {
           assert.match(result, /直接交渉で対等な停戦協定/);
           assert.match(result, /南洋同盟との軍事的な均衡は保たれた/);
-          assert.doesNotMatch(result, /主力の大半を失った/);
+          assert.doesNotMatch(result, /精鋭部隊の大半を失った/);
         }
       }
     }
@@ -71,6 +77,14 @@ try {
   assert.equal(await heading.innerText(), titles[1]);
   await page.click("#close");
   await page.click("#readAll");
+  const story = await page.locator("#reading").textContent();
+  assert.doesNotMatch(story, /ミナ|母親|助手席|迎えの灯|国境郵便/);
+  for (const { headline, report } of operations) {
+    assert.ok(story.includes(headline), headline);
+    assert.ok(story.includes(report), report);
+  }
+  assert.match(story, /軍事大国の威信/);
+  assert.match(story, /沿岸三か国が共同で/);
   assert.deepEqual(
     await page.locator("#reading .endingTitle").allTextContents(),
     titles,
