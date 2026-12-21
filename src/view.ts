@@ -1582,7 +1582,7 @@ export class View {
           ? "二度目の汽笛　発車"
           : this.game.elapsed >= finalPush
             ? "避難列車　進行中"
-            : "楡川駅　避難列車",
+            : "川原駅　避難列車",
         "#ffdc81",
         this.span < 390 ? 45 : 20,
       );

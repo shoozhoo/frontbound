@@ -54,6 +54,7 @@ try {
             /エルディアは五年間、国境地帯に戦車と重砲を置かない.*ドラヴェン側には同じ制限がない/,
           );
           assert.match(result, /開戦の目的を達した/);
+          assert.match(result, /川原駅に北行きの定期列車/);
           assert.match(result, /北部の避難路/);
         }
       } else {

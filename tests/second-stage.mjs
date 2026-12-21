@@ -56,6 +56,11 @@ try {
   await size(1366, 820);
   await click("prepare");
   await p.waitForSelector(".setup");
+  assert.match(await p.innerText("#message"), /川原駅（かわはらえき）/);
+  await photo("summary");
+  await click("nextLine");
+  assert.equal(await p.innerText("#shotName"), "川原駅");
+  await photo("story");
   await click("brief", 0);
   await photo("brief");
   await click("advance");
@@ -111,12 +116,13 @@ try {
   await photo("final");
   await until(0);
   await p.waitForSelector("#departure");
+  assert.match(await p.innerText("#departure"), /川原駅/);
   await skip(3);
   await photo("departure");
   await skip(7);
   await p.waitForSelector(".debrief[open]");
   await photo("result");
-  assert.match(await p.innerText(".epilogue"), /避難列車/);
+  assert.match(await p.innerText(".epilogue"), /避難列車が川原駅/);
   await click("next");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /麦畑の交差点/);

@@ -118,7 +118,7 @@ try {
   await p.waitForSelector("dialog.debrief[open]");
   await photo("result");
   assert.match(await p.innerText(".epilogue"), /遮断機/);
-  assert.match(await p.innerText(".epilogue p:last-child"), /楡川駅/);
+  assert.match(await p.innerText(".epilogue p:last-child"), /川原駅/);
   await size(390, 844);
   await p.locator(".epilogue").scrollIntoViewIfNeeded();
   assert.ok(
