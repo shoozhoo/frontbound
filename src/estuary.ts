@@ -58,7 +58,7 @@ export class Estuary {
       return "車の道を選択。川沿いは近道。丘回りなら水上艇を避けられます。";
     if (g.elapsed >= 8 && g.team(1).some((u) => u.d.mode === "track"))
       return "東の街道に敵戦車。橋に直行すると横から撃たれます。高台の北側から迎撃しましょう。";
-    return "輸送車は待機中。「高台へ」で待ち伏せ。敵を撃退したら「橋へ」で検問所を確保しましょう。";
+    return "輸送車は待機中。「陸の護衛」→「高台へ」で待ち伏せ。敵を撃退したら「橋へ」で検問所を確保しましょう。";
   }
   cpu(g: Game) {
     const [lead, foot, tank, armor, rear, boat, reserve, ambush] = g.all.filter(

@@ -66,7 +66,8 @@ try {
   await page.locator('[data-do="plus"][data-i="1"]').click();
   await click("start");
   await click("pause");
-  await pinchPanel(".commands");
+  await pinchPanel(".orderPanel");
+  await pinchPanel(".groupPanel");
   await pinchPanel(".timeControls");
   assert.equal(await page.innerText("#pauseToggle"), "再開");
   assert.equal(await page.innerText("#fastToggle"), "4倍速");
@@ -226,7 +227,7 @@ try {
   await click("settings");
   await page.selectOption("#quality", "1");
   await click("close");
-  await click("fit");
+  await page.keyboard.press("Home");
   await click("roster");
   await page
     .locator("[data-do=unit]")
@@ -300,6 +301,8 @@ try {
   await click("prepare");
   await click("start");
   await click("pause");
+  assert.equal(await page.locator("#roster .on").count(), 0);
+  assert.ok(await page.locator("[data-do=northOrder]").first().isDisabled());
   await click("elevation");
   await click("roster");
   const roster = page.locator("#roster");

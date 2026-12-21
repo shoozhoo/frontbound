@@ -109,6 +109,8 @@ try {
   await size(1366, 820);
 
   await click("pause");
+  assert.ok(await p.locator("[data-do=ridge]").isDisabled());
+  await click("guards");
   await click("ridge");
   await click("resume");
   await skip(55);
@@ -124,7 +126,7 @@ try {
   assert.ok(await p.isDisabled("[data-do=stopTruck]"));
   await click("sendTruck", 1);
   await skip(40);
-  await click("fit");
+  await p.keyboard.press("Home");
   await skip(0.1);
   await photo("crossing");
   await click("pause");

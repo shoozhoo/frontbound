@@ -275,6 +275,12 @@ export class Controls {
         if (e.repeat) return;
         v.game.stop(v.selected);
       }
+      if (e.code === "Home" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        v.angle = 0;
+        v.focus({ x: v.game.world.width / 2, z: v.game.world.depth / 2 });
+        v.fit();
+      }
       if (e.code === "Escape") v.selected.clear();
       if (/^[123]$/.test(e.key)) {
         e.preventDefault();

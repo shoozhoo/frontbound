@@ -41,6 +41,7 @@ try {
   await click("start");
   await click("pause");
   assert.equal(await p.getAttribute("[data-do=range]", "data-range"), "attack");
+  await click("all");
   await click("siteOrder", 1);
   await click("detach");
   await click("siteOrder", 0);

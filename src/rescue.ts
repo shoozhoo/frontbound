@@ -155,7 +155,7 @@ export class Rescue {
   guidance(g: Game) {
     if (!this.unlocked) {
       if (!this.contacted)
-        return "第12小隊「車が動かない。角を曲がった先に敵がいる！」";
+        return "第12小隊「車が動かない。角を曲がった先に敵がいる！」　偵察車を選び「故障車へ」を押してください。";
       if (g.paused)
         return "敵を発見。「歩兵を選択」→「故障車へ」で助けに向かわせ、左下の「再開」を押します。";
       return "射程に入ると自動で撃ちます。見張りは故障車の西、街道の曲がり角です。";

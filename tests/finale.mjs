@@ -70,6 +70,7 @@ try {
     await click("pause");
     await page.waitForSelector("#planning:visible");
     if (i === 13 || i === 17) await click("convoy", 0);
+    await click("all");
     await click("siteOrder", 0);
     console.log(code, await page.innerText("#missionStatus"));
     if (i === 13 || i === 17) {

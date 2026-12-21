@@ -80,6 +80,7 @@ try {
   await photo("battle-wide");
   await size(1366, 820);
   await click("pause");
+  await click("all");
   await click("siteOrder", 1);
   await click("detach");
   await click("siteOrder", 0);
@@ -120,6 +121,7 @@ try {
   await click("plus", 0);
   await click("start");
   await click("pause");
+  await click("all");
   await click("siteOrder", 2);
   await click("detach");
   await click("siteOrder", 0);

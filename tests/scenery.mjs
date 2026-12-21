@@ -89,7 +89,7 @@ try {
         document.querySelector("#chosen")?.textContent.includes("索敵 260m"),
       );
       await click("clear");
-      await click("fit");
+      await page.keyboard.press("Home");
     }
     const rect = await page.locator("#map").boundingBox();
     await click("pause");
@@ -115,7 +115,7 @@ try {
       await shot("forest");
       await click("roster");
       await click("unit");
-      await click("fit");
+      await page.keyboard.press("Home");
       // West fork via the bridge road, then turn northeast around the ridge.
       await page.mouse.click(478, 514, { button: "right" });
       await page.keyboard.down("Shift");

@@ -165,7 +165,7 @@ try {
   await click("roster");
   await click("unit");
   await shot("detail");
-  await click("fit");
+  await page.keyboard.press("Home");
   await click("all");
   await page.mouse.click(625, 330, { button: "right" });
   await click("pause");

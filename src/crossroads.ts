@@ -143,7 +143,7 @@ export class Crossroads {
     if (!this.east && g.elapsed >= 10)
       return "濃い緑の生垣は視界を遮ります。歩兵は通れますが、車両は切れ目へ。";
     if (!this.east)
-      return "主力は風車Bか倉庫Cへ。「歩兵＋偵察車」→「Aへ」で、丘にも部隊を送れます。";
+      return "「全選択」で風車Bか倉庫Cへ。次に「歩兵＋偵察車」→「Aへ」で丘に部隊を送れます。";
     if (this.zones.some((z) => z.contested))
       return "敵と味方が一緒にいる拠点では得点が止まります。空いた拠点を狙いましょう。";
     if (!g.team(0).some((u) => u.d.mode === "foot"))

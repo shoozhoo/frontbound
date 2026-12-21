@@ -25,6 +25,9 @@ try {
   await click("start");
   await page.keyboard.press("Space");
   await page.waitForSelector("#planning:visible");
+  assert.equal(await page.locator("[data-do=fit]").count(), 0);
+  assert.equal(await page.locator("#roster .on").count(), 0);
+  assert.equal(await page.innerText("#chosen"), "自軍の機体を選択");
   const time = () => page.locator("#timer").innerText();
   const before = await time();
   const speed = page.locator("[data-do=fast]");
@@ -36,6 +39,12 @@ try {
   assert.ok(await stop.isDisabled());
   await click("all");
   assert.match(await page.locator("#chosen").innerText(), /4機選択中/);
+  await page.locator("[data-do=register]").tap();
+  await page.locator("[data-do=group]").first().tap();
+  await click("clear");
+  assert.equal(await page.locator("#roster .on").count(), 0);
+  await page.locator("[data-do=group]").first().tap();
+  assert.equal(await page.locator("#roster .on").count(), 4);
   await page.mouse.click(340, 382, { button: "right" });
   await page.keyboard.down("Shift");
   await page.mouse.click(211, 212, { button: "right" });
@@ -58,7 +67,7 @@ try {
   await page.screenshot({ path: "/tmp/planning.jpg", quality: 95 });
   await click("settings");
   await click("close");
-  await click("fit");
+  await page.keyboard.press("Home");
   await page.clock.fastForward(3000);
   assert.equal(await time(), before);
   await click("resume");
@@ -82,16 +91,22 @@ try {
   for (const [width, height] of [
     [320, 640],
     [390, 844],
+    [650, 900],
     [568, 320],
+    [667, 375],
     [844, 390],
     [768, 1024],
+    [834, 1060],
     [951, 720],
     [1024, 768],
     [1366, 768],
   ]) {
     await page.setViewportSize({ width, height });
-    const stopBounds = await stop.boundingBox();
-    assert.ok(stopBounds.width >= 34 && stopBounds.height >= 36);
+    await page.waitForFunction(
+      () => document.querySelector("main").clientHeight === innerHeight,
+      null,
+      { timeout: 5000 },
+    );
     const toggle = page.locator("#pauseToggle");
     const position = await toggle.boundingBox();
     assert.ok(
@@ -108,13 +123,12 @@ try {
       const p = rect("#pauseToggle"),
         f = rect("#fastToggle"),
         bar = rect(".commands"),
+        orders = rect(".orderPanel"),
+        groups = rect(".groupPanel"),
         map = rect(".mini");
+      const keys = [...document.querySelectorAll(".commands button")];
       return {
-        rows: new Set(
-          [...document.querySelectorAll(".tools button")].map(
-            (b) => b.getBoundingClientRect().top,
-          ),
-        ).size,
+        rows: new Set(keys.map((b) => b.getBoundingClientRect().top)).size,
         separate:
           f.width >= 44 &&
           f.height >= 44 &&
@@ -122,16 +136,31 @@ try {
           (p.right <= f.left || f.bottom <= p.top) &&
           f.right <= bar.left &&
           p.right <= bar.left &&
+          (orders.right + 8 <= groups.left ||
+            orders.bottom + 8 <= groups.top) &&
           (bar.right <= map.left || bar.top >= map.bottom),
-        inside: [...document.querySelectorAll(".tools button")].every(
-          (b) => b.getBoundingClientRect().right <= bar.right + 1,
-        ),
+        inside:
+          keys.length === 9 &&
+          keys.every((b) => {
+            const r = b.getBoundingClientRect();
+            const target = document.elementFromPoint(
+              r.x + r.width / 2,
+              r.y + r.height / 2,
+            );
+            return (
+              r.width >= 44 &&
+              r.height >= 48 &&
+              r.right <= bar.right + 1 &&
+              b.scrollWidth <= b.clientWidth &&
+              target?.closest("button") === b
+            );
+          }),
       };
     });
     console.log(width, height, layout);
     assert.ok(layout.separate && layout.inside);
-    assert.equal(layout.rows, width <= 760 ? 2 : 1);
-    if ([390, 768, 844].includes(width))
+    assert.equal(layout.rows, [320, 390, 568, 667].includes(width) ? 2 : 1);
+    if ([320, 390, 568, 768, 834, 844].includes(width))
       await page.screenshot({
         path: "/tmp/pause-" + width + ".jpg",
         quality: 92,

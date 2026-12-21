@@ -98,7 +98,7 @@ try {
   await click("siteOrder", 2);
   await click("resume");
   await skip(99);
-  await click("fit");
+  await p.keyboard.press("Home");
   await skip(0.1);
   await photo("signal");
   const sent = await p.innerText("#missionStatus");

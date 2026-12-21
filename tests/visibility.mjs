@@ -15,7 +15,7 @@ try {
   const click = (key) => page.click('[data-do="' + key + '"]');
   await click("prepare");
   await click("start");
-  await click("fit");
+  await page.keyboard.press("Home");
   await page.waitForTimeout(480);
   await page.screenshot({ path: "/tmp/visibility.jpg", quality: 94 });
   const grass = () =>

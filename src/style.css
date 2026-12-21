@@ -126,7 +126,6 @@ footer,
 article,
 .top,
 .actions,
-.tools,
 label {
   display: flex;
   align-items: center;
@@ -539,32 +538,6 @@ article button:disabled {
 .top b {
   font: 700 18px monospace;
 }
-.commands {
-  bottom: 12px;
-  left: 12px;
-  background: var(--base);
-  border-radius: 6px;
-  padding: 6px;
-  max-width: 96vw;
-}
-#chosen {
-  padding: 4px 7px 9px;
-  font-size: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  max-width: 68vw;
-}
-.tools {
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.tools button {
-  padding: 0 11px;
-  font-size: 14px;
-  min-width: 40px;
-  gap: 5px;
-}
 .mini {
   bottom: 12px;
   right: 12px;
@@ -629,17 +602,6 @@ article button:disabled {
   .route {
     left: 47%;
     right: 9%;
-  }
-  .tools button {
-    padding: 0 7px;
-    font-size: 12px;
-    min-width: 34px;
-  }
-  .tools svg {
-    width: 16px;
-  }
-  .commands {
-    max-width: 75vw;
   }
 }
 @media (max-height: 565px) {
@@ -710,11 +672,9 @@ article button:disabled {
   .route {
     top: 15%;
   }
-  .top,
-  .commands {
+  .top {
     left: 5px;
   }
-  .commands,
   .mini {
     bottom: 5px;
   }
@@ -723,9 +683,6 @@ article button:disabled {
   }
   .top {
     top: 5px;
-  }
-  .tools button {
-    min-height: 36px;
   }
 }
 @media (max-width: 650px) and (orientation: portrait) {
@@ -808,11 +765,6 @@ article button:disabled {
   }
   article {
     min-height: 56px;
-  }
-  .commands {
-    max-width: 96vw;
-    bottom: 6px;
-    left: 2vw;
   }
   .mini {
     bottom: 155px;
@@ -1309,7 +1261,8 @@ dialog select {
 }
 
 .top,
-.commands,
+.orderPanel,
+.groupPanel,
 #perf {
   pointer-events: auto;
 }
@@ -1425,7 +1378,7 @@ svg.insignia,
   margin-right: 4px;
 }
 
-/* Keep the time controls anchored independently of wrapping order buttons. */
+/* Time controls stay anchored when the two command panels stack. */
 .battle button {
   transition-property: background-color, border-color, color;
 }
@@ -1473,10 +1426,19 @@ svg.insignia,
   height: 24px;
   fill: currentColor;
 }
+.battle .mini {
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: var(--dock-bottom);
+}
 .battle .commands {
   bottom: var(--dock-bottom);
   left: var(--orders-left);
-  max-width: calc(
+  container: controls / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  width: min(
+    840px,
     100vw - var(--orders-left) - clamp(120px, 19vw, 210px) - 2 * var(--edge) -
       env(safe-area-inset-right)
   );
@@ -1501,10 +1463,10 @@ svg.insignia,
     flex-direction: column-reverse;
   }
   .battle .commands {
-    max-width: calc(100vw - var(--orders-left) - var(--edge));
+    width: calc(100vw - var(--orders-left) - var(--edge));
   }
   .battle .mini {
-    bottom: calc(var(--dock-bottom) + 144px);
+    bottom: calc(var(--dock-bottom) + 154px);
   }
 }
 #pauseToggle[data-do="resume"] {
@@ -1729,6 +1691,156 @@ svg.insignia,
     animation: none;
   }
 }
+/* Size the keys using the space remaining between the clock and minimap. */
+.orderPanel,
+.groupPanel {
+  min-width: 0;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--base);
+  box-shadow:
+    inset 0 0 0 1px #b2ddef38,
+    0 2px 8px #0004;
+}
+.orderPanel {
+  flex: 1;
+}
+.groupPanel {
+  width: max(206px, 35%);
+  background: #0e2035f5;
+  box-shadow:
+    inset 0 0 0 1px #96c4fa66,
+    0 2px 8px #0004;
+}
+#chosen,
+.groupLabel {
+  height: 26px;
+  padding: 0 4px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 22px;
+}
+.groupLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b9dbff;
+  font-weight: bold;
+}
+.groupLabel svg {
+  width: 16px;
+  height: 16px;
+}
+.tools,
+.groupKeys {
+  display: grid;
+  gap: 8px;
+}
+.tools {
+  grid-template-columns: 1.12fr repeat(3, 1fr) 1.18fr;
+}
+.groupKeys {
+  grid-template-columns: 1.26fr repeat(3, 1fr);
+}
+:where(.commands) button {
+  min-width: 44px;
+  min-height: 54px;
+  padding: 0;
+  gap: 5px;
+  font-size: 15px;
+  white-space: nowrap;
+  background-color: #172d39;
+  border-color: #b4d5e24d;
+}
+.groupKeys button {
+  background-color: #1b3654;
+  border-color: #8dc0f475;
+}
+.groupKeys [data-do="group"] {
+  font-size: 19px;
+}
+.groupKeys button.on {
+  background: #a4d5ff;
+  border-color: #c7e6ff;
+  color: #0b233d;
+}
+.commands button:active:enabled {
+  filter: brightness(1.35);
+}
+@container controls (max-width: 730px) {
+  .tools svg {
+    display: none;
+  }
+  .tools,
+  .groupKeys {
+    gap: 6px;
+  }
+  .commands button {
+    min-height: 50px;
+    font-size: 14px;
+  }
+}
+@container controls (max-width: 555px) {
+  .orderPanel,
+  .groupPanel {
+    padding: 4px;
+  }
+  .tools,
+  .groupKeys {
+    gap: 5px;
+  }
+  #chosen,
+  .groupLabel,
+  .commands button {
+    font-size: 13px;
+  }
+}
+@container controls (max-width: 467px) {
+  .orderPanel,
+  .groupPanel {
+    flex: 0 0 100%;
+  }
+  .groupPanel {
+    display: flex;
+    align-items: center;
+  }
+  .groupLabel {
+    justify-content: center;
+    width: 27%;
+    padding: 0;
+  }
+  .groupKeys {
+    flex: 1;
+  }
+  .commands button {
+    min-height: 48px;
+  }
+}
+@container controls (max-width: 334px) {
+  .groupLabel svg {
+    display: none;
+  }
+  .groupLabel {
+    width: min(24%, 100% - 188px);
+  }
+  #chosen,
+  .groupLabel,
+  .commands button {
+    font-size: 12px;
+  }
+  .tools,
+  .groupKeys {
+    gap: 4px;
+  }
+}
+@container controls (max-width: 265px) {
+  .commands button,
+  .groupLabel {
+    font-size: 11px;
+  }
+}
 .tools [data-do="stop"] svg {
   width: 13px;
   height: 13px;
@@ -1742,9 +1854,6 @@ svg.insignia,
 .tools [data-do="stop"]:disabled {
   opacity: 0.65;
 }
-.tools [data-do="range"] {
-  min-width: 5.6em;
-}
 .tools [data-range="attack"] {
   color: #ffd08b;
   border-color: #ffb84dba;
@@ -1755,33 +1864,6 @@ svg.insignia,
   border-color: #73ecff;
   background: #133e49;
 }
-/* Keep the group keys together and leave the minimap unobstructed. */
-@media (min-width: 951px) and (max-width: 1100px) {
-  .tools button {
-    padding-inline: 5px;
-  }
-}
-@media (max-width: 1050px) {
-  .tools button:nth-child(-n + 4) svg {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  #chosen {
-    font-size: 12px;
-  }
-  .tools {
-    display: grid;
-    grid-template-columns: 1.35fr 1fr 1fr 1fr 1.5fr;
-  }
-  .tools button {
-    padding-inline: 1px;
-  }
-  .tools [data-do="range"] {
-    min-width: 0;
-  }
-}
-
 /* Reserve the same footprint when switching to an incompatible target. */
 .forecast {
   margin-top: 8px;

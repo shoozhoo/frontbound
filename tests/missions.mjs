@@ -69,7 +69,7 @@ try {
     assert.match(await page.innerText("dialog"), /副任務/);
     await click("close");
     await click("objective");
-    await click("fit");
+    await page.keyboard.press("Home");
     await shot(name + "-map");
     await click("resume");
     await page.setViewportSize({ width: 844, height: 390 });
@@ -91,7 +91,7 @@ try {
   assert.ok(
     Number(await page.locator("#missionStatus b").last().innerText()) > 0,
   );
-  await click("fit");
+  await page.keyboard.press("Home");
   await shot("conquest");
   await page.clock.fastForward(240000);
   await page.waitForSelector("dialog[open]");

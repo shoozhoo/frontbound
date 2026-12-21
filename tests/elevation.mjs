@@ -53,7 +53,7 @@ try {
   await focus(402, 696);
   const low = await p.innerText("#probe span");
   assert.notEqual(high, low);
-  await click("fit");
+  await p.keyboard.press("Home");
   await shot("map");
   await p.setViewportSize({ width: 844, height: 390 });
   await focus(190, 680);
@@ -71,7 +71,7 @@ try {
     await click("start");
     await click("pause");
     await click("elevation");
-    await click("fit");
+    await p.keyboard.press("Home");
     await shot("stage" + (i + 1));
     assert.ok(await p.locator("#reliefKey").isVisible());
     await click("all");

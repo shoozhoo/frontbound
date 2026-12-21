@@ -107,7 +107,7 @@ try {
   await skip(55);
   await photo("pump");
   await skip(42);
-  await click("fit");
+  await p.keyboard.press("Home");
   await skip(0.2);
   await photo("defense");
   await click("pause");

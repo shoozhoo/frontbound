@@ -88,6 +88,8 @@ try {
   await photo("battle-wide");
   await size(1366, 820);
   await click("pause");
+  assert.ok(await p.locator("[data-do=railOrder]").first().isDisabled());
+  await click("all");
   await click("railOrder", 0);
   await click("resume");
   await skip(29);
