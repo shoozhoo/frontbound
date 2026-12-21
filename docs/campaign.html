@@ -413,24 +413,6 @@
         grid-template-columns: 1.6fr 1fr;
         gap: 24px;
       }
-      #nation svg {
-        display: block;
-        width: 100%;
-        border: 1px solid var(--line);
-      }
-      #nation text {
-        font-weight: 600;
-        paint-order: stroke;
-        stroke: #0c1b24;
-        stroke-width: 3px;
-      }
-      #nation a:hover circle {
-        stroke: white;
-        stroke-width: 4px;
-      }
-      #nation a text {
-        stroke: none;
-      }
       .atlas h3 {
         color: var(--sand);
         margin-bottom: 4px;
@@ -941,6 +923,8 @@
         .endingGrid { grid-template-columns: 1fr; }
       }
     </style>
+    <link rel="stylesheet" href="./atlas.css" />
+    <script src="./atlas.js"></script>
   </head>
   <body>
     <header>
@@ -3228,121 +3212,6 @@
         );
       }
 
-      const frontier =
-        "M100 163 124 144 148 146 170 112 207 111 246 76 272 81 300 55 341 77 365 66 397 86 448 71 474 93 502 85 537 111 570 118 605 146";
-      const border =
-        frontier +
-        " 598 167 625 188 637 176 671 204 696 204 679 221 632 222 601 240 567 240 535 255 584 253 610 268 638 265 655 279 633 297 655 310 650 329 618 357 592 351 562 373 551 393 566 403 555 431 537 426 504 459 501 478 471 488 451 515 416 516 394 536 360 521 332 532 311 513 281 508 251 487 202 473 186 439 158 434 142 408 116 389 121 356 94 328 102 295 79 278 95 254 65 228 80 211 77 177Z";
-      let reliefImage = "";
-      function shadedRelief() {
-        if (reliefImage) return reliefImage;
-        const c = document.createElement("canvas");
-        c.width = 1140;
-        c.height = 885;
-        const ctx = c.getContext("2d"),
-          img = ctx.createImageData(c.width, c.height);
-        const above = new Float32Array(c.width);
-        for (let j = 0, k = 0; j < c.height; j++) {
-          let left = 0;
-          for (let i = 0; i < c.width; i++) {
-            const x = i / 1.5,
-              y = j / 1.5;
-            const band = (a) => Math.exp(-a * a);
-            const ridge =
-              band((y - 349 + 0.21 * (x - 365) + Math.sin(x / 42) * 17) / 45) +
-              0.63 * band((y - 128 + 0.17 * x + 34 * Math.cos(x / 58)) / 66) +
-              0.55 * band((x - 115 - y * 0.09) / 65);
-            let n = 0;
-            for (let r = 57, g = 1; r > 0.65; r *= 0.49, g *= 0.58)
-              n +=
-                Math.abs(noise((x + y * 0.45) / r, (y - x * 0.22) / r) - 0.5) *
-                g;
-            const h = (1 - n) * (0.22 + ridge);
-            const light = (h - left) * 118 + (h - above[i]) * 305;
-            left = above[i] = h;
-            const snow = Math.min(1, Math.max(0, (h - 0.39) * 2.2));
-            const tone =
-              22 * noise(x / 24, y / 24) +
-              light +
-              snow * 92 +
-              (noise(i, j) - 0.5) * 12;
-            img.data[k++] = 37 + tone + snow * 31;
-            img.data[k++] = 77 + tone;
-            img.data[k++] = 76 + tone + snow * 2;
-            img.data[k++] = 255;
-          }
-        }
-        ctx.putImageData(img, 0, 0);
-        reliefImage = c.toDataURL("image/jpeg", 0.91);
-        return reliefImage;
-      }
-
-      function national(list) {
-        const id = "countryMap";
-        const coords = list.map((s) =>
-          s.i === 18 ? [366, 163] : s.i === 19 ? [249, 103] : s.xy,
-        );
-        return `<svg viewBox="0 0 760 590" role="group" aria-label="エルディア共和国全図">
-    <defs>
-      <clipPath id="${id}-land"><path d="${border}"/></clipPath>
-      <pattern id="${id}-grid" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0V54" stroke="#b7ece4" opacity=".14" fill="none"/></pattern>
-      <pattern id="${id}-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#ea907a" opacity=".24"/></pattern>
-    </defs>
-    <rect width="760" height="590" fill="#0c2534"/>
-    <path d="${border}" fill="none" stroke="#3a787f" stroke-width="28" opacity=".13"/>
-    <path d="${frontier} L740 -12H-2V174Z" fill="#512e34"/>
-    <path d="${frontier} L740 -12H-2V174Z" fill="url(#${id}-hatch)"/>
-    <image href="${shadedRelief()}" width="760" height="590" clip-path="url(#${id}-land)"/>
-    <path d="${border}" stroke="#96c1b7" fill="none" stroke-width="1.8"/>
-    <path d="${frontier}" stroke="#ff9686" fill="none" stroke-width="3" stroke-dasharray="7 4"/>
-    <g fill="none" stroke="#65bed2" stroke-width="3" opacity=".85">
-      <path d="M222 112 Q280 128 295 151 T377 204 Q408 224 439 213 T498 239 L545 250"/>
-      <path d="M453 115 Q480 149 457 164 T439 213 M302 366 Q375 398 383 436 T484 482"/>
-      <path d="M385 266 Q407 242 402 217 M267 257Q216 311 105 299"/>
-    </g>
-    <g stroke="#d8d0aa" stroke-width="1.5" opacity=".64" fill="none">
-      <path d="M174 116 197 180 258 197 302 146 372 130 415 166 482 155 516 201 528 247 576 310 523 375 415 426 377 449 273 432 220 388 179 303 132 251 197 180M179 303 242 271 301 252 392 233 462 257 528 247 M377 449 362 373 336 333 301 252 258 197 M392 233 415 166M220 388 319 392 362 373 469 380 523 375"/>
-    </g>
-    <rect width="760" height="590" fill="url(#${id}-grid)"/>
-    <g class="mapText" fill="#b9d5d9" font-size="15">
-    <text x="360" y="31" fill="#ffb3ab" text-anchor="middle" letter-spacing="5">ドラヴェン国</text>
-    <text x="186" y="221" text-anchor="middle" fill="#e2f3e7" letter-spacing="2" font-size="17">エルディア共和国</text>
-    <text x="681" y="414" text-anchor="middle" fill="#74a8bb" letter-spacing="4">ラゼル海</text>
-    <text x="131" y="397" transform="rotate(-13 131 397)" letter-spacing="4" paint-order="stroke" stroke="#13242a" stroke-width="3">ノルン山脈</text>
-    <text x="396" y="455">首都 レイナ</text>
-    <g fill="#e9f2e6">${[
-      [197, 180],
-      [258, 197],
-      [415, 166],
-      [179, 303],
-      [220, 388],
-      [362, 373],
-      [523, 375],
-      [576, 310],
-      [392, 233],
-      [469, 380],
-    ]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4"/>`)
-      .join("")}</g>
-    <path d="M377 440l9 9-9 9-9-9Z" stroke="#fff4c8" stroke-width="2" fill="#17262c"/>
-    <path d="M700 63l-9 30 9-6 9 6Z" fill="#dcebe5"/><text x="700" y="54" text-anchor="middle">N</text>
-    <path d="M37 533v6h96v-6" stroke="#cfdfd8" fill="none" stroke-width="2"/><text x="37" y="559">0</text><text x="95" y="559">50 km</text>
-    </g>
-    
- <polyline points="${coords.join(" ")}" stroke="#101b21" stroke-width="6" fill="none"/>
- <polyline points="${coords.join(" ")}" stroke="#ffdc90" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
- ${list
-   .map((s, i) => {
-     const [x, y] = coords[i],
-       color = s === current ? "#fff" : i < 10 ? "#7be7ce" : "#ffda87";
-     return `<a href="#${s.id}" aria-label="${s.id} ${s.title}"><title>${s.id} ${s.title}</title>
- ${s.i >= 18 ? `<line x1="${x}" y1="${y}" x2="${s.xy[0]}" y2="${s.xy[1]}" stroke="#ffdc90" stroke-width="2"/>` : ""}
- <circle cx="${x}" cy="${y}" r="16" fill="${color}" stroke="#13242a" stroke-width="3"/>
- <text x="${x}" y="${y + 5}" font-size="15" text-anchor="middle" fill="#0e2229">${s.id.slice(0, 2)}</text></a>`;
-   })
-   .join("")}</svg>`;
-      }
-
       let current = stages[0];
       let allocation = -1;
       const groupColors = ["#7af2ff", "#ffe489", "#efc3ff"];
@@ -4998,7 +4867,7 @@
           "エルディア共和国　／　戦役の全体図",
           `<div class="content atlas"><div>
  <div class="tabs"><button id="A">A　通常ルート</button><button id="B">B　大勝ルート</button></div>
- <div id="nation"></div><p class="muted">番号を選ぶと作戦詳細を開きます。緑は共通戦、黄は分岐後の戦場、白は閲覧中の戦場です。</p></div>
+ <div id="nation"></div><p class="muted">ドラッグで移動、ホイールでズーム、右ドラッグで回転。2本指での拡大・回転にも対応しています。番号を選ぶと作戦詳細を開きます。緑は共通戦、黄は分岐後の戦場、白は閲覧中の戦場です。</p></div>
  <section><h3>最後の峠　／　全15戦</h3><p>ドラヴェン国と南洋同盟は、長く世界の軍事力を二分してきた。メリア海の駐留費が膨らみ、装備の更新も遅れるドラヴェンは、威信を取り戻そうと隣国エルディアに北部の武装解除を要求した。三日で決着するはずの侵攻が長引くにつれ、南洋同盟と中立国が動き出す。</p>
  <h3>01–10　共通</h3><p>国境の異変を調べ、平野から渓谷、河口へと後退する。ラウ湖湿原で第3戦車中隊と第5歩兵中隊、ダルムの森で第12小隊と合流。双峰を取り返し、ノルン高地の敵司令部へ攻め込む。</p>
  <div id="branch"></div>
@@ -5015,7 +4884,17 @@
           by("branch").innerHTML = b
             ? "<h3>11B–15B　反転攻勢　／　国境の再開・二強時代の終わり</h3><p>国境まで押し戻したドラヴェン国と直接交渉する。ドラヴェンが主力を失うと、エルディアに有利な条件で停戦が成立し、戦後数年に及ぶ海外基地の縮小で世界の軍事バランスも変わる。14・15は再訪地点から番号をずらして表示。</p>"
             : "<h3>11A–15A　最後の峠　／　帰還・ノルン協定</h3><p>ノルン峠で進撃を止める。制裁と軍事支援の予告を受け、ドラヴェンは中立国の仲介で北部から撤退する。峠の守りを維持できれば、自国だけに軍備制限を課す条件を退けられる。</p>";
-          by("nation").innerHTML = national(list);
+          const camera = by("nation").firstElementChild?.camera;
+          const map = document.createElement("ridgeline-atlas");
+          map.dataset.mode = "guide";
+          map.dataset.selected = current.id;
+          map.dataset.stages = encodeURIComponent(JSON.stringify(list.map((s) => ({
+            id: s.id, name: s.title, place: s.place.split("・")[0],
+            origin: s.i >= 18 ? s.xy : undefined,
+            xy: s.i === 18 ? [366, 163] : s.i === 19 ? [249, 103] : s.xy,
+          }))));
+          by("nation").replaceChildren(map);
+          map.restore(camera);
           by("endingTrial").onclick = () => endingPreview(b ? "B" : "A");
         }
         by("frontTrial").onclick = frontPreview;

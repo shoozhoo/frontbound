@@ -1,0 +1,213 @@
+ridgeline-atlas.geoMap {
+  display: block;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 760/590;
+  border-radius: 7px;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    #135064,
+    #0a2838 73%,
+    #071b2b
+  );
+  box-shadow: 0 0 0 1px #7cbbbc55;
+  isolation: isolate;
+  font:
+    600 13px Arial,
+    "Noto Sans JP",
+    "Noto Sans CJK JP",
+    sans-serif;
+  color: #e8f5fb;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  container-type: inline-size;
+}
+.geoMap:active {
+  cursor: grabbing;
+}
+.geoMap[data-mode="preview"] {
+  pointer-events: none;
+}
+.geoMap .geoScene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.geoMap .geoText,
+.geoMap .scaleBar text {
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: #0b202be8;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  fill: #fff7df;
+}
+.geoMap .realm {
+  fill: #fff;
+  letter-spacing: 1px;
+}
+.geoMap .foreign {
+  fill: #ffc2b2;
+  letter-spacing: 1px;
+}
+.geoMap .water {
+  fill: #a0e4f4;
+}
+.geoMap .capital {
+  fill: #ffdc90;
+}
+.geoMap .detail {
+  fill: #d2e6d8;
+  font-weight: 500;
+}
+.geoMap .site {
+  color: #adf4e3;
+}
+.geoMap .site .rim {
+  fill: #061b268c;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+.geoMap .site .pin {
+  fill: #0d2735;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.geoMap .site .pinNumber {
+  fill: currentColor;
+  font-weight: bold;
+  font-family: monospace;
+}
+.geoMap .site.branch {
+  color: #ffcf76;
+}
+.geoMap .site.current {
+  color: #62ffe1;
+}
+.geoMap[data-mode="guide"] .site.current {
+  color: white;
+}
+.geoMap .site.current .pin {
+  fill: currentColor;
+  stroke: #0a302d;
+  stroke-width: 1;
+}
+.geoMap .site.current .pinNumber {
+  fill: #0c2834;
+}
+.geoMap .site.current .rim {
+  stroke-width: 2;
+  stroke-opacity: 1;
+}
+.geoMap .locality {
+  fill: #f1fbff;
+}
+.geoMap .current .locality {
+  fill: #73ffe2;
+  font-weight: 800;
+}
+.geoMap .mapText {
+  fill: #cbdee5;
+  font-weight: 500;
+}
+.geoMap .mapPoint,
+.geoMap .mapPoint:hover:enabled {
+  position: absolute;
+  display: block;
+  translate: -50% -50%;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-drag: none;
+}
+.geoMap .mapPoint[hidden] {
+  display: none;
+}
+.geoMap .mapPoint:hover,
+.geoMap .mapPoint:focus-visible {
+  outline: 2px solid #fff;
+}
+.geoMap .geoControls {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid #9fc2d459;
+  background: #091b28ed;
+  border-radius: 7px;
+  padding: 3px;
+  box-shadow: 0 2px 10px #00162160;
+}
+.geoMap .geoControls button {
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #e0f0fb;
+  font: 600 12px sans-serif;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+.geoMap .geoControls button:disabled {
+  opacity: 0.38;
+}
+.geoMap .geoControls button[aria-pressed="true"] {
+  background: #195453;
+  color: #99ffe7;
+}
+.geoMap .geoControls button:hover:enabled {
+  background: #2b5865;
+  color: white;
+}
+.geoMap .geoControls svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.geoMap .geoControls button:focus-visible {
+  outline: 2px solid #a7eadf;
+}
+@container (max-width:440px) {
+  .geoMap .geoControls {
+    bottom: 4px;
+    right: 4px;
+    gap: 0;
+    padding: 2px;
+  }
+  .geoMap .geoControls button {
+    width: 30px;
+    height: 32px;
+  }
+}
+@container (max-width:300px) {
+  .geoMap .geoControls button {
+    width: 26px;
+    height: 27px;
+  }
+  .geoMap .scaleBar {
+    display: none;
+  }
+}
+@container (max-width:200px) {
+  .geoMap .geoControls button[data-map="labels"] {
+    display: none;
+  }
+}

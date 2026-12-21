@@ -107,6 +107,8 @@
 
 [全20戦の作戦地図集](docs/campaign.html) をブラウザで開くと、国全図、戦場の地形、予想進路、物語、任務、編成を確認できます。共通10戦と分岐後の5戦で1周15戦です。[全戦場の一覧画像](docs/campaign-overview.jpg) でも比較できます。本編は第10戦までプレイできます。以下の寸法は設計案です。ゲームでは第7〜10戦の地形を各1,024m四方に収めています。
 
+地図集だけを持ち出す場合は、`npm run build` で作る [Campaign.html](dist/Campaign.html) を使えます。地形画像と操作用のファイルを内蔵しており、オフラインで開けます。
+
 「地形図」では、道路が結ぶ施設と、地形の特徴を確認できます。第14B戦と第15B戦は以前の戦場を再訪するため、全20戦で18種類の地形があります。
 
 第1〜10戦では、戦闘後に現地の戦果と各国の動きを続けて読めます。第1戦で回収する記録は南洋同盟が公開する衛星写真と照合され、ドラヴェン国が開戦時に掲げた「三日以内の決着」が遠のくにつれて、メリア海の駐留部隊や周辺国も動き始めます。
@@ -151,6 +153,8 @@
 本編第1〜10戦から自由に選べます。作戦完了数にはこの10戦の最高評価だけを使います。
 
 1. [国全図](docs/stage05/home.jpg)の番号または一覧で戦場を選び、「ブリーフィングへ」を押します。
+   - 全域図では雪をかぶった稜線、森、平野、川や湖が見えます。金色の破線は作戦の順路です。右下の斜め矢印で大きく開き、番号を押すとその周辺に寄ります。
+   - ホイールで拡大・縮小、左ドラッグで移動、右ドラッグで回転します。タッチでは1本指で移動、2本指で拡大・縮小と回転ができます。拡大すると峠や施設の名前が現れます。「地名」で表示を切り替え、四隅のアイコンで北を上にした全景に戻せます。
 2. 最初の[作戦概要](docs/stage01/summary.jpg)で戦況、今回の任務、勝利条件、制限時間、敗北条件を確認します。「無線を読む」で[現地の交信](docs/stage01/story.jpg)を確認できます。矢印の左が話している人、右が呼びかけている相手です。「作戦地図へ」または Esc で直接[作戦地図](docs/stage01/brief.jpg)に移ります。地図では赤いひし形が敵の予想位置、矢印が予想進路です。副任務と詳しいルールも確認できます。戦闘中は[左上の「勝利条件」](docs/stage01/battle-goal.jpg)を押すと時間が止まり、[勝利・敗北条件と残り時間](docs/stage01/battle-conditions.jpg)を確認できます。閉じた後も一時停止は続きます。左下の「再開」で戦闘を続けます。
    - 作戦地図と部隊編成では、ホイールで地図を拡大・縮小し、左ドラッグで移動、右ドラッグで回転できます。タッチ操作では1本指で移動、2本指で広げる・つまむと拡大・縮小、ひねると回転します。上部の「全景」（四隅のアイコン）で北を上にした全体表示に戻ります。
 3. [部隊編成](docs/stage04/roster.jpg)の＋と−で追加分を調整します。固定部隊は外せません。機種名を押すと図鑑が開きます。
@@ -223,6 +227,7 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 | 本編02の国全図からの出撃、信号復旧、発車、第3戦への進行と侵入による敗北、成績保存 | `node tests/second-stage.mjs` |
 | 本編01の帰路比較（各12回、最初の記録班が倒れた時点で集計を打ち切り） | `node --experimental-strip-types tests/first-stage-balance.mjs` |
 | 本編01の初遭遇、修理、街道・小道の帰還、再挑戦と成績保存 | `node tests/first-stage.mjs` |
+| 国全図の番号選択、ズーム・回転、地名、スマホ操作、作戦地図集の分岐 | `node tests/atlas.mjs` |
 | 作戦地図のズーム・移動・回転、タブ切替、タッチ操作と全景復帰 | `node tests/brief-map.mjs` |
 | 第7監視所と街道の位置、予想進路の動き・静止表示・画面回転・出撃時の非表示 | `node tests/forecast.mjs` |
 | 全10戦の勝利条件ボタン、表示中の一時停止、5画面サイズでの確認 | `node tests/battle-brief.mjs` |
@@ -246,7 +251,8 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 - [railway.ts](src/railway.ts) が第2戦の進行を、[rail-yard.ts](src/rail-yard.ts) が駅、橋、線路、列車の描画を担当します。
 - [rescue.ts](src/rescue.ts) で本編第1戦の進行、敵の行動、味方の偵察車の修理、記録の受け渡しを処理します。
 - 導入シーンの発信者・宛先・セリフ・撮影位置は [operation.ts](src/operation.ts) で設定します。[view.ts](src/view.ts) で戦場にカメラを置き、[story.css](src/story.css) で字幕の表示とアニメーションを調整できます。
-- [atlas.ts](src/atlas.ts) で国全図を描画し、[operation.ts](src/operation.ts) に作戦の背景、予想進路、戦闘結果の集計をまとめています。
+- [atlas.ts](src/atlas.ts) が本編の戦場を [共通の国全図](docs/atlas.js) に渡します。地形画像は [relief.mjs](art/relief.mjs) で事前に作成しています。地形を変更したときは FFmpeg（libwebp）が使える環境で `node art/relief.mjs` を実行します。
+- [operation.ts](src/operation.ts) に作戦の背景、予想進路、戦闘結果の集計をまとめています。
 - [data.json](src/data.json) で機体・武器・ステージを定義する。機種番号は units 内の添字。固定配備は同じ機種番号を必要な台数分並べる。編成の妥当性と移動は [world.ts](src/world.ts)、自動隊形は [formation.ts](src/formation.ts)、地図上のモデルの縮尺は [scale.ts](src/scale.ts)、戦闘は [game.ts](src/game.ts)、任務は [missions.ts](src/missions.ts) で処理する。
 - [elevation.ts](src/elevation.ts) は高低差の補正、[visibility.ts](src/visibility.ts) は索敵圏と射程の表示、[contours.ts](src/contours.ts) は等高線と標高の色分けを担当する。
 - [terrain.ts](src/terrain.ts) で地形と植生を配置し、[roadbed.ts](src/roadbed.ts) で未舗装路の形とわだちの位置を求める。[pavement.ts](src/pavement.ts) は舗装路と橋をつなぎ、合流部の形と路面標示の位置を計算する。[bridges.ts](src/bridges.ts) は橋の鋼材、歩道、欄干と影を描く。[ground-detail.ts](src/ground-detail.ts) は地表の細部と路面標示を描く。

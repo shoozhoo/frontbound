@@ -32,3 +32,23 @@ writeFileSync(
       () => '<script type="module">' + js + "</script>",
     ),
 );
+
+// Keep a single-file, offline edition of the campaign guide for distribution.
+const guide = readFileSync("docs/campaign.html", "utf8");
+const atlas = readFileSync("docs/atlas.js", "utf8");
+const atlasCss = readFileSync("docs/atlas.css", "utf8");
+const relief = readFileSync("docs/eldoria-relief.webp").toString("base64");
+writeFileSync(
+  "dist/Campaign.html",
+  guide
+    .replace(
+      '<link rel="stylesheet" href="./atlas.css" />',
+      () => `<style>${atlasCss}</style>`,
+    )
+    .replace(
+      '<script src="./atlas.js"></script>',
+      () =>
+        `<script>${atlas}
+      customElements.get("ridgeline-atlas").texture = "data:image/webp;base64,${relief}";</script>`,
+    ),
+);
