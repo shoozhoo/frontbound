@@ -22,7 +22,7 @@
 
 ## 本編 02　二度鳴る汽笛
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage02/summary.jpg)　・　[無線](docs/stage02/story.jpg)　・　[作戦地図](docs/stage02/brief.jpg)　・　[川原駅](docs/stage02/station.jpg)　・　[線路の分岐への侵入](docs/stage02/intrusion.jpg)　・　[避難列車](docs/stage02/departure.jpg)　・　[戦果と戦況報告](docs/stage02/result.jpg)
+[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage02/summary.jpg)　・　[無線](docs/stage02/story.jpg)　・　[作戦地図](docs/stage02/brief.jpg)　・　[ベルナ駅](docs/stage02/station.jpg)　・　[線路の分岐への侵入](docs/stage02/intrusion.jpg)　・　[避難列車](docs/stage02/departure.jpg)　・　[戦果と戦況報告](docs/stage02/result.jpg)
 
 第1戦の勝利後に「次へ」を押すか、ステージ選択で「02 二度鳴る汽笛」を選びます。歩兵2班・偵察車1台に、追加予算180で装甲車1台、または歩兵1班と偵察車1台などを加えられます。
 

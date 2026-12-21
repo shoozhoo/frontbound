@@ -56,10 +56,10 @@ try {
   await size(1366, 820);
   await click("prepare");
   await p.waitForSelector(".setup");
-  assert.match(await p.innerText("#message"), /川原駅（かわはらえき）/);
+  assert.match(await p.innerText("#message"), /ベルナ駅/);
   await photo("summary");
   await click("nextLine");
-  assert.equal(await p.innerText("#shotName"), "川原駅");
+  assert.equal(await p.innerText("#shotName"), "ベルナ駅");
   await photo("story");
   await click("brief", 0);
   await photo("brief");
@@ -68,12 +68,17 @@ try {
   await photo("roster");
   await click("advance");
   assert.equal(await p.locator(".deployRoster button").count(), 4);
-  await p.clock.install();
+  // Keep screenshot and viewport changes from advancing past the first whistle.
+  const t = new Date("2026-01-01T00:00:00Z");
+  await p.clock.install({ time: t });
+  await p.clock.pauseAt(new Date(+t + 60000));
   const skip = async (n) => {
     await p.clock.fastForward(n * 1000);
     await p.clock.fastForward(200);
   };
   await click("start");
+  await p.clock.fastForward(32);
+  assert.match(await p.innerText("#radioGuide"), /ベルナ駅/);
   await photo("battle");
   await size(390, 844);
   await skip(0.2);
@@ -109,6 +114,7 @@ try {
   assert.equal(await p.getAttribute("[data-do=fast]", "aria-pressed"), "false");
   await photo("whistle");
   assert.match(await p.innerText("#radioGuide"), /一度目/);
+  await p.clock.resume();
   await until(88);
   await photo("signal");
   await click("objective", 0);
@@ -116,13 +122,13 @@ try {
   await photo("final");
   await until(0);
   await p.waitForSelector("#departure");
-  assert.match(await p.innerText("#departure"), /川原駅/);
+  assert.match(await p.innerText("#departure"), /ベルナ駅/);
   await skip(3);
   await photo("departure");
   await skip(7);
   await p.waitForSelector(".debrief[open]");
   await photo("result");
-  assert.match(await p.innerText(".epilogue"), /避難列車が川原駅/);
+  assert.match(await p.innerText(".epilogue"), /避難列車がベルナ駅/);
   await click("next");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /麦畑の交差点/);
