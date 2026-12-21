@@ -88,7 +88,7 @@ export function atlas(index: number, names: string[], interactive = false) {
     <path d="M${sites.map((p) => p.join(" ")).join(" L")}" fill="none" stroke="#f3d995" stroke-dasharray="7 6" stroke-width="2.7"/>
     <rect width="760" height="590" fill="url(#${id}-grid)"/>
     <g class="mapText" fill="#b9d5d9" font-size="15">
-    <text x="360" y="31" fill="#ffb3ab" text-anchor="middle" letter-spacing="5">ドラヴェン連邦</text>
+    <text x="360" y="31" fill="#ffb3ab" text-anchor="middle" letter-spacing="5">ドラヴェン国</text>
     <text x="238" y="252" text-anchor="middle" fill="#e2f3e7" letter-spacing="4" font-size="21">エルディア共和国</text>
     <text x="654" y="414" fill="#74a8bb" letter-spacing="5">東　海</text>
     <text x="171" y="355" transform="rotate(-13 171 355)" letter-spacing="6">白峰山脈</text>

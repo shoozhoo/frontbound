@@ -44,14 +44,14 @@ try {
       if (route === "A") {
         assert.match(result, /撤退の命令/);
         assert.match(result, /中立国の仲介/);
-        assert.match(result, /制裁の発動も迫った連邦/);
+        assert.match(result, /制裁の発動も迫ったドラヴェン/);
         if (second) {
           assert.match(result, /両国とも国境から同じ距離/);
           assert.match(result, /第三国の監視団/);
         } else {
           assert.match(
             result,
-            /エルディアは五年間、国境地帯に戦車と重砲を置かない.*連邦側には同じ制限がない/,
+            /エルディアは五年間、国境地帯に戦車と重砲を置かない.*ドラヴェン側には同じ制限がない/,
           );
           assert.match(result, /開戦の目的を達した/);
           assert.match(result, /北部の避難路/);
@@ -60,8 +60,8 @@ try {
         assert.match(result, /停戦放送/);
         if (second) {
           assert.match(result, /第三国の仲介を受けず、単独で/);
-          assert.match(result, /連邦だけが十年間/);
-          assert.match(result, /復旧費を連邦が全額負担/);
+          assert.match(result, /ドラヴェンだけが十年間/);
+          assert.match(result, /復旧費をドラヴェンが全額負担/);
           assert.match(result, /精鋭部隊の大半を失った/);
           assert.match(result, /五年後.*海外基地の半数/);
           assert.match(result, /南洋同盟だけになった/);
@@ -83,7 +83,8 @@ try {
     assert.ok(story.includes(headline), headline);
     assert.ok(story.includes(report), report);
   }
-  assert.match(story, /軍事大国の威信/);
+  assert.doesNotMatch(story, /連邦|王国|大統領|首相/);
+  assert.match(story, /ドラヴェン政府.*軍事大国の威信/);
   assert.match(story, /沿岸三か国が共同で/);
   assert.deepEqual(
     await page.locator("#reading .endingTitle").allTextContents(),
@@ -100,6 +101,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#country");
   await page.click("#B");
+  assert.match(await page.textContent("#nation svg"), /ドラヴェン国/);
   await page.click("#endingTrial");
   assert.equal(await heading.innerText(), titles[3]);
   await tasks.last().uncheck();
