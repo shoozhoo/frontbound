@@ -10,7 +10,11 @@ import {
   completed,
   type Progress,
 } from "../src/ending.ts";
-import { encodeBattle, restoreBattle } from "../src/autosave.ts";
+import {
+  encodeBattle,
+  MapChangedError,
+  restoreBattle,
+} from "../src/autosave.ts";
 
 test("chapter IV unlocks, repeat victories, route isolation and all four endings", () => {
   const profile: Progress = {
@@ -74,7 +78,7 @@ test("finale maps support all briefing routes, field objectives, reserves and ma
     assert.equal(f.routes.length, stage.fixed.length);
     assert.equal(
       forecast(w, operations[i]).length,
-      f.spec.waves.length,
+      f.spec.waves.filter((w) => w.route.length > 1).length,
       stage.name,
     );
     for (const z of f.zones) {
@@ -109,68 +113,117 @@ test("11A checks both shelters before allowing one return and can save both", ()
   run(() => !!g.result);
   assert.ok(report(g).secondary);
 });
-test("12A bridge stops new departures, not vehicles on the deck", () => {
-  const { g, f, team, place, run, z } = fixture("12A");
-  place(team[0], z[0]);
-  place(team[1], z[1]);
-  run(() => !f.cars[0].waiting);
-  z[0].owner = 1;
-  place(team[0], z[1]);
-  run(() => f.count === 1);
-  assert.ok(f.cars[1].waiting);
-  place(team[0], z[0]);
-  run(() => f.canFinish);
-  run(() => !!g.result);
-  assert.ok(f.bonus && f.count === 4);
-});
-test("13A and 15A only extract after the holds and preserve remaining HP through reload", () => {
-  for (const code of ["13A", "15A"]) {
-    const { g, f, team, place, z } = fixture(code),
-      planned = team.map(g.world.cell);
-    const exit = z.at(-1)!;
-    place(team[0], exit);
-    if (code === "13A") {
-      place(team[1], z[0]);
-      g.mission.tick(g, 90);
-      place(team[1], z[1]);
-      g.mission.tick(g, 89);
-    } else g.mission.tick(g, 539);
-    assert.equal(f.state.exits.length, 0);
-    team[0].hp /= 2;
-    g.mission.tick(g, 1);
-    assert.equal(f.state.exits.length, 1);
-    const original = report(g).sides[0];
-    assert.equal(original.lost, 0);
-    const h = restoreBattle(
-      encodeBattle(g, planned, {
-        x: 450,
-        z: 500,
-        span: 720,
-        angle: 0,
-        selected: [],
-        groups: [[], [], []],
-        range: "attack",
-        elevation: false,
-        mapHidden: false,
-      }),
-    ).game;
-    for (const u of h.team(0)) place(u, exit);
-    h.mission.tick(h, 0.1);
-    assert.ok(h.mission.finale!.bonus);
-    assert.deepEqual(report(h).sides[0], original);
+test("replaced A battles explain why their old extraction save cannot resume", () => {
+  for (const stage of ["最後の橋", "追撃", "空の輸送車", "最後の峠"]) {
+    const save = JSON.stringify({ stage, finale: { exits: [] } });
+    assert.throws(() => restoreBattle(save), MapChangedError);
   }
 });
-test("14A goes out west, waits for boarding, returns east and grades HP at exactly 75%", () => {
-  const { g, f, run } = fixture("14A");
-  const truck = f.cars[0];
-  f.command(g, 0);
-  run(() => f.state.timer > 0);
-  assert.equal(f.state.loaded, false);
-  run(() => f.state.loaded);
-  truck.hp = truck.d.hp * 0.75;
-  f.command(g, 1);
-  run(() => !!g.result);
-  assert.ok(f.bonus);
+test("12A crossing and capture release separate waves, bridge loss costs the bonus", () => {
+  for (const lose of [false, true]) {
+    const { g, f, z, enemy, place, team } = fixture("12A");
+    const west = enemy[f.routes.findIndex((r) => r.trigger === "bridge")];
+    const east = enemy[f.routes.findIndex((r) => r.trigger === "north")];
+    west.hp = east.hp = 10;
+    assert.equal(f.objective(g, west), undefined);
+    place(team[0], z[1]);
+    g.mission.tick(g, 4);
+    assert.ok(f.objective(g, west));
+    assert.equal(f.objective(g, east), undefined);
+    place(team[1], z[0]);
+    g.mission.tick(g, 4);
+    assert.ok(f.objective(g, east));
+    place(east, z[0]);
+    g.mission.tick(g, 10);
+    assert.equal(f.state.timer, 4);
+    place(east, lose ? z[1] : { x: 40, z: 40 });
+    g.mission.tick(g, 55);
+    assert.equal(g.result, "");
+    g.mission.tick(g, 1);
+    assert.equal(g.result, "勝利");
+    assert.equal(f.bonus, !lose);
+  }
+});
+test("13A requires both mortars, not occupying their markers, and grades the deadline", () => {
+  for (const t of [180, 181]) {
+    const { g, f, enemy, team, z, place } = fixture("13A");
+    const guns = enemy.filter((u) => u.d.mode === "deploy");
+    assert.equal(guns.length, 2);
+    guns[1].hp = enemy.at(-1)!.hp = 10;
+    place(team[0], z[1]);
+    place(team[1], z[2]);
+    g.mission.tick(g, 5);
+    assert.deepEqual(f.state.contact, [true, false]);
+    assert.equal(g.result, "");
+    guns[1].hp = 0;
+    g.elapsed = t;
+    g.mission.tick(g, 0.1);
+    assert.equal(g.result, "勝利");
+    assert.equal(f.bonus, t === 180);
+  }
+});
+test("14A counterattack targets the first relay, losing contact resets HQ capture", () => {
+  for (const i of [0, 1]) {
+    const { g, f, z, enemy, team, place } = fixture("14A");
+    const reserve = enemy.find((_, k) => f.routes[k].trigger === "relay")!;
+    reserve.hp = 10;
+    place(team[0], z[2]);
+    g.mission.tick(g, 5);
+    assert.equal(z[2].owner, 1);
+    z[i].owner = 0;
+    g.mission.tick(g, 3);
+    assert.equal(f.objective(g, reserve), z[i]);
+    assert.ok(z[2].progress);
+    z[i].owner = 1;
+    g.mission.tick(g, 1);
+    assert.equal(z[2].progress, 0);
+    z[0].owner = 0;
+    if (i === 1) z[1].owner = 0;
+    g.mission.tick(g, 4);
+    assert.equal(g.result, "勝利");
+    assert.equal(f.bonus, i === 1);
+  }
+});
+test("15A defending alone cannot win, valley ownership and enemy reserves persist on reload", () => {
+  const { g, f, team, enemy, z } = fixture("15A");
+  const air = enemy.find((u) => u.d.mode === "heli")!;
+  air.hp = 10;
+  const planned = team.map(g.world.cell);
+  g.mission.tick(g, 540);
+  assert.equal(g.result, "");
+  assert.equal(f.state.timer, 0);
+  assert.equal(f.objective(g, air), undefined);
+  z[1].owner = 0;
+  g.mission.tick(g, 1);
+  assert.ok(f.objective(g, air));
+  z[2].owner = 0;
+  g.mission.tick(g, 15);
+  z[1].owner = 1;
+  g.mission.tick(g, 1);
+  assert.equal(f.state.timer, 0);
+  z[1].owner = 0;
+  g.mission.tick(g, 29);
+  const h = restoreBattle(
+    encodeBattle(g, planned, {
+      x: 450,
+      z: 500,
+      span: 720,
+      angle: 0,
+      selected: [],
+      groups: [[], [], []],
+      range: "attack",
+      elevation: false,
+      mapHidden: false,
+    }),
+  ).game;
+  assert.ok(h.mission.finale!.state.started);
+  assert.equal(h.mission.finale!.state.timer, 29);
+  for (const u of team.filter((u) => u.type === 1).slice(2)) u.hp = 0;
+  for (const battle of [g, h]) {
+    battle.mission.tick(battle, 1);
+    assert.equal(battle.result, "勝利");
+    assert.equal(report(battle).secondary, battle === h);
+  }
 });
 test("11B contests pause the clock and cost the secondary, a 20 second breach loses either base", () => {
   const { g, f, team, enemy, place, z } = fixture("11B");
@@ -189,7 +242,7 @@ test("11B contests pause the clock and cost the secondary, a 20 second breach lo
   assert.equal(g.result, "勝利");
   assert.equal(f.bonus, false);
   assert.equal(g.mission.reason, "尾根の両端を確保");
-  for (const code of ["11B", "15A"]) {
+  for (const code of ["11B", "13A", "15A"]) {
     const battle = fixture(code),
       u = battle.enemy[0];
     u.hp = 10;
@@ -212,13 +265,13 @@ test("12B commits to either first gate, 13B waits for both teams", () => {
     assert.ok(f.bonus && f.count === 2);
   }
   const { f, g, z, place, team, run } = fixture("13B");
-  f.command(g, 0);
+  f.command();
   place(team[0], z[0]);
   place(team[1], z[1]);
   g.tick(0.1);
   assert.equal(f.state.timer, 0);
   assert.ok(f.cars.every((u) => u.waiting));
-  f.command(g, 0);
+  f.command();
   run(() => !!g.result);
   assert.ok(f.bonus);
 });
@@ -257,15 +310,17 @@ test("15B requires infantry, a full broadcast even without enemies and tests the
   assert.equal(g.result, "敗北");
 });
 
-test("only the two capture missions in the finale accept destroying the last enemy", () => {
+test("only combat missions in the finale accept destroying the last enemy", () => {
   for (const stage of campaign.slice(10)) {
     const { g } = fixture(stage.en);
     g.mission.tick(g, 1 / 60);
     assert.equal(
       g.result,
-      ["11B", "14B"].includes(stage.en) ? "勝利" : "",
+      ["12A", "13A", "14A", "15A", "11B", "14B"].includes(stage.en)
+        ? "勝利"
+        : "",
       stage.name,
     );
-    assert.equal(g.mission.bonus(g), false);
+    assert.equal(g.mission.bonus(g), ["13A", "15A"].includes(stage.en));
   }
 });

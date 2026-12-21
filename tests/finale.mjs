@@ -69,11 +69,11 @@ try {
     await click("start");
     await click("pause");
     await page.waitForSelector("#planning:visible");
-    if (i === 13 || i === 17) await click("convoy", 0);
+    if (i === 17) await click("convoy", 0);
     await click("all");
     await click("siteOrder", 0);
     console.log(code, await page.innerText("#missionStatus"));
-    if (i === 13 || i === 17) {
+    if (i === 13 || i === 14 || i === 17) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: "/tmp/battle" + code + ".png" });
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -87,12 +87,12 @@ try {
     const f = g.mission.finale;
     for (const u of g.team(1)) u.hp = 0;
     if (i === 14) {
-      f.state.timer = 540;
-      for (const u of g.team(0)) {
-        u.x = f.zones[1].x + ((u.id % 5) - 2) * 14;
-        u.z = f.zones[1].z + (Math.floor(u.id / 5) - 2) * 14;
-        u.y = g.alt(u);
-      }
+      // keep one enemy alive so this checks the objective victory
+      const enemy = g.all.find((u) => u.side);
+      enemy.hp = enemy.d.hp;
+      f.state.started = true;
+      f.zones[1].owner = f.zones[2].owner = 0;
+      f.state.timer = 29.9;
     } else {
       f.state.timer = 89.9;
       f.state.loaded = true;

@@ -684,7 +684,7 @@ export const operations = [
           [p.x, p.z, 8, 220, i ? 0.38 : -0.42, 0.65],
         );
       }),
-      arrows: waves.map((w) => w.route),
+      arrows: waves.filter((w) => w.route.length > 1).map((w) => w.route),
     }),
   ),
 ];
@@ -724,13 +724,12 @@ export function report(g: Game) {
     const all = g.all.filter((u) => u.side === side && !u.support);
     const alive = g.team(side);
     const total = all.reduce((sum, u) => sum + u.d.cost, 0);
-    const exits = side ? [] : (g.mission.finale?.state.exits ?? []);
-    const power = score(alive) + exits.reduce((sum, e) => sum + e.power, 0);
+    const power = score(alive);
     const ratio = total ? power / total : 0;
     return {
       count: all.length,
-      remaining: alive.length + exits.length,
-      lost: all.length - alive.length - exits.length,
+      remaining: alive.length,
+      lost: all.length - alive.length,
       power,
       total,
       ratio,

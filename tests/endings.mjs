@@ -14,10 +14,9 @@ try {
   });
   page.setDefaultTimeout(30000);
   const places = new Map(
-    operations.map(({ location }, i) => [
-      String(i + 1).padStart(2, "0"),
-      location,
-    ]),
+    operations
+      .slice(0, 10)
+      .map(({ location }, i) => [String(i + 1).padStart(2, "0"), location]),
   );
   for (const [id, name] of [
     ["11A", "ミル支谷"],
@@ -68,7 +67,7 @@ try {
       const result = await page.innerText("#endingResult");
       assert.match(result, /領土をすべて取り戻し、両国の国境は全域で開戦前/);
       if (route === "A") {
-        assert.match(result, /撤退の命令/);
+        assert.match(result, /峠への攻撃を打ち切った/);
         assert.match(result, /中立国の仲介/);
         assert.match(result, /制裁の発動も迫ったドラヴェン/);
         if (second) {

@@ -3783,7 +3783,7 @@ test("chapter three only branches on three successive major victories in 07–10
     for (const major of [false, true]) {
       const orders = frontOrders(stars, major);
       assert.ok(orders.startsWith(route));
-      assert.match(orders, route === "B" ? /北へ進め/ : /撤退せよ/);
+      assert.match(orders, route === "B" ? /北へ進め/ : /ノルン峠で敵を止めろ/);
     }
   }
 });
@@ -3825,7 +3825,7 @@ test("large stages balance two starts, including full rosters and water-only boa
     for (const area of [0, 1])
       assert.equal(
         fixed.initialArea.filter((a) => a === area).length,
-        stage.preset.length / 2,
+        Math.ceil((stage.preset.length - area) / 2),
       );
     for (const type of stage.available) {
       const list = [...stage.preset];

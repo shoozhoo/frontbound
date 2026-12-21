@@ -157,7 +157,7 @@ try {
         );
         assert.match(
           await p.innerText(".frontOrder p"),
-          route === "B" ? /北へ進め/ : /撤退せよ/,
+          route === "B" ? /北へ進め/ : /ノルン峠で敵を止めろ/,
         );
         assert.equal(await p.locator("[data-do=next]").count(), 1);
         await p.locator(".frontOrder").scrollIntoViewIfNeeded();

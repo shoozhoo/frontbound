@@ -1298,9 +1298,7 @@ function refresh() {
     $("#routeKey").hidden = !r.choosing;
     $("[data-do=trail]").hidden = !r.carrier;
   }
-  const allied =
-      score(team) +
-      (m.finale?.state.exits.reduce((n, e) => n + e.power, 0) ?? 0),
+  const allied = score(team),
     enemy = score(game.team(1));
   $("#ally-score").textContent = allied.toFixed(1);
   $("#enemy-score").textContent = enemy.toFixed(1);
@@ -1868,7 +1866,7 @@ document.addEventListener("click", (e) => {
           );
           break;
         case "convoy":
-          game.mission.finale?.command(game, i);
+          game.mission.finale?.command();
           break;
         case "northOrder":
         case "siteOrder":

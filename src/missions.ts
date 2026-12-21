@@ -409,10 +409,7 @@ export class Mission {
       const a = team.some(occupies),
         b = enemy.some(occupies);
       z.contested = a && b;
-      if (
-        this.north?.base === z ||
-        (this.finale?.base === z && !this.finale.withdrawing)
-      ) {
+      if (this.north?.base === z || this.finale?.base === z) {
         z.progress = b && !a ? z.progress + dt : 0;
         z.claim = z.progress ? 1 : -1;
         if (z.progress + 1e-8 >= breachTime)

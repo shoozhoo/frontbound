@@ -92,6 +92,16 @@ export class MapChangedError extends Error {}
 
 export function restoreBattle(raw: string) {
   const s: ReturnType<typeof snapshot> = JSON.parse(raw);
+  // The former A objectives depended on convoy IDs and extraction counters.
+  if (
+    s?.finale &&
+    typeof s.finale === "object" &&
+    "exits" in s.finale &&
+    ["最後の橋", "追撃", "空の輸送車", "最後の峠"].includes(s.stage)
+  )
+    throw new MapChangedError(
+      "この作戦は地形と任務が変更されました。クリア記録は残っています。ステージ選択から出撃してください。",
+    );
   const index = campaign.findIndex((stage) => stage.name === s?.stage);
   check(index >= 0 && s.version === version);
   const stage = campaign[index];
@@ -226,20 +236,6 @@ export function restoreBattle(raw: string) {
   if (m.finale) {
     check(
       s.finale &&
-        Array.isArray(s.finale.exits) &&
-        new Set(s.finale.exits.map((e) => e.id)).size ===
-          s.finale.exits.length &&
-        s.finale.exits.every((e) => {
-          const u = unit(e.id);
-          return (
-            !u.side &&
-            !u.support &&
-            !u.hp &&
-            Number.isFinite(e.power) &&
-            e.power > 0 &&
-            e.power <= u.d.cost
-          );
-        }) &&
         [s.finale.timer, s.finale.repair, s.finale.next].every(
           (n) => Number.isFinite(n) && n >= 0,
         ) &&

@@ -26,13 +26,12 @@ export class Finale {
   zones: Zone[];
   base?: Zone;
   cars: Unit[] = [];
-  initial = 0;
+  private mortars: Unit[] = [];
   positions: number[] = [];
   routes: { delay: number; trigger?: string; path: Point[] }[] = [];
   state = {
     steps: [] as number[],
     delivered: [] as boolean[],
-    exits: [] as { id: number; power: number }[],
     timer: 0,
     repair: 0,
     failed: false,
@@ -54,33 +53,21 @@ export class Finale {
   get count() {
     return this.state.delivered.filter(Boolean).length;
   }
-  get needed() {
-    return Math.ceil(this.initial / 2);
-  }
-  get withdrawing() {
-    return this.code === "13A"
-      ? seconds(this.state.timer) >= 180
-      : this.code === "15A" && seconds(this.state.timer) >= 540;
-  }
   get canFinish() {
-    switch (this.code) {
-      case "11A":
-        return this.count >= 1 && this.state.contact.every(Boolean);
-      case "12A":
-        return this.count >= 3;
-      case "13A":
-      case "15A":
-        return this.state.exits.length >= this.needed;
-      default:
-        return false;
-    }
+    return (
+      this.code === "11A" &&
+      this.count >= 1 &&
+      this.state.contact.every(Boolean)
+    );
   }
   constructor(spec: Scenario, zones: Zone[], columns: number) {
     this.spec = spec;
     this.zones = zones;
     for (const wave of spec.waves) {
       const [x, z] = wave.route[0];
-      const path = wave.route.slice(1).map(([a, b]) => tilePoint(a, b));
+      const path = wave.route
+        .slice(wave.route.length > 1 ? 1 : 0)
+        .map(([a, b]) => tilePoint(a, b));
       for (let i = 0; i < wave.count; i++) {
         const [dx, dz] = [
           [0, 0],
@@ -97,7 +84,9 @@ export class Finale {
       }
     }
     if (this.code === "11B") this.base = zones[2];
-    if (this.code === "15A") this.base = zones[0];
+    if (this.code === "13A" || this.code === "15A") this.base = zones[0];
+    if (["12A", "13A", "14A", "15A"].includes(this.code))
+      for (const z of zones) z.owner = 1;
     if (this.code.endsWith("B") && this.code !== "13B")
       for (const z of zones.slice(0, 2)) z.owner = 1;
     if (this.base) this.base.owner = 0;
@@ -118,7 +107,8 @@ export class Finale {
       .sort((a, b) => a.r - b.r);
   }
   setup(g: Game) {
-    this.initial = g.team(0).filter(ground).length;
+    if (this.code === "13A")
+      this.mortars = g.team(1).filter((u) => u.d.mode === "deploy");
     const add = (name: string, p: Point, type = -1) => {
       const d = { ...(type < 0 ? transport : units[type]), name };
       if (this.code === "11A") d.guns = [];
@@ -132,7 +122,7 @@ export class Finale {
         type,
         d,
         support: true,
-        convoy: this.code !== "11A" && this.code !== "15A",
+        convoy: this.code !== "11A",
         waiting: true,
         hp: d.hp,
         yaw: Math.PI,
@@ -152,16 +142,6 @@ export class Finale {
     switch (this.code) {
       case "11A":
         for (const z of this.zones.slice(0, 2)) add(z.label, z, 0);
-        break;
-      case "12A":
-        for (let i = 0; i < 4; i++)
-          add("車列" + (i + 1), tilePoint(24, 25 - i * 2));
-        break;
-      case "15A":
-        add("避難車", tilePoint(16, 33));
-        break;
-      case "14A":
-        add("輸送車", tilePoint(33, 61));
         break;
       case "12B":
         for (let i = 0; i < 3; i++)
@@ -184,12 +164,16 @@ export class Finale {
       s = this.state;
     if (g.elapsed < delay) return;
     switch (trigger) {
-      case "secondGate":
-        if (s.timer < 135) return;
+      case "bridge":
+        if (!s.contact[1]) return;
         break;
-      case "boarding":
-        if (!s.loaded) return;
-        break;
+      case "relay":
+        if (s.gate < 0) return;
+        return this.zones[s.gate];
+      case "north":
+      case "west":
+      case "east":
+      case "air":
       case "both":
       case "broadcast":
         if (!s.started) return;
@@ -199,6 +183,8 @@ export class Finale {
         if (u.type === 7) return tilePoint(s.gate === 0 ? 30 : 64, 10);
         break;
     }
+    // A mortar at a fixed site fires using shared sight, without moving.
+    if (this.code === "13A" && u.d.mode === "deploy") return;
     let k = s.steps[i];
     if (k < path.length - 1 && inside(u, path[k])) s.steps[i] = ++k;
     return path[k];
@@ -207,12 +193,10 @@ export class Finale {
     const [a, b, c] = this.zones;
     if (this.code === "14B" && z === c) return !held(a) || !held(b);
     if (this.code === "15B" && z === a && !this.state.loaded) return true;
+    if (this.code === "14A" && z === c) return !held(a) && !held(b);
     return (
       this.code === "11A" ||
       this.code === "13A" ||
-      this.code === "14A" ||
-      this.code === "15A" ||
-      (this.code === "12A" && z === c) ||
       (this.code === "12B" && z === c)
     );
   }
@@ -229,21 +213,11 @@ export class Finale {
     return true;
   }
   get actions() {
-    if (this.code === "14A") {
-      if (!this.state.loaded && this.state.timer > 0) return [];
-      return [
-        "輸送車・西道",
-        "輸送車・東道",
-        ...(this.cars[0].path.length
-          ? [this.cars[0].waiting ? "発進" : "停車"]
-          : []),
-      ];
-    }
     if (this.code === "13B")
       return [this.state.waiting ? "第12小隊 前進" : "第12小隊 待機"];
     return this.canFinish ? ["帰還を確定"] : [];
   }
-  command(g: Game, i: number) {
+  command() {
     const s = this.state;
     if (this.canFinish) {
       s.finish = true;
@@ -254,48 +228,24 @@ export class Finale {
       for (const u of this.cars) u.waiting = s.waiting;
       return;
     }
-    if (this.code !== "14A") return;
-    const u = this.cars[0];
-    if (i === 2) {
-      if (u.path.length) u.waiting = !u.waiting;
-      return;
-    }
-    if (!s.loaded && inside(u, this.zones[0])) return;
-    const via = i ? tilePoint(51, 32) : tilePoint(11, 29);
-    this.send(g, u, via, this.zones[+s.loaded]);
   }
   get status() {
     const s = this.state,
       n = seconds(s.timer),
       [a, b] = this.zones;
-    if (this.withdrawing)
-      return (
-        "帰還 " +
-        s.exits.length +
-        "/" +
-        this.initial +
-        "（必要 " +
-        this.needed +
-        "）"
-      );
     switch (this.code) {
       case "11A":
         return (
           "接触 " + s.contact.filter(Boolean).length + "/2　帰還 " + this.count
         );
       case "12A":
-        return "南岸通過 " + this.count + "/4";
+        return "北詰 " + n + "/60秒";
       case "13A":
-        return "関門" + (n < 90 ? "A " + n : "B " + (n - 90)) + "/90秒";
+        return "迫撃砲撃破 " + s.contact.filter(Boolean).length + "/2両";
       case "14A":
-        return (
-          "HP " +
-          Math.floor((100 * this.cars[0].hp) / this.cars[0].d.hp) +
-          "%　" +
-          (s.loaded ? "復路" : "乗車 " + n + "/30秒")
-        );
+        return "中継所 " + [a, b].filter(held).length + "/2";
       case "15A":
-        return "防衛 " + n + "/540秒";
+        return "両谷 " + n + "/30秒";
       case "11B":
         return "両拠点 " + n + "/45秒";
       case "12B":
@@ -313,26 +263,36 @@ export class Finale {
   get guidance() {
     const s = this.state;
     if (this.canFinish) return "主任務達成。残りを待つか、帰還を確定。";
-    if (this.withdrawing) return "地上部隊を南口へ。脱出後は戻れません。";
     switch (this.code) {
       case "11A":
         return "地上部隊で両班に接触。集合所まで護衛。";
       case "12A":
-        return "石橋を確保して車列を発進させる。";
+        if (s.started)
+          return held(this.zones[0])
+            ? "北東から反撃。北詰を守れ。"
+            : "北詰の時計が停止。敵を円の外へ。";
+        return s.contact[1]
+          ? "北西の敵が動いた。石橋を押さえ、北詰へ。"
+          : "石橋から北詰へ。西の歩道橋は歩兵だけが渡れる。";
       case "13A":
-        return (
-          "関門" + (seconds(s.timer) < 90 ? "A" : "B") + "に地上部隊を残す。"
-        );
+        return this.base!.progress
+          ? "分岐点に敵が侵入。地上部隊を戻せ。"
+          : s.contact.some(Boolean)
+            ? (s.contact[0] ? "東" : "西") +
+              "の砲が残っている。分岐点の守りを忘れるな。"
+            : "分岐点を守り、両砲座の自走迫撃砲を撃破。占領は不要。";
       case "14A":
-        return s.timer >= 20 && !s.loaded
-          ? "北東に追撃隊。帰り道を決めてください。"
-          : s.loaded
-            ? "乗車完了。帰り道を選択。"
-            : s.timer
-              ? "停車して乗車中"
-              : "輸送車の通る道を選択。";
+        return s.gate < 0 || this.locked(this.zones[2])
+          ? "片岸の中継所を奪い、北の司令部へ。"
+          : this.zones[s.gate].label +
+              "に敵の予備隊。中継所を一つは確保し続けろ。";
       case "15A":
-        return "敵だけが坑口に20秒入ると敗北。";
+        if (this.base!.progress) return "坑口に敵が侵入。地上部隊を戻せ。";
+        if (!s.started)
+          return "坑口を守り、西谷と東谷を奪え。片方を取ると敵のヘリが動く。";
+        if (held(this.zones[1]) && held(this.zones[2]))
+          return "両谷を確保。反撃を食い止めろ。";
+        return "東からヘリが接近。両谷の予備隊が奪い返しに来る。";
       case "11B":
         return "観測所と峠口を維持。連絡所にも注意。";
       case "12B":
@@ -342,7 +302,7 @@ export class Finale {
       case "13B":
         return "北で第12小隊と合流。待機指示も可能。";
       case "14B":
-        return this.locked(this.zones[2])
+        return s.gate < 0 || this.locked(this.zones[2])
           ? "両救護所を確保して検問所へ。"
           : "北の検問所を制圧。";
       default:
@@ -367,18 +327,16 @@ export class Finale {
     };
     const both = held(a) && held(b),
       timeout = g.elapsed + 1e-7 >= g.stage.time;
-    if (!team.length && !this.withdrawing) return end("自軍全滅");
+    if (!team.length) return end("自軍全滅");
     const available = cars.filter((u) => u.hp).length + this.count;
-    if (this.code === "11A" || this.code === "12A" || this.code === "12B") {
+    if (this.code === "11A" || this.code === "12B") {
       const rescue = this.code === "11A",
-        bridge = this.code === "12A",
-        need = rescue ? 1 : bridge ? 3 : 2;
+        need = rescue ? 1 : 2;
       if (available < need)
         return end(
           rescue ? "誘導員を両班とも失った" : "通過できる車両が足りない",
         );
-      if (!rescue && s.gate < 0)
-        s.gate = bridge ? (held(a) ? 0 : -1) : [a, b].findIndex(held);
+      if (!rescue && s.gate < 0) s.gate = [a, b].findIndex(held);
       for (const [i, u] of cars.entries()) {
         if (!u.hp) continue;
         if (rescue && u.waiting && land.some((t) => inside(t, this.zones[i]))) {
@@ -387,15 +345,8 @@ export class Finale {
           this.zones[i].owner = 0;
           this.send(g, u, c);
         }
-        if (
-          !rescue &&
-          u.waiting &&
-          s.gate >= 0 &&
-          (!bridge || held(a)) &&
-          g.elapsed >= s.next
-        ) {
-          if (this.send(g, u, this.zones[s.gate], c))
-            s.next = g.elapsed + (bridge ? 20 : 8);
+        if (!rescue && u.waiting && s.gate >= 0 && g.elapsed >= s.next) {
+          if (this.send(g, u, this.zones[s.gate], c)) s.next = g.elapsed + 8;
         }
         if (!u.waiting && inside(u, c)) {
           s.delivered[i] = true;
@@ -410,72 +361,47 @@ export class Finale {
         return end(
           rescue ? "誘導班が集合所に帰還" : "友軍が通過",
           true,
-          rescue
-            ? this.count === 2
-            : bridge
-              ? this.count === 4 && held(b)
-              : both,
+          rescue ? this.count === 2 : both,
         );
-    } else if (this.code === "13A" || this.code === "15A") {
-      const pass = this.code === "15A",
-        exit = pass ? b : c;
-      if (!this.withdrawing) {
-        if (pass) {
-          s.timer += dt;
-          const van = cars[0];
-          if (s.timer >= 360 && van.hp) {
-            if (van.waiting) {
-              van.convoy = true;
-              this.send(g, van, a);
-            }
-            if (inside(van, a)) {
-              van.hp = 0;
-              s.delivered[0] = true;
-            }
-          }
-          if (this.withdrawing) {
-            a.progress = 0;
-            a.claim = -1;
-          }
-        } else if (present(seconds(s.timer) < 90 ? a : b)) {
-          s.timer += dt;
-          if (seconds(s.timer) >= 90) a.owner = -1;
-          else a.owner = 0;
-          if (seconds(s.timer) >= 90) b.owner = 0;
-        }
-      }
-      if (this.withdrawing)
-        for (const u of land)
-          if (inside(u, exit)) {
-            s.exits.push({ id: u.id, power: (u.hp * u.d.cost) / u.d.hp });
-            u.hp = 0;
-          }
-      const left = land.filter((u) => u.hp).length,
-        n = s.exits.length;
-      if (n + left < this.needed) return end("帰還に必要な部隊を失った");
-      if (this.canFinish && (!left || s.finish || timeout))
-        return end(
-          "南口への撤退完了",
-          true,
-          !left &&
-            (pass
-              ? g.all.filter((u) => !u.side && !u.support && !u.hp).length -
-                  n <=
-                1
-              : n === this.initial),
-        );
-    } else if (this.code === "14A") {
-      const u = cars[0];
-      if (!u.hp) return end("輸送車を失った");
-      if (!s.loaded && inside(u, a) && !u.path.length) {
+    } else if (this.code === "12A") {
+      if (b.claim === 0 || b.contested || held(b) || held(a))
+        s.contact[1] = true;
+      if (held(a)) {
+        s.started = true;
         s.timer += dt;
-        if (seconds(s.timer) >= 30) {
-          s.loaded = true;
-          u.waiting = true;
-        }
+      } else if (a.owner !== 0) s.timer = 0;
+      if (s.started && !held(b)) s.failed = true;
+      if (seconds(s.timer) >= 60 || !g.team(1).length)
+        return end(
+          seconds(s.timer) >= 60 ? "北詰を守り切った" : "敵軍全滅",
+          true,
+          s.started && !s.failed,
+        );
+    } else if (this.code === "13A") {
+      for (const [i, u] of this.mortars.entries()) {
+        if (u.hp > 0) continue;
+        s.contact[i] = true;
+        this.zones[i + 1].owner = 0;
       }
-      if (s.loaded && inside(u, b))
-        return end("輸送車が帰還", true, u.hp >= u.d.hp * 0.75);
+      if (s.contact.every(Boolean))
+        return end("東西の砲撃が止まった", true, g.elapsed <= 180 + 1e-7);
+    } else if (this.code === "14A") {
+      if (s.gate < 0) s.gate = [a, b].findIndex(held);
+      if (!held(a) && !held(b)) {
+        c.claim = -1;
+        c.progress = 0;
+      } else if (held(c)) return end("北岸の司令部を制圧", true, both);
+      if (!g.team(1).length) return end("敵軍全滅", true, both);
+    } else if (this.code === "15A") {
+      if (held(b) || held(c)) s.started = true;
+      if (held(b) && held(c)) s.timer += dt;
+      else if (b.owner !== 0 || c.owner !== 0) s.timer = 0;
+      if (seconds(s.timer) >= 30 || !g.team(1).length)
+        return end(
+          seconds(s.timer) >= 30 ? "両谷の攻撃を阻止" : "敵軍全滅",
+          true,
+          team.filter((u) => u.type === 1).length >= 3,
+        );
     } else if (this.code === "11B") {
       if (
         s.started &&
@@ -521,11 +447,8 @@ export class Finale {
       if (s.started && c.owner === 1) s.failed = true;
       if (seconds(s.timer) >= 90) return end("停戦放送を完了", true, !s.failed);
     }
-    if (
-      !team.length ||
-      (!land.length && !this.canFinish && this.code === "13B")
-    )
-      return end(team.length ? "合流できる地上部隊を失った" : "自軍全滅");
+    if (!land.length && this.code === "13B")
+      return end("合流できる地上部隊を失った");
     if ((this.code === "11B" || this.code === "14B") && !g.team(1).length)
       return end("敵軍全滅", true, s.started && !s.failed);
     if (timeout) return end("制限時間終了");
