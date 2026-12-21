@@ -34,17 +34,33 @@ try {
         titles[(route === "A" ? 0 : 2) + Number(second)],
       );
       const result = await page.innerText("#endingResult");
+      assert.match(result, /領土をすべて取り戻し、両国の国境は全域で開戦前/);
       if (route === "A") {
         assert.match(result, /撤退の命令/);
-        assert.doesNotMatch(result, /南洋同盟|全域で開戦前/);
+        assert.match(result, /中立国の仲介/);
+        assert.doesNotMatch(result, /南洋同盟/);
+        if (second) {
+          assert.match(result, /両国とも国境から同じ距離/);
+          assert.match(result, /第三国の監視団/);
+        } else {
+          assert.match(
+            result,
+            /エルディアだけが国境地帯に戦車と重砲を置けない/,
+          );
+          assert.match(result, /避難のときの鞄/);
+          assert.match(result, /最後の一人まで、返事があった/);
+        }
       } else {
         assert.match(result, /停戦放送/);
-        assert.match(result, /領土をすべて取り戻し、両国の国境は全域で開戦前/);
         if (second) {
+          assert.match(result, /第三国の仲介を受けず、単独で/);
+          assert.match(result, /連邦だけが十年間/);
+          assert.match(result, /復旧費も、連邦が全額負担/);
           assert.match(result, /主力の大半を失った/);
           assert.match(result, /海外の駐留軍を呼び戻した/);
           assert.match(result, /南洋同盟だけになった/);
         } else {
+          assert.match(result, /直接交渉で対等な停戦協定/);
           assert.match(result, /南洋同盟との軍事的な均衡は保たれた/);
           assert.doesNotMatch(result, /主力の大半を失った/);
         }
@@ -58,6 +74,13 @@ try {
   assert.deepEqual(
     await page.locator("#reading .endingTitle").allTextContents(),
     titles,
+  );
+  assert.equal(
+    await page
+      .locator("#reading .aftermath")
+      .filter({ hasText: "国境は全域で開戦前" })
+      .count(),
+    4,
   );
   await page.click("#close");
   await page.setViewportSize({ width: 390, height: 844 });
