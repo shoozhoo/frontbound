@@ -18,8 +18,16 @@ try {
       .click();
   const wait = (ms) => page.waitForTimeout(ms);
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  // The camera centres on the terrain surface. Use the flat fields, since
+  // the high ridge on stage 1 shifts the minimap outline toward the north.
+  await page.click('.stage[data-i="2"]');
   await click("prepare");
   await click("start");
+  // Keep all four sides of the camera outline within the minimap.
+  await click("clear");
+  await page.mouse.move(480, 300);
+  await page.mouse.wheel(0, -750);
+  await wait(350);
   const map = page.locator("#map");
   const r = await map.boundingBox();
   const mx = r.x + r.width / 2,
@@ -29,17 +37,22 @@ try {
     await wait(320);
     return map.evaluate((el) => {
       const pixels = el.getContext("2d").getImageData(0, 0, 192, 192).data;
-      const xs = [],
-        ys = [];
+      // Count bright pixels along each axis so isolated light terrain
+      // and objective labels cannot be mistaken for the camera bounds.
+      const columns = new Uint8Array(192),
+        rows = new Uint8Array(192);
       for (let i = 0; i < pixels.length; i += 4) {
-        // Neutral objective rings (#ffe09c) are bright but have only 156 blue.
-        if (pixels[i] > 155 && pixels[i + 1] > 155 && pixels[i + 2] > 160) {
-          xs.push((i / 4) % 192);
-          ys.push(Math.floor(i / 768));
+        if (pixels[i] > 135 && pixels[i + 1] > 135 && pixels[i + 2] > 135) {
+          columns[(i / 4) % 192]++;
+          rows[Math.floor(i / 768)]++;
         }
       }
-      if (!xs.length) throw Error("Missing map outline");
-      return [xs, ys].map((a) => (Math.min(...a) + Math.max(...a)) / 2);
+      return [columns, rows].map((counts) => {
+        const edge = (n) => n > 18;
+        const first = counts.findIndex(edge);
+        if (first < 0) throw Error("Missing map outline");
+        return (first + counts.findLastIndex(edge)) / 2;
+      });
     });
   }
   const mouse = page.mouse;

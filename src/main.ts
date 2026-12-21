@@ -588,8 +588,24 @@ function overviewFields() {
     view.focus(center(37 * 64 + 32));
   }
 }
+// A tablet browser can move its visible area independently of layout,
+// including while the battle is paused. The HUD observer resizes the buffers.
+function syncBattleViewport() {
+  const viewport = window.visualViewport;
+  if (
+    screen !== "battle" ||
+    !viewport ||
+    viewport.scale !== 1 ||
+    viewport.height <= 0
+  )
+    return;
+  const style = document.body.style;
+  style.setProperty("--battle-top", Math.max(0, viewport.offsetTop) + "px");
+  style.setProperty("--battle-height", viewport.height + "px");
+}
 function resize() {
   if (screen !== "prep" && screen !== "battle") return;
+  syncBattleViewport();
   $("#forecast")?.remove();
   if (view.briefFrame) {
     const { cx, cy, fit } = view.briefFrame;
@@ -657,6 +673,9 @@ function resize() {
   }
 }
 window.addEventListener("resize", resize);
+window.visualViewport?.addEventListener("resize", syncBattleViewport);
+window.visualViewport?.addEventListener("scroll", syncBattleViewport);
+window.addEventListener("pageshow", syncBattleViewport);
 function start() {
   try {
     planned = game.team(0).map((u) => game.world.cell(u));
@@ -721,6 +740,7 @@ function initialCamera() {
 function enterBattle(saved?: RestoredBattle) {
   $("#forecast")?.remove();
   screen = document.body.className = "battle";
+  syncBattleViewport();
   input.reset();
   view.briefFrame = undefined;
   view.preview = false;
@@ -1441,6 +1461,7 @@ function suspendBattle() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) suspendBattle();
+  else syncBattleViewport();
 });
 window.addEventListener("pagehide", suspendBattle);
 window.setInterval(() => {

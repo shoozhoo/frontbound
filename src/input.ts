@@ -146,14 +146,14 @@ export class Controls {
     el.onwheel = (e) => {
       if (cameraActive()) {
         e.preventDefault();
-        v.transform(e.clientX, e.clientY, Math.exp(e.deltaY * 0.001));
+        v.transform(e.offsetX, e.offsetY, Math.exp(e.deltaY * 0.001));
       }
     };
     el.onpointerdown = (e) => {
       if (!cameraActive()) return;
       if (e.button === 1) e.preventDefault();
       el.setPointerCapture(e.pointerId);
-      points.set(e.pointerId, [(sx = e.clientX), (sy = e.clientY)]);
+      points.set(e.pointerId, [(sx = e.offsetX), (sy = e.offsetY)]);
       rotate = (e.button === 1 && e.altKey) || (briefing() && e.button === 2);
       drag = e.button === 1;
       pinch = points.size > 1;
@@ -170,14 +170,14 @@ export class Controls {
         !points.size &&
         this.mapPointer === undefined
       ) {
-        this.edgeX = edgeStrength(e.clientX, v.hud.width);
-        this.edgeY = edgeStrength(e.clientY, v.hud.height);
+        this.edgeX = edgeStrength(e.offsetX, v.hud.width);
+        this.edgeY = edgeStrength(e.offsetY, v.hud.height);
         if (!this.edgeX && !this.edgeY) this.stopEdge();
       } else this.stopEdge();
       const p = points.get(e.pointerId);
       if (!cameraActive() || !p) return;
-      const x = e.clientX,
-        y = e.clientY,
+      const x = e.offsetX,
+        y = e.offsetY,
         touch = e.pointerType !== "mouse";
       const old = points.size === 2 ? pair() : null;
       points.set(e.pointerId, [x, y]);
@@ -220,8 +220,8 @@ export class Controls {
     };
     el.onpointerup = (e) => {
       if (!points.delete(e.pointerId) || !active() || pinch) return;
-      const x = e.clientX,
-        y = e.clientY,
+      const x = e.offsetX,
+        y = e.offsetY,
         u = v.hit(x, y);
       if (v.area) {
         v.selected = new Set(

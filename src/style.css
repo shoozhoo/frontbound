@@ -25,6 +25,26 @@ body {
   overflow: hidden;
   user-select: none;
 }
+/* Keep the page still even when a list reaches its scroll boundary. */
+html:has(body.battle) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body.battle {
+  position: fixed;
+  top: var(--battle-top, 0px);
+  left: 0;
+  width: 100%;
+  height: var(--battle-height, 100dvh);
+  overflow: clip;
+  touch-action: none;
+}
+body.battle :is(#scene, #overlay, main) {
+  height: 100%;
+}
+body.battle :is(#roster, dialog) {
+  overscroll-behavior: contain;
+}
 button {
   cursor: pointer;
   font: inherit;

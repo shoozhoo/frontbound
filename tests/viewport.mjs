@@ -44,18 +44,21 @@ try {
     assert.equal(await page.evaluate(() => visualViewport.scale), 1, selector);
   };
   await pinchPanel(".stage.selected");
-  await click("help");
-  await pinchPanel("dialog");
-  const dialog = await page.locator("dialog").boundingBox();
-  const x = dialog.x + dialog.width / 2,
-    y = dialog.y + dialog.height / 2;
-  await touch("touchStart", [[x, y]]);
-  for (let i = 1; i <= 5; i++) await touch("touchMove", [[x, y - i * 24]]);
-  await touch("touchEnd", []);
-  await page.waitForFunction(
-    () => document.querySelector("dialog").scrollTop > 0,
-  );
-  await click("close");
+  async function scrollHelp() {
+    await click("help");
+    await pinchPanel("dialog");
+    const dialog = await page.locator("dialog").boundingBox();
+    const x = dialog.x + dialog.width / 2,
+      y = dialog.y + dialog.height / 2;
+    await touch("touchStart", [[x, y]]);
+    for (let i = 1; i <= 5; i++) await touch("touchMove", [[x, y - i * 24]]);
+    await touch("touchEnd", []);
+    await page.waitForFunction(
+      () => document.querySelector("dialog").scrollTop > 0,
+    );
+    await click("close");
+  }
+  await scrollHelp();
   await page.click('.stage[data-i="2"]');
   await click("prepare");
   await click("brief");
@@ -67,6 +70,7 @@ try {
   await pinchPanel(".timeControls");
   assert.equal(await page.innerText("#pauseToggle"), "再開");
   assert.equal(await page.innerText("#fastToggle"), "4倍速");
+  await scrollHelp();
   await click("objective");
   await page.waitForTimeout(450);
   // The overscanned terrain may extend beyond the playfield. It must not
@@ -116,6 +120,20 @@ try {
     await frame();
     await checkViewport(true, ratio);
   };
+  await checkViewport(true);
+  // A transient offscreen child or focus change must not scroll the battle
+  // along with the page, even while the simulation is paused.
+  const scrollY = await page.evaluate(() => {
+    const child = document.createElement("button");
+    child.style.cssText = "position:absolute;top:110%;height:150px";
+    document.querySelector("main").append(child);
+    child.focus();
+    window.scrollTo(0, 150);
+    const y = window.scrollY;
+    child.remove();
+    return y;
+  });
+  assert.equal(scrollY, 0, "battle must not create page scroll range");
   await checkViewport(true);
   let overscan = false;
   await touch("touchStart", [[340, 500]]);
@@ -206,7 +224,7 @@ try {
   await click("roster");
   await page
     .locator("[data-do=unit]")
-    .filter({ hasText: "戦車" })
+    .filter({ hasText: "歩兵" })
     .first()
     .click();
   await settle();
@@ -216,11 +234,42 @@ try {
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await settle();
   };
-  // The roster centres the tank. Both taps must reach the game, and two
-  // quick taps on a native button must still produce two button actions.
+  // Double-tapping one of the two fixed infantry squads should select both.
   await click("clear");
   await doubleTap("#overlay");
-  assert.match(await page.innerText("#chosen"), /2機選択中.*戦車.*戦車/);
+  assert.match(await page.innerText("#chosen"), /2機選択中.*歩兵.*歩兵/);
+  // Simulate a tablet toolbar moving the visible window without resizing
+  // the layout viewport. Chrome's desktop emulator has no such toolbar.
+  await page.evaluate(() => {
+    Object.defineProperties(visualViewport, {
+      offsetTop: { configurable: true, value: 150 },
+      height: { configurable: true, value: innerHeight - 150 },
+    });
+    visualViewport.dispatchEvent(new Event("scroll"));
+  });
+  await page.waitForFunction(
+    () => {
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      return (
+        ["main", "#scene", "#overlay"].every(
+          (s) => rect(s).top === 150 && rect(s).bottom === innerHeight,
+        ) && document.querySelector("#overlay").height === innerHeight - 150
+      );
+    },
+    null,
+    { timeout: 5000 },
+  );
+  assert.ok((await page.locator(".top").boundingBox()).y >= 150);
+  await click("clear");
+  const hud = await page.locator("#overlay").boundingBox();
+  await page.touchscreen.tap(hud.x + hud.width / 2, hud.y + hud.height / 2);
+  assert.match(await page.innerText("#chosen"), /歩兵/);
+  await page.evaluate(() => {
+    delete visualViewport.offsetTop;
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await settle();
   await doubleTap("[data-do=range]");
   assert.equal(await page.innerText("[data-do=range]"), "表示OFF");
   await doubleTap("#fastToggle");
@@ -237,6 +286,53 @@ try {
   });
   await click("resume");
   await settle();
+  // The stage 10 roster overflows on a portrait tablet. Reaching the end
+  // of the list must leave the score and orders anchored above the map.
+  await click("pause");
+  await click("menu");
+  await page.click('.stage[data-i="9"]');
+  await click("prepare");
+  await click("start");
+  await click("pause");
+  await click("elevation");
+  await click("roster");
+  const roster = page.locator("#roster");
+  const box = await roster.boundingBox();
+  const fingerX = box.x + box.width / 2;
+  const fingerY = box.y + box.height - 20;
+  for (let swipe = 0; swipe < 2; swipe++) {
+    await touch("touchStart", [[fingerX, fingerY]]);
+    for (let i = 1; i <= 10; i++)
+      await touch("touchMove", [[fingerX, fingerY - i * 44]]);
+    await touch("touchEnd", []);
+  }
+  await page.waitForFunction(() => {
+    const list = document.querySelector("#roster");
+    return (
+      list.scrollTop > 0 &&
+      list.scrollTop + list.clientHeight >= list.scrollHeight - 1
+    );
+  });
+  await click("roster");
+  await settle();
+  for (const selector of [
+    ".top",
+    "#planning",
+    "#objectives",
+    ".northGuide",
+    ".commands",
+  ]) {
+    const r = await page.locator(selector).boundingBox();
+    assert.ok(
+      r.y >= 0 && r.y + r.height <= page.viewportSize().height,
+      selector,
+    );
+  }
+  await page.screenshot({
+    path: "/tmp/portrait-bridges.jpg",
+    scale: "css",
+    quality: 94,
+  });
   assert.deepEqual(errors, []);
   console.log("Tablet terrain, camera, HUD and control bounds OK");
 } finally {
