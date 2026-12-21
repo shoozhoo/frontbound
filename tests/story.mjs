@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { operations } from "../src/operation.ts";
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],
@@ -61,7 +62,10 @@ try {
       );
     }
     await p.screenshot({ path: "/tmp/story-" + tag + ".jpg", quality: 94 });
-    console.log(tag, await p.innerText("#shotName"));
+    console.log(
+      tag,
+      await p.innerText(tag.startsWith("home-") ? ".dispatch" : "#shotName"),
+    );
   };
   const layout = async (w, h) => {
     await p.setViewportSize({ width: w, height: h });
@@ -108,8 +112,12 @@ try {
   const clipped = [];
   for (const i of goals.keys()) {
     await go("stage", i);
+    const { location } = operations[i];
+    assert.ok((await p.innerText(".dispatch")).includes(location));
+    if (i < 5) await shot("home-" + i);
     await go("prepare");
     await p.waitForSelector(".inStory .episode");
+    assert.ok((await p.innerText(".episode .chapter")).includes(location));
     const summary = p.locator("#message .missionSummary");
     const orders = await summary.innerText();
     const summaryText = await summary.textContent();
@@ -164,6 +172,8 @@ try {
       await layout(1366, 820);
       await go("atlas");
       assert.match(await p.textContent("dialog svg"), /ドラヴェン国/);
+      assert.match(await p.textContent("dialog svg"), /ノルン山脈/);
+      assert.match(await p.textContent("dialog svg"), /ラゼル海/);
       await go("close");
       await p.keyboard.press("ArrowRight");
       await go("previousLine");
@@ -175,11 +185,17 @@ try {
     await shot(i + "-2");
     await go("nextLine");
     await p.waitForSelector("#situation:visible");
+    assert.ok((await p.innerText(".operationTitle")).includes(location));
     assert.equal(
       await p.locator("#situation .missionSummary").textContent(),
       summaryText,
     );
     await shot("orders" + i);
+    if (i === 3) {
+      await go("advance");
+      assert.ok((await p.innerText(".operationTitle")).includes(location));
+      await shot("roster-" + i);
+    }
     if (i === 0) {
       await go("advance");
       await go("plus", 7);

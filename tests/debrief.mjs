@@ -44,7 +44,7 @@ try {
   await p.screenshot({ path: "/tmp/rt-flow-win.jpg", quality: 94 });
   await go("next");
   await p.waitForSelector(".setup");
-  assert.match(await p.innerText(".operationTitle"), /潮見河口/);
+  assert.match(await p.innerText(".operationTitle"), /オルド川河口/);
   await go("menu");
   await p.reload();
   await p.waitForSelector(".stage");

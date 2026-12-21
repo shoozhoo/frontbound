@@ -55,7 +55,7 @@ export class Broadcast {
     );
   }
   get epilogue() {
-    return "二分間の放送が谷に届き、三部隊は白峰峠の旧道へ移った。潮見河口では、西岸に避難した住民を運ぶ車が足りない。";
+    return "二分間の放送が谷に届き、三部隊はノルン峠の旧道へ移った。オルド川河口では、西岸に避難した住民を運ぶ車が足りない。";
   }
   private announce(g: Game, line: string) {
     this.bulletin = line;
@@ -75,7 +75,7 @@ export class Broadcast {
     if (this.seconds >= 100)
       return "「峠を越えたら、青い屋根の校舎へ。繰り返します……」";
     if (this.seconds >= 60)
-      return "「白峰峠の旧道が通れます」南の送信所にも守りを。";
+      return "「ノルン峠の旧道が通れます」南の送信所にも守りを。";
     if (this.seconds >= 42 && this.connected(this.west))
       return "中隊長「採石場からの反撃に備えろ。Aを空けるな」";
     if (this.seconds >= 42)

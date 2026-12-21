@@ -29,7 +29,7 @@ export class Estuary {
     return bridge.owner === 0 && bridge.claim !== 1 && !bridge.contested;
   }
   get epilogue() {
-    return "満潮前に輸送車が西岸に到着し、河口の住民の移送が始まった。南部からの増援が北湖湿原に集まり、第7中隊にも合流命令が出た。";
+    return "満潮前に輸送車が西岸に到着し、河口の住民の移送が始まった。南部からの増援がラウ湖湿原に集まり、第7中隊にも合流命令が出た。";
   }
   // Keep orders on the ordinary movement queue so stop, manual orders and saves work.
   send(g: Game, route: "coast" | "inland") {

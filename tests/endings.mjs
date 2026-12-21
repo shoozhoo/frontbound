@@ -12,14 +12,40 @@ try {
     console.error(err);
     errors.push(err.message);
   });
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(30000);
+  const places = new Map(
+    operations.map(({ location }, i) => [
+      String(i + 1).padStart(2, "0"),
+      location,
+    ]),
+  );
+  for (const [id, name] of [
+    ["11A", "ミル支谷"],
+    ["12A", "フェル峡谷"],
+    ["13A", "ノルン山脈南斜面"],
+    ["14A", "シルバ盆地"],
+    ["15A", "ノルン峠"],
+    ["11B", "グレン尾根"],
+    ["12B", "エナ盆地"],
+    ["13B", "ルーゼ湖"],
+    ["14B", places.get("04")],
+    ["15B", places.get("01")],
+  ])
+    places.set(id, name);
+  for (const [id, name] of places) {
+    await page.goto(
+      new URL(`../docs/campaign.html#${id}`, import.meta.url).href,
+    );
+    await page.locator("#time .eyebrow", { hasText: `STAGE ${id}` }).waitFor();
+    assert.ok((await page.innerText("#place")).includes(name), id + " " + name);
+  }
   await page.goto(new URL("../docs/campaign.html#15A", import.meta.url).href);
   await page.click("#tryEnding");
   const tasks = page.locator("#endingTasks input");
   const heading = page.locator("#endingResult h3");
   const titles = [
     "A1　帰還",
-    "A2　白峰協定",
+    "A2　ノルン協定",
     "B1　国境の再開",
     "B2　二強時代の終わり",
   ];
@@ -87,6 +113,7 @@ try {
   assert.doesNotMatch(story, /連邦|王国|大統領|首相/);
   assert.match(story, /ドラヴェン政府.*軍事大国の威信/);
   assert.match(story, /沿岸三か国が共同で/);
+  assert.match(story, /メリア海から駐留軍を引き揚げた/);
   assert.deepEqual(
     await page.locator("#reading .endingTitle").allTextContents(),
     titles,
@@ -103,6 +130,8 @@ try {
   await page.click("#country");
   await page.click("#B");
   assert.match(await page.textContent("#nation svg"), /ドラヴェン国/);
+  assert.match(await page.textContent("#nation svg"), /ノルン山脈/);
+  assert.match(await page.textContent("#nation svg"), /ラゼル海/);
   await page.click("#endingTrial");
   assert.equal(await heading.innerText(), titles[3]);
   await tasks.last().uncheck();
@@ -132,7 +161,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "64 ending combinations, independent routes, story list and mobile map OK",
+    "20 locations, 64 ending combinations, independent routes, story list and mobile map OK",
   );
 } finally {
   await browser.close();

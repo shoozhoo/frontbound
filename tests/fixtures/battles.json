@@ -338,7 +338,7 @@
   ],
   "stages": [
     {
-      "name": "翠嶺渓谷",
+      "name": "ローデ渓谷",
       "en": "Verdant Valley",
       "map": 0,
       "mission": "control",
@@ -359,7 +359,7 @@
       "tip": "部隊を選び、拠点を右クリックかタップ。歩兵は自動で乗車。A・Bに1班ずつ残すと各拠点の得点が2倍。"
     },
     {
-      "name": "潮見河口",
+      "name": "オルド川河口",
       "en": "Tidal Reach",
       "map": 1,
       "mission": "escort",
@@ -380,7 +380,7 @@
       "tip": "輸送車は別枠です。護衛を橋へ進め、輸送車を目的地へ。迫撃砲は停止3秒後に展開します。"
     },
     {
-      "name": "白峰高地",
+      "name": "ノルン高地",
       "en": "Frost Summit",
       "map": 2,
       "mission": "defend",

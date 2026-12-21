@@ -69,12 +69,15 @@ try {
   await photo("roster");
   await click("advance");
   assert.equal(await p.locator(".deployRoster button").count(), 5);
-  await p.clock.install();
+  const t = new Date("2026-01-01T00:00:00Z");
+  await p.clock.install({ time: t });
+  await p.clock.pauseAt(new Date(+t + 60000));
   const skip = async (n) => {
     await p.clock.fastForward(n * 1000);
     await p.clock.fastForward(200);
   };
   await click("start");
+  await p.clock.fastForward(32);
   await photo("battle");
   await size(390, 844);
   await skip(0.2);
@@ -94,6 +97,7 @@ try {
   await click("holdVan", 0);
   await click("pause");
   await click("siteOrder", 2);
+  await p.clock.resume();
   await p.reload();
   await p.waitForSelector(".evacGuide");
   await photo("resume");
@@ -118,6 +122,8 @@ try {
   await photo("result");
   assert.ok(await p.locator('[data-do="next"]').isVisible());
   assert.match(await p.innerText(".epilogue"), /両岸の救護車二台/);
+  assert.match(await p.innerText(".epilogue"), /ローデ渓谷/);
+  assert.match(await p.innerText(".campaignReport"), /ノルン峠/);
   await click("retry");
   await p.waitForSelector(".setup");
   await click("start");
