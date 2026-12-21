@@ -12,15 +12,10 @@ export function sortie(id, seconds, seed = 1) {
   const mission = game.mission.north,
     zones = mission.zones;
   game.roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const team = (i) => {
-    if (id !== 10) return mission.detachment(game, i);
-    // Reinforce the northern column with the electronic warfare vehicle.
-    return game
-      .team(0)
-      .filter((u) => (u.type === 10 ? 0 : game.initialArea[u.id]) === i);
-  };
+  const team = (i) => mission.detachment(game, i);
   if (id === 8) {
-    game.move(game.team(0), mission.targets[0][1]);
+    game.move(team(0), mission.targets[0][1]);
+    game.move(team(1), zones[0]);
     // Each infantry group takes its own approach to the ridge.
     for (const i of [0, 1])
       game.move(
@@ -38,23 +33,18 @@ export function sortie(id, seconds, seed = 1) {
     game.move([...team(1).filter((u) => u.id < fixed), tank], zones[1]);
     game.move(game.team(0).slice(fixed), zones[2]);
   } else {
-    game.move(team(0), zones[3]);
-    game.move(team(1), point(18, 51));
+    game.move(team(0), point(60, 42));
+    game.move(team(1), point(69, 92));
   }
   for (let f = 0; f < (seconds ?? stage.time) * 60 && !game.result; f++) {
     if (id === 10) {
-      if (f === 60 * 122) game.move(team(0), zones[0]);
-      if (f === 60 * 123) game.move(team(1), zones[1]);
-      if (f === 60 * 300)
-        game.move(
-          team(1).filter((u) => u.type !== 7),
-          zones[2],
-        );
-      if (f === 60 * 365)
-        game.move(
-          team(0).filter((u) => u.type !== 7),
-          zones[2],
-        );
+      if (f === 60 * 100) for (const i of [0, 1]) game.move(team(i), zones[i]);
+      if (f === 60 * 236)
+        for (const i of [0, 1])
+          game.move(
+            team(i).filter((u) => u.type !== 7),
+            zones[2],
+          );
     }
     game.tick(1 / 60);
   }

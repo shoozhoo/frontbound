@@ -1,6 +1,5 @@
 import { sortie } from "./fixtures/north.mjs";
 import { battleKey, encodeBattle } from "../src/autosave.ts";
-import { cell } from "../src/world.ts";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -103,17 +102,18 @@ try {
     await click("division", 2);
     await click("northOrder", 0);
     if (stage === 10) {
-      // Same chapter record, different stage 10 finishes: 55% (A) and 58% (B).
-      const planned = sortie(10, 0).team(0).map(cell);
+      // Same chapter record, different stage 10 finishes: normal (A) and major (B).
+      const initial = sortie(10, 0);
+      const planned = initial.team(0).map(initial.world.cell);
       await click("menu");
       for (const [route, seed, grade, seconds] of [
-        ["A", 34, "勝利", 373],
-        ["B", 3, "大勝", 383],
+        ["A", 34, "勝利", 356],
+        ["B", 8, "大勝", 358],
       ]) {
         const game = sortie(10, seconds, seed);
         const data = encodeBattle(game, planned, {
-          x: 792,
-          z: 520,
+          x: 1752,
+          z: 1000,
           span: 490,
           angle: 0,
           selected: [],

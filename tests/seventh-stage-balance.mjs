@@ -42,10 +42,9 @@ const runs = [false, true].map((attack) => {
   console.table(results);
   return results;
 });
-assert.ok(runs[0].some((r) => r.grade === "敗北"));
-// With separate starts the eastern wing can head north as soon as the
-// reserves leave, allowing enough time to hold all three sites.
-const immediate = play(13, true, 0);
-console.log("予備隊の出発と同時に反撃", immediate);
-assert.ok(immediate.grade === "大勝" && immediate.hold);
-assert.ok(runs[1].some((r) => r.result === "敵軍全滅"));
+// Securing two banks can win on points. The third site and 30s hold
+// require a counterattack after the northern reserve leaves the office.
+assert.ok(runs[0].every((r) => !r.hold && r.grade !== "大勝"));
+assert.ok(runs[0].some((r) => r.grade === "勝利"));
+assert.ok(runs[1].some((r) => r.grade === "大勝" && r.hold));
+assert.ok(runs[1].some((r) => !r.hold));

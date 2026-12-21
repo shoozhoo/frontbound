@@ -1,38 +1,38 @@
-import { center, dist, grid, step } from "./world.ts";
+import { dimensions, dist, step } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import type { Mission } from "./missions.ts";
 
-const at = (x: number, z: number) => z * grid + x;
+const at = (x: number, z: number) => z * dimensions(9).columns + x;
 export const polderLimit = 300;
 export const holdSeconds = 30;
 
 export class Polder {
   // Same order as the fixed roster. Losses never change a unit's assignment.
   positions = [
-    at(12, 15),
-    at(14, 14),
-    at(12, 12),
-    at(10, 12),
-    at(14, 10),
-    at(11, 9),
-    at(53, 15),
-    at(51, 14),
-    at(54, 13),
-    at(52, 12),
-    at(54, 10),
-    at(50, 10),
-    at(52, 8),
-    at(55, 8),
-    at(30, 7),
-    at(33, 8),
-    at(34, 6),
-    at(39, 8),
-    at(41, 9),
-    at(43, 8),
-    at(45, 10),
-    at(41, 6),
-    at(26, 22),
-    at(34, 24),
+    at(19, 27),
+    at(21, 26),
+    at(19, 24),
+    at(17, 24),
+    at(21, 22),
+    at(18, 21),
+    at(78, 27),
+    at(76, 26),
+    at(79, 25),
+    at(77, 24),
+    at(79, 22),
+    at(75, 22),
+    at(77, 20),
+    at(80, 20),
+    at(46, 15),
+    at(49, 16),
+    at(50, 14),
+    at(55, 15),
+    at(57, 16),
+    at(59, 15),
+    at(61, 17),
+    at(57, 13),
+    at(38, 35),
+    at(51, 37),
   ];
   flank = -1;
   held = 0;
@@ -117,10 +117,10 @@ export class Polder {
     }
     if (this.flank >= 0)
       for (let i = 17; i < 22; i++) advance(enemy[i], this.flank, i - 17);
-    for (const [i, goal] of [at(19, 29), at(33, 29)].entries()) {
+    for (const [i, goal] of [at(27, 41), at(51, 43)].entries()) {
       const boat = enemy[22 + i];
-      if (boat.hp && dist(boat.goal, center(goal)) > 1)
-        g.move([boat], center(goal));
+      if (boat.hp && dist(boat.goal, g.world.center(goal)) > 1)
+        g.move([boat], g.world.center(goal));
     }
   }
 }

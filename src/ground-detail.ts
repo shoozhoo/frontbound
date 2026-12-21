@@ -78,7 +78,7 @@ export function groundDetail() {
 // the zoomed-out stripe is narrower than that pixel.
 export const groundUniforms = `
 uniform sampler2D routeDistances, microMap;
-uniform float mapMetres;
+uniform vec2 mapMetres;
 uniform bool coarseTerrain;
 float stripe(float offset, float radius, float pixel) {
   return clamp((radius+.5*pixel-abs(offset))/pixel,0.,min(1.,2.*radius/pixel));

@@ -1,15 +1,4 @@
-import {
-  cell,
-  center,
-  clamp,
-  dist,
-  flying,
-  grid,
-  step,
-  width,
-  type Point,
-  type World,
-} from "./world.ts";
+import { clamp, dist, flying, step, type Point, type World } from "./world.ts";
 import { radius as captureRadius } from "./missions.ts";
 import type { Unit } from "./game.ts";
 
@@ -80,7 +69,7 @@ function corridor(
     });
     if (i) length += dist(spine[i - 1], mid);
     const narrow =
-      world.tiles[cell(mid)].bridge ||
+      world.tiles[world.cell(mid)].bridge ||
       (half > 0 &&
         [-half, half].some(
           (x) => !freeLane(world, mid, side(x), mode, radius),
@@ -114,7 +103,7 @@ export function planFormation(
   const members = units.filter(
     (u) =>
       u.hp &&
-      world.pass(cell(point), u.d.mode) &&
+      world.pass(world.cell(point), u.d.mode) &&
       (u.d.mode !== "boat" || world.boatFits(point, 1)),
   );
   if (!members.length) return new Map<Unit, Waypoint[]>();
@@ -145,13 +134,15 @@ export function planFormation(
   const routeStart =
     append &&
     land.length > 1 &&
-    land.every((t) => world.tiles[cell(start(t))].bridge)
+    land.every((t) => world.tiles[world.cell(start(t))].bridge)
       ? land.map(start).sort((a, b) => dist(a, point) - dist(b, point))[0]
       : lead
         ? start(lead)
         : origin;
   const leadMode =
-    road && world.pass(cell(routeStart), "wheel") ? "wheel" : lead?.d.mode;
+    road && world.pass(world.cell(routeStart), "wheel")
+      ? "wheel"
+      : lead?.d.mode;
   const spine =
     land.length > 1
       ? world.path(routeStart, point, leadMode, lead.d.size)
@@ -179,7 +170,7 @@ export function planFormation(
   const d = dist(final, point);
   const fx = d ? (point.x - final.x) / d : dx,
     fz = d ? (point.z - final.z) / d : dz;
-  const bridge = world.tiles[cell(point)]?.bridge;
+  const bridge = world.tiles[world.cell(point)]?.bridge;
   const routes = new Map<Unit, Waypoint[]>();
   for (const [index, u] of team.entries()) {
     const a = start(u),
@@ -189,7 +180,7 @@ export function planFormation(
       ground(u) &&
       mode === "foot" &&
       leadMode !== "foot" &&
-      world.pass(cell(a), leadMode)
+      world.pass(world.cell(a), leadMode)
         ? leadMode
         : mode;
     const row = Math.floor(index / cols);
@@ -210,7 +201,7 @@ export function planFormation(
               Math.sign(dx || 1) *
                 (land.indexOf(u) - (land.length - 1) / 2) *
                 12,
-            z: center(cell(point)).z,
+            z: world.center(world.cell(point)).z,
           }
         : {
             x: point.x + fz * across - fx * back,
@@ -225,9 +216,9 @@ export function planFormation(
       const choices: Point[] = [];
       for (let x = -5; x <= 5; x++)
         for (let z = -5; z <= 5; z++) {
-          const i = cell(point) + x + z * grid,
-            c = center(i);
-          if (c.z >= 0 && c.z < width && dist(c, point) < 88 && free(c))
+          const i = world.cell(point) + x + z * world.grid,
+            c = world.center(i);
+          if (c.z >= 0 && c.z < world.depth && dist(c, point) < 88 && free(c))
             choices.push(c);
         }
       const weight = (p: Point) =>
@@ -259,7 +250,8 @@ export function planFormation(
             path.push(...enter.slice(0, -1));
           } else {
             next = gate.side(0);
-            if (!world.can(cell(prev), cell(next), routeMode)) break;
+            if (!world.can(world.cell(prev), world.cell(next), routeMode))
+              break;
           }
         }
         // On the inside of a bend the same advance costs fewer metres.
@@ -306,16 +298,16 @@ function freeLane(
   mode: string,
   r: number,
 ) {
-  let prev = cell(from);
+  let prev = world.cell(from);
   const n = Math.max(1, Math.ceil(dist(from, to) / 2));
   for (let k = 1; k <= n; k++) {
     const p = {
       x: from.x + ((to.x - from.x) * k) / n,
       z: from.z + ((to.z - from.z) * k) / n,
     };
-    if (!world.fits(p, mode, r) || !world.can(prev, cell(p), mode))
+    if (!world.fits(p, mode, r) || !world.can(prev, world.cell(p), mode))
       return false;
-    prev = cell(p);
+    prev = world.cell(p);
   }
   return true;
 }

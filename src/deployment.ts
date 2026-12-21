@@ -1,5 +1,5 @@
 import type { Game, Unit } from "./game.ts";
-import { cell, center, dist, grid, type Point } from "./world.ts";
+import { tilePoint, dist, type Point } from "./world.ts";
 
 export type Placement = Map<Unit, number>;
 
@@ -21,6 +21,7 @@ const role = (u: Unit) => frontToBack.indexOf(u.d.mode);
 // The game requires a diagonal cell of clearance. A checkerboard leaves room
 // for the entire detachment even when the player points near a narrow shore.
 function pack(
+  grid: number,
   members: Unit[],
   allowed: Map<string, Set<number>>,
   ordered: number[],
@@ -39,8 +40,8 @@ function pack(
 
 export function areaCenter(bounds: number[]): Point {
   const [x, X, z, Z] = bounds;
-  const a = center(x + z * grid),
-    b = center(X + Z * grid);
+  const a = tilePoint(x, z),
+    b = tilePoint(X, Z);
   return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
 }
 
@@ -70,6 +71,7 @@ export class DeploymentPlanner {
     const g = this.game,
       bounds = g.deploymentAreas[area];
     if (!this.members.length || !bounds) return;
+    const { grid, center } = g.world;
     const origin = areaCenter(bounds);
     const enemy = g
       .team(1)
@@ -95,7 +97,7 @@ export class DeploymentPlanner {
       ordered.filter((i) => !parity(i)),
       ordered.filter((i) => parity(i)),
     ]) {
-      const placement = pack(this.members, this.allowed, candidates);
+      const placement = pack(grid, this.members, this.allowed, candidates);
       if (!placement) continue;
       const score = [...placement.values()].reduce(
         (sum, i) => sum + cost(i),
@@ -162,7 +164,9 @@ export class Deployment {
     return this.history.length > 0;
   }
   apply(moves: Placement) {
-    const before = new Map([...moves.keys()].map((u) => [u, cell(u)]));
+    const before = new Map(
+      [...moves.keys()].map((u) => [u, this.game.world.cell(u)]),
+    );
     if (!this.game.deploy(moves)) return false;
     if ([...moves].some(([u, i]) => before.get(u) !== i))
       this.history.push(before);

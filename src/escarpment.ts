@@ -1,6 +1,6 @@
 import { contours } from "./contours";
 import * as T from "three";
-import { grid, step, clamp, type World } from "./world.ts";
+import { step, clamp, type World } from "./world.ts";
 import { noise } from "./roadbed.ts";
 
 // One connected surface per map. Build triangles only within a one-cell
@@ -11,14 +11,16 @@ export function escarpment(
   snow: T.Texture,
   topo: { value: number },
 ) {
-  const subdivisions = 6,
+  const grid = w.grid,
+    subdivisions = 6,
     stride = grid * subdivisions + 1;
   const points: number[] = [],
     indices: number[] = [],
     colors: number[] = [];
-  const cache = new Int32Array(stride * stride).fill(-1);
+  const cache = new Int32Array(stride * (w.rows * subdivisions + 1)).fill(-1);
   const height = (x: number, z: number) => {
-    const tile = w.tiles[clamp(z, 0, grid - 1) * grid + clamp(x, 0, grid - 1)];
+    const tile =
+      w.tiles[clamp(z, 0, w.rows - 1) * grid + clamp(x, 0, grid - 1)];
     // The steep pass face is already modelled by the heightfield.
     return tile.rockFace ? 0 : tile.cliff;
   };

@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Batch } from "./terrain";
 import type { Mission } from "./missions";
-import { center, type World } from "./world";
+import { type World } from "./world";
 import { siteFlag } from "./outpost";
 
 export function boardwalk(w: World, b: Batch) {
@@ -45,7 +45,7 @@ export function waterworks(
   ctx: CanvasRenderingContext2D,
   b: Batch,
 ) {
-  const [a, c] = zone.post!.map(center),
+  const [a, c] = zone.post!.map(w.center),
     x = (a.x + c.x) / 2,
     z = a.z;
   const base = new T.Group(),

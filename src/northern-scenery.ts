@@ -42,11 +42,11 @@ export function northernScenery(
             b.put(p.x + side * 6, h, z, 0.1, 0.94, 0.94, "#ddb680", log);
         }
     }
-    tower(43, 36);
+    tower(58, 66);
   } else if (w.map.id === 11) {
     // Planks span both streams at the same level as the foot route.
-    for (const col of [26, 36]) {
-      const p = point(col, 30);
+    for (const col of [58, 69]) {
+      const p = point(col, 48);
       for (let offset = -32; offset < 32; offset += 0.5) {
         const x = p.x + offset,
           h = w.surface({ x, z: p.z });
@@ -101,9 +101,9 @@ export function northernScenery(
       }
     }
   } else if (w.map.id === 12) {
-    tower(21, 26);
+    tower(61, 49);
     // Shallow landing on the eastern bank, outside the boat channel.
-    const p = point(40, 61);
+    const p = point(89, 110);
     for (let i = 0; i < 21; i++)
       b.put(
         p.x + i - 4,

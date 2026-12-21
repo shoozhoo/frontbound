@@ -1,4 +1,5 @@
 import {
+  MapChangedError,
   battleKey,
   encodeBattle,
   restoreBattle,
@@ -69,7 +70,6 @@ import { departureDuration } from "./railway";
 import { prefs, save, ready, sound, whistle } from "./profile";
 import {
   campaign as stages,
-  cell,
   center,
   flying,
   units,
@@ -467,7 +467,9 @@ function switchBrief(tab: number) {
 }
 function changeRoster(type: number, add: boolean) {
   const next = list.slice();
-  const cells: (number | undefined)[] = game.team(0).map((u) => cell(u));
+  const cells: (number | undefined)[] = game
+    .team(0)
+    .map((u) => game.world.cell(u));
   if (add) {
     cells.splice(next.length, 0, undefined);
     next.push(type);
@@ -509,8 +511,21 @@ function counts() {
 function overviewFields() {
   const aspect = view.hud.width / view.hud.height;
   if (game.mission.north || game.mission.polder) {
-    view.span = Math.max(924, aspect * (view.hud.height < 520 ? 955 : 835));
-    view.focus(center(31 * 64 + 32));
+    // Open on the active front. Fit remains available for the entire theatre.
+    const points = [...game.team(0), ...game.mission.zones];
+    const xs = points.map((p) => p.x),
+      zs = points.map((p) => p.z);
+    const x1 = Math.min(...xs),
+      x2 = Math.max(...xs),
+      z1 = Math.min(...zs),
+      z2 = Math.max(...zs);
+    // The western summit lies directly under the orders panel in landscape.
+    const offset = stage.mission === "peaks" && aspect >= 1.2 ? 0.06 : 0;
+    view.span = Math.max(
+      (x2 - x1 + 130) / (aspect >= 1.2 ? 0.64 - offset : 0.85),
+      (aspect * ((z2 - z1) * Math.sin(view.pitch) + 145)) / 0.72,
+    );
+    view.focus({ x: (x1 + x2) / 2 - view.span * offset, z: (z1 + z2) / 2 });
     return;
   }
   if (game.mission.estuary) {
@@ -580,7 +595,9 @@ function resize() {
       deployment.draw(view, left, top, w, h);
       return;
     }
-    const fit = W / Math.min(w / 1085, h / 867),
+    const fit =
+        W /
+        Math.min(w / (game.world.width * 1.06), h / (game.world.depth * 0.847)),
       cx = left + w / 2,
       cy = top + h / 2;
     const pose = briefPose;
@@ -590,8 +607,10 @@ function resize() {
     const height = game.mission.rescue ? 75 : 15;
     // Align the same world point with the visible map after a tab or size change.
     const anchor = view.ground(cx, cy);
-    view.x += (pose?.x ?? 512) - anchor.x;
-    view.z += (pose?.z ?? 512 - height / Math.tan(view.pitch)) - anchor.z;
+    view.x += (pose?.x ?? game.world.width / 2) - anchor.x;
+    view.z +=
+      (pose?.z ?? game.world.depth / 2 - height / Math.tan(view.pitch)) -
+      anchor.z;
     view.update();
     view.draw();
   } else if (screen === "battle") {
@@ -613,7 +632,7 @@ function resize() {
 window.addEventListener("resize", resize);
 function start() {
   try {
-    planned = game.team(0).map((u) => cell(u));
+    planned = game.team(0).map((u) => game.world.cell(u));
     game = new Game(stage, list, planned);
   } catch (e) {
     modal("出撃できません", String(e));
@@ -789,6 +808,7 @@ function enterBattle(saved?: RestoredBattle) {
  <button data-do="range" title="攻撃できる範囲 → 敵を見つけられる範囲 → 表示OFF"></button><button data-do="fit" aria-label="全景">${icon("maximize")}</button>
  <button data-do="register">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}">${i}</button>`).join("")}</div></div>`;
   const map = $<HTMLCanvasElement>("#map");
+  map.style.aspectRatio = game.world.width + "/" + game.world.depth;
   input.bindMinimap(map, view, active);
   if (saved) {
     map.hidden = saved.view.mapHidden;
@@ -981,7 +1001,7 @@ function refresh() {
   if (
     chosen.length === 1 &&
     unit.d.mode === "foot" &&
-    game.world.tiles[cell(unit)].forest === 2
+    game.world.tiles[game.world.cell(unit)].forest === 2
   )
     description = "密林・徒歩　" + description;
   const solo = chosen.length === 1 && !flying(unit.d.mode);
@@ -1867,8 +1887,8 @@ document.addEventListener("click", (e) => {
                 : "attack";
           break;
         case "fit":
-          view.focus({ x: 512, z: 512 });
           view.angle = 0;
+          view.focus({ x: game.world.width / 2, z: game.world.depth / 2 });
           view.fit();
           break;
         case "notice":
@@ -2041,7 +2061,9 @@ Promise.all([ready, loadFleet(), loadScenery()])
         menu();
         modal(
           "戦闘を復元できませんでした",
-          "中断データを読み込めません。ステージを選んでください。",
+          error instanceof MapChangedError
+            ? error.message
+            : "中断データを読み込めません。ステージを選んでください。",
         );
       }
     } else menu();

@@ -46,12 +46,17 @@ export function footpathCurve(line: Point[]) {
 
 // The renderer and the vegetation sampler must use the same RGBA stride.
 const green = (pixel: number) => 4 * pixel + 1;
-export function footpathField(n: number, lines: Point[][]) {
-  const field = new Uint8Array(4 * n * n).fill(255);
-  const scale = n / width;
+export function footpathField(
+  n: number,
+  lines: Point[][],
+  metres = width,
+  rows = n,
+) {
+  const field = new Uint8Array(4 * n * rows).fill(255);
+  const scale = n / metres;
   for (const line of lines) traceFootpath(field, n, scale, footpathCurve(line));
   const footDistance = (x: number, z: number) => {
-    if (x < 0 || z < 0 || x >= width || z >= width) return Infinity;
+    if (x < 0 || z < 0 || x >= metres || z * scale >= rows) return Infinity;
     const pixel = Math.floor(x * scale) + n * Math.floor(z * scale);
     return field[green(pixel)] / 64;
   };
@@ -74,7 +79,7 @@ function traceFootpath(
     const len = dx * dx + dz * dz;
     for (
       let j = Math.max(0, Math.floor((Math.min(a.z, b.z) - 4) * scale));
-      j < Math.min(n, (Math.max(a.z, b.z) + 4) * scale);
+      j < Math.min(field.length / (4 * n), (Math.max(a.z, b.z) + 4) * scale);
       j++
     )
       for (
@@ -104,11 +109,13 @@ export function roads(
   spurs: number[][][] = [],
 ) {
   const n = ctx.canvas.width,
+    rows = ctx.canvas.height,
+    width = w.width,
     scale = n / width,
     m = w.map;
-  const verge = new Float32Array(n * n).fill(-20);
+  const verge = new Float32Array(n * rows).fill(-20);
   // Red encodes signed distance relative to the wheel track, 32 levels/m.
-  const { field, footDistance } = footpathField(n, w.footpaths);
+  const { field, footDistance } = footpathField(n, w.footpaths, width, rows);
   for (const [id, path] of [...w.trails, ...spurs].entries()) {
     const spur = id >= w.trails.length;
     const half = spur ? 2.3 : id % 2 === 0 ? 3.3 : 2.5;
@@ -123,7 +130,7 @@ export function roads(
       const rut = (spur ? 0.92 : 1.07) + 0.42 * (noise(x / 16, z / 16) - 0.5);
       for (
         let j = Math.max(0, Math.floor((Math.min(z, b) - 11) * scale));
-        j <= Math.min(n - 1, (Math.max(z, b) + 11) * scale);
+        j <= Math.min(rows - 1, (Math.max(z, b) + 11) * scale);
         j++
       )
         for (
@@ -144,7 +151,7 @@ export function roads(
         }
     }
   }
-  const img = ctx.createImageData(n, n),
+  const img = ctx.createImageData(n, rows),
     pixels = img.data;
   const soil = m.winter
     ? [160, 155, 142]
@@ -183,14 +190,14 @@ export function roads(
   // Broad patches of exposed and shaded soil between the smaller stones.
   for (let i = 0; i < 96000; i++) {
     const x = random() * width,
-      z = random() * width;
+      z = random() * w.depth;
     const edge = verge[Math.floor(z * scale) * n + Math.floor(x * scale)];
     if (edge < -3 || edge > 2) continue;
     patches.push(x, z, random(), random(), random());
   }
   // Reuse the dirt verge buffer after painting the wheel tracks. Building
   // the pavement from the union avoids doubling shadows and paint at forks.
-  const paved = traceStreets(w, field, verge);
+  const paved = traceStreets(w, field, verge, n);
 
   for (let i = 0; i < field.length; i += 4) {
     const off = field[i + 2] / 24;

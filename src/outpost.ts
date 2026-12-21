@@ -1,6 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { center, step, type World } from "./world.ts";
+import { step, type World } from "./world.ts";
 import type { Mission } from "./missions.ts";
 
 type Zone = Mission["zones"][number];
@@ -23,7 +23,7 @@ export function accessRoads(w: World, zones: Zone[]) {
   for (const z of zones) {
     if (!z.post || w.tiles[z.post[0]].water) continue;
     if (z.headquarters) continue; // Paved apron painted over the highway shoulder.
-    const [a, b] = z.post.map(center);
+    const [a, b] = z.post.map(w.center);
     const x = (a.x + b.x) / 2,
       y = (a.z + b.z) / 2;
     const dx = a.x === b.x ? Math.sign(z.x - x) : 0;
@@ -47,7 +47,7 @@ export function accessRoads(w: World, zones: Zone[]) {
 
 // Merge fixed fittings once. Only the flag material changes on capture.
 export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
-  const site = zone.post!.map(center);
+  const site = zone.post!.map(w.center);
   const a = site[0],
     b = site.at(-1)!;
   const pier = w.tiles[zone.post![0]].water;

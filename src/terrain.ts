@@ -18,12 +18,13 @@ import { accessRoads, outpost } from "./outpost";
 import { escarpment } from "./escarpment";
 import { footpathCurve, noise, roads } from "./roadbed";
 import * as T from "three";
-import { cell, center, clamp, width, grid, step, type World } from "./world";
+import { center, clamp, step, type World } from "./world";
 import type { Game } from "./game";
 
-function canvas(n: number) {
+function canvas(n: number, h = n) {
   const el = document.createElement("canvas");
-  el.width = el.height = n;
+  el.width = n;
+  el.height = h;
   return el.getContext("2d")!;
 }
 async function atlas(id: string) {
@@ -84,6 +85,7 @@ function landscape(
   topo: { value: number },
   coarseTerrain: { value: boolean },
 ) {
+  const { width, depth, grid, rows } = w;
   const routes = new T.DataTexture(
     distances,
     paint.width,
@@ -95,8 +97,8 @@ function landscape(
   routes.needsUpdate = true;
   // The mask stores signed distance to shore, exposed rock and meadow variation.
   const shadow = w.map.escarpment ? passShade(w) : undefined;
-  const pixels = new Uint8Array(width * width * 4);
-  for (let z = 0, i = 0; z < width; z++)
+  const pixels = new Uint8Array(width * depth * 4);
+  for (let z = 0, i = 0; z < depth; z++)
     for (let x = 0; x < width; x++) {
       const mottling =
         noise(x / 68, z / 68) * 0.65 + noise(x / 17, z / 17) * 0.35;
@@ -112,7 +114,7 @@ function landscape(
         ? 255 * shadow(x, z)
         : 255 * (noise(x / 93, z / 86) * 0.65 + noise(z / 30, x / 29) * 0.35);
     }
-  const mask = new T.DataTexture(pixels, width, width);
+  const mask = new T.DataTexture(pixels, width, depth);
   mask.flipY = true;
   mask.magFilter = mask.minFilter = T.LinearFilter;
   mask.needsUpdate = true;
@@ -128,7 +130,7 @@ function landscape(
       maskMap: { value: mask },
       routeDistances: { value: routes },
       microMap: { value: micro },
-      mapMetres: { value: width },
+      mapMetres: { value: new T.Vector2(width, depth) },
       season: {
         value: new T.Vector2(w.map.estuary ? 1 : 0, w.map.winter ? 1 : 0),
       },
@@ -165,8 +167,9 @@ function landscape(
  vec4 terrainData=texture2D(maskMap,vMapUv);
  vec3 mask=terrainData.rgb;
  float marsh=season.x, winter=season.y, patchiness=terrainData.a;
- vec2 uv=vMapUv+mask.b*.015;
- vec2 detail=mat2(.8,-.6,.6,.8)*vMapUv;
+ vec2 groundUv=vMapUv*mapMetres/1024.;
+ vec2 uv=groundUv+mask.b*.015;
+ vec2 detail=mat2(.8,-.6,.6,.8)*groundUv;
  vec3 rock=mix(texture2D(granite,uv*8.).rgb,texture2D(granite,detail*32.).rgb,.37);
  float d=(mask.r-.502)*85.+(rock.r-.25)*4.;
  vec3 meadow=mix(texture2D(fieldMap,uv*6.).rgb,texture2D(fieldMap,detail*28.).rgb,.42)*tint;
@@ -200,12 +203,12 @@ function landscape(
  `,
       );
   };
-  const geo = new T.PlaneGeometry(width, width, grid, grid);
+  const geo = new T.PlaneGeometry(width, depth, grid, rows);
   w.elevations.forEach((h, i) => geo.attributes.position.setZ(i, h - 5));
   geo.computeVertexNormals();
   const ground = new T.Mesh(geo, mat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(width / 2, 5.15, width / 2);
+  ground.position.set(width / 2, 5.15, depth / 2);
   return ground;
 }
 
@@ -313,10 +316,14 @@ export class Batch {
 }
 
 export function terrain({ world: w, mission }: Game) {
-  const ctx = canvas(2048),
+  // Keep the road texture within mobile canvas limits, with the same
+  // metres per pixel on both axes. Fine grain is added in the shader.
+  const { width, depth, grid } = w;
+  const scale = Math.min(2, 2560 / Math.max(width, depth));
+  const ctx = canvas(width * scale, depth * scale),
     batch = new Batch(),
     m = w.map;
-  ctx.scale(2, 2);
+  ctx.scale(scale, scale);
   let seed = 4791;
   const random = () =>
     ((seed = Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
@@ -534,10 +541,15 @@ export function terrain({ world: w, mission }: Game) {
     }
   }
   // Small isolated trees are scenery. Forest density follows the tactical map.
-  const paths = ctx.getImageData(0, 0, 2048, 2048).data;
+  const paths = ctx.getImageData(
+    0,
+    0,
+    ctx.canvas.width,
+    ctx.canvas.height,
+  ).data;
   for (let i = 0; i < 14000; i++) {
     const x = random() * width,
-      z = random() * width,
+      z = random() * depth,
       t = w.tiles[Math.floor(z / 16) * grid + Math.floor(x / 16)];
     const d = bank(w, x, z),
       y = w.surface({ x, z });
@@ -550,7 +562,10 @@ export function terrain({ world: w, mission }: Game) {
       t.forest ||
       t.trail ||
       d < -3 ||
-      paths[4 * (Math.floor(x * 2) + 2048 * Math.floor(z * 2)) + 3] > 95
+      paths[
+        4 * (Math.floor(x * scale) + ctx.canvas.width * Math.floor(z * scale)) +
+          3
+      ] > 95
     )
       continue;
     if (d < 6 || y > (m.escarpment ? 134 : 32) + random() * 35) {
@@ -577,7 +592,7 @@ export function terrain({ world: w, mission }: Game) {
   // Small patches span tile boundaries. Keep gravel, lanes and bridge decks clear.
   for (let i = 0; i < 19000; i++) {
     const x = random() * width,
-      z = random() * width,
+      z = random() * depth,
       d = bank(w, x, z);
     if (d < -3 || (d < 2 && !m.estuary)) continue;
     const t = w.tiles[Math.floor(z / step) * grid + Math.floor(x / step)];
@@ -587,7 +602,10 @@ export function terrain({ world: w, mission }: Game) {
       t.cliff ||
       t.rail ||
       t.road ||
-      paths[(Math.floor(x * 2) + 2048 * Math.floor(z * 2)) * 4 + 3] > 100
+      paths[
+        (Math.floor(x * scale) + ctx.canvas.width * Math.floor(z * scale)) * 4 +
+          3
+      ] > 100
     )
       continue;
     const reeds = m.estuary && d < 19;
@@ -627,7 +645,7 @@ export function terrain({ world: w, mission }: Game) {
   for (const line of w.footpaths) {
     if (
       mission.polder ||
-      (m.id === 11 && line.some((p) => w.tiles[cell(p)].water))
+      (m.id === 11 && line.some((p) => w.tiles[w.cell(p)].water))
     )
       continue;
     const curve = footpathCurve(line);
@@ -704,13 +722,14 @@ export function terrain({ world: w, mission }: Game) {
 
 // Bake a low-contrast relief map once. Reserve bright pixels for live markers.
 export function relief(w: World, topo = false) {
+  const { width, depth } = w;
   const c = canvas(192),
     img = c.createImageData(192, 192);
   for (let j = 0, i = 0; j < 192; j++)
     for (let k = 0; k < 192; k++) {
       const x = ((k + 0.5) * width) / 192,
-        z = ((j + 0.5) * width) / 192;
-      const t = w.tiles[Math.floor(j / 3) * grid + Math.floor(k / 3)];
+        z = ((j + 0.5) * depth) / 192;
+      const t = w.tiles[w.cell({ x, z })];
       const h = w.surface({ x, z }),
         slope = h - w.surface({ x: x - 6, z: z - 6 });
       const d = bank(w, x, z);
@@ -763,21 +782,23 @@ export function relief(w: World, topo = false) {
   c.lineJoin = c.lineCap = "round";
   for (const path of w.trails) {
     c.beginPath();
-    for (const [x, z] of path) c.lineTo((x + 0.5) * 3, (z + 0.5) * 3);
+    for (const [x, z] of path)
+      c.lineTo(((x + 0.5) * 192) / w.grid, ((z + 0.5) * 192) / w.rows);
     c.stroke();
   }
   c.strokeStyle = "#b4b4a8";
   c.beginPath();
   for (const path of streets(w)) {
-    c.moveTo((path[0][0] * 192) / width, (path[0][1] * 192) / width);
-    for (const [x, z] of path) c.lineTo((x * 192) / width, (z * 192) / width);
+    c.moveTo((path[0][0] * 192) / width, (path[0][1] * 192) / depth);
+    for (const [x, z] of path) c.lineTo((x * 192) / width, (z * 192) / depth);
   }
   c.stroke();
   for (const track of w.rails) {
     c.strokeStyle = "#253237";
     c.lineWidth = 2.4;
     c.beginPath();
-    for (const [x, z] of track) c.lineTo((x + 0.5) * 3, (z + 0.5) * 3);
+    for (const [x, z] of track)
+      c.lineTo(((x + 0.5) * 192) / w.grid, ((z + 0.5) * 192) / w.rows);
     c.stroke();
     c.strokeStyle = "#eadab4";
     c.setLineDash([2, 2]);

@@ -4,6 +4,7 @@ import data from "./data.json" with { type: "json" };
 export const { units, stars } = data;
 // Map IDs are independent of the order of missions in the campaign.
 type TerrainMap = Omit<(typeof data.maps)[number], "islands"> & {
+  size?: number[];
   terrace?: number[];
   islands: number[][];
 };
@@ -119,7 +120,18 @@ export const center = (i: number) => ({
   x: ((i % grid) + 0.5) * step,
   z: (Math.floor(i / grid) + 0.5) * step,
 });
+// Fixed 16 m cells keep ranges, slopes and vehicle footprints in metres.
+// Never change the stride of a live world when previewing a different map.
+export function dimensions(id: number) {
+  const [columns, rows] = maps[id]?.size ?? [grid, grid];
+  return { columns, rows, width: columns * step, depth: rows * step };
+}
+export const tilePoint = (x: number, z: number) => ({
+  x: (x + 0.5) * step,
+  z: (z + 0.5) * step,
+});
 export function validate(s: Stage) {
+  const { columns, rows } = dimensions(s.map);
   if (
     !maps[s.map] ||
     !s.available.length ||
@@ -134,9 +146,11 @@ export function validate(s: Stage) {
           s.deployment[0][3] >= s.deployment[1][2]))) ||
     [...s.zones, ...(s.deployment ?? [])].some(
       ([a, b, c, d]) =>
-        ![a, b, c, d].every((v) => Number.isInteger(v) && v >= 0 && v < grid) ||
+        ![a, b, c, d].every((v) => Number.isInteger(v) && v >= 0) ||
         a > b ||
-        c > d,
+        b >= columns ||
+        c > d ||
+        d >= rows,
     ) ||
     [...s.available, ...s.fixed, ...s.random, ...s.preset].some(
       (i) => !units[i] || !(units[i].cost > 0),
@@ -164,7 +178,16 @@ export const flying = (mode: string) =>
   ["air", "heli", "strike"].includes(mode);
 const limits = new Map(units.map((u) => [u.mode, u.stepLimit]));
 export class World {
-  elevations = new Float32Array((grid + 1) ** 2);
+  readonly grid: number;
+  readonly rows: number;
+  readonly width: number;
+  readonly depth: number;
+  readonly elevations: Float32Array;
+  private readonly cliffTops: Float32Array;
+  readonly cell = (p: Point) =>
+    Math.floor(p.x / step) + this.grid * Math.floor(p.z / step);
+  readonly center = (i: number) =>
+    tilePoint(i % this.grid, Math.floor(i / this.grid));
   map: (typeof maps)[number];
   tiles: ReturnType<World["tile"]>[];
   trails: number[][][];
@@ -177,6 +200,13 @@ export class World {
   readonly footpaths: Point[][] = [];
   private footway = new Set<number>();
   constructor(id: number, stations: number[] = []) {
+    const { columns: grid, rows, width, depth } = dimensions(id);
+    this.grid = grid;
+    this.rows = rows;
+    this.width = width;
+    this.depth = depth;
+    this.elevations = new Float32Array((grid + 1) * (rows + 1));
+    this.cliffTops = new Float32Array(this.elevations.length);
     this.stations = new Set(stations);
     this.map = maps[id];
     const slope = this.map.bend * 0.128 + (this.map.estuary ? 0.92 : 0);
@@ -186,12 +216,12 @@ export class World {
         this.map.branch ? [this.map.paved, this.map.branch] : [this.map.paved],
       );
       [this.paved, this.branch = []] = paths;
-      this.pavement = corridor(paths, grid);
+      this.pavement = corridor(paths, grid, rows);
     }
     this.rails = sampleTrails(this.map.rails ?? []);
-    const railBed = corridor(this.rails, grid);
+    const railBed = corridor(this.rails, grid, rows);
     this.trails = sampleTrails(this.map.trails);
-    this.corridor = corridor(this.trails, grid);
+    this.corridor = corridor(this.trails, grid, rows);
     const endpoints = new Set<number>();
     for (const [x, z, X, Z] of this.map.footpaths) {
       const n = Math.max(Math.abs(X - x), Math.abs(Z - z));
@@ -202,12 +232,12 @@ export class World {
           Math.round(((X - x) * k) / n);
         if ((k > 0 && k < n) || endpoints.has(i)) this.footway.add(i);
         if (k === 0 || k === n) endpoints.add(i);
-        return center(i);
+        return this.center(i);
       });
       this.footpaths.push(line);
     }
-    this.tiles = Array.from({ length: grid ** 2 }, (_, i) =>
-      this.tile(i % grid, i >> 6, !!railBed[i]),
+    this.tiles = Array.from({ length: grid * rows }, (_, i) =>
+      this.tile(i % grid, Math.floor(i / grid), !!railBed[i]),
     );
     // Grade connected roads and trails for the least capable wheeled unit.
     const grading = this.tiles.flatMap((t, i) =>
@@ -229,13 +259,13 @@ export class World {
         }
       }
     }
-    for (let z = 0; z <= grid; z++)
+    for (let z = 0; z <= rows; z++)
       for (let x = 0; x <= grid; x++) {
         for (const a of [-1, 0])
           for (const b of [-1, 0]) {
             const t =
               this.tiles[
-                clamp(z + a, 0, grid - 1) * grid + clamp(x + b, 0, grid - 1)
+                clamp(z + a, 0, rows - 1) * grid + clamp(x + b, 0, grid - 1)
               ];
             const corner = z * (grid + 1) + x;
             this.elevations[corner] += Math.max(5, t.y) / 4;
@@ -245,13 +275,14 @@ export class World {
   }
   // Interpolate the highest adjacent cliff at each corner so helicopters
   // climb before reaching a cliff edge and descend again on the far side.
-  private cliffTops = new Float32Array((grid + 1) ** 2);
+
   helicopterHeight(p: Point) {
     return this.surface(p) + Math.max(18, this.surface(p, this.cliffTops) + 9);
   }
   surface(p: Point, h = this.elevations) {
-    const x = clamp(p.x) / step,
-      z = clamp(p.z) / step;
+    const grid = this.grid;
+    const x = clamp(p.x, 0, this.width - 1) / step,
+      z = clamp(p.z, 0, this.depth - 1) / step;
     const i = Math.floor(z) * (grid + 1) + Math.floor(x),
       u = x % 1,
       v = z % 1;
@@ -264,41 +295,33 @@ export class World {
   shore(x: number, z: number) {
     if (this.map.id === 11) {
       // Below the ridge trail, the western stream joins the eastern one.
-      const west = 26 + clamp((z - 38) * 0.9, 0, 10);
-      return Math.min(Math.abs(x - west), Math.abs(x - 36)) - 1.62;
+      const west = 58 + clamp((z - 57) * 1.2, 0, 11);
+      return Math.min(Math.abs(x - west), Math.abs(x - 69)) - 1.62;
     }
     if (this.map.id === 9) {
-      // Signed distance in cells. Two flooded basins leave a three-cell
-      // causeway at x=12. The shallow outfall ends short of the eastern road.
-      const lake = Math.sqrt((x - 31) ** 2 + ((z - 29) * 0.91) ** 2) - 15,
-        west =
-          Math.sqrt(
-            Math.max(0, x - 23, 18 - x) ** 2 + Math.max(0, 19 - z, z - 27) ** 2,
-          ) - 4.4,
-        marsh =
-          Math.sqrt(
-            Math.max(0, x - 6) ** 2 + Math.max(0, 21 - z, z - 29) ** 2,
-          ) - 4.4,
-        berth =
-          Math.sqrt(
-            (x - 32) ** 2 + Math.max(0, z - 42) ** 2 + Math.max(0, 37 - z) ** 2,
-          ) - 5.1,
-        outlet =
-          Math.sqrt(Math.max(0, x - 55, 36 - x) ** 2 + (z - 41) ** 2) - 1.18;
-      const sluice =
-        Math.sqrt(Math.max(0, 15.5 - x) ** 2 + (z - 32) ** 2) - 0.9;
-      const bank = Math.min(
-        lake,
-        west,
-        marsh,
-        berth,
-        outlet,
-        Math.max(sluice, x - 20),
-        Math.sqrt((x - 39) ** 2 + ((z - 15) * 1.5) ** 2) - 4.8,
-        Math.sqrt((x - 20) ** 2 + ((z - 35) * 0.8) ** 2) - 3.1,
+      // Twin forebays narrow the west bank to a causeway. The south
+      // inlets let boats join either group without stranding vehicles.
+      const channel = (
+        x1: number,
+        x2: number,
+        z1: number,
+        z2: number,
+        r: number,
+      ) =>
+        Math.sqrt(
+          Math.max(0, x1 - x, x - x2) ** 2 + Math.max(0, z1 - z, z - z2) ** 2,
+        ) - r;
+      let shore = Math.min(
+        Math.sqrt((x - 48) ** 2 + ((z - 42) * 1.05) ** 2) - 23,
+        channel(0, 11, 31, 39, 5),
+        channel(28, 37, 28, 39, 5.5),
+        channel(23, 30, 45, 45, 1),
+        channel(32, 35, 47, 49, 3.5),
+        channel(37, 40, 54, 57, 4),
+        channel(56, 59, 54, 57, 4),
+        channel(56, 83, 55, 55, 1.2),
+        channel(50, 60, 28, 30, 5),
       );
-      // Reedy islets break up the long sight lines over the reservoir.
-      let shore = bank;
       for (const [a, b, r] of this.map.islands)
         shore = Math.max(shore, r - Math.sqrt((x - a) ** 2 + (z - b) ** 2));
       return shore;
@@ -323,7 +346,7 @@ export class World {
       }
       return Math.sqrt(squared) - this.map.river;
     }
-    if (!this.map.river) return grid;
+    if (!this.map.river) return this.grid;
     let bank = Math.abs(x - this.river(z)) - this.map.river;
     if (this.map.estuary) bank -= Math.max(0, 19 - z) * 0.92;
     for (const [a, b, r] of this.map.islands)
@@ -338,19 +361,20 @@ export class World {
     return (
       p.x >= 7 &&
       p.z >= 7 &&
-      p.x < width - 7 &&
-      p.z < width - 7 &&
+      p.x < this.width - 7 &&
+      p.z < this.depth - 7 &&
       step * this.shore(p.x / step - 0.5, p.z / step - 0.5) <=
         -(this.boatMargin + extra)
     );
   }
   river(z: number) {
     if (this.map.id === 12)
-      return 32 + 4 * Math.cos(((z - 6) * Math.PI * 2) / 51);
+      return 80 + 4 * Math.cos(((z - 29) * Math.PI * 2) / 70);
     return 32 + Math.sin(z * 0.128) * this.map.bend;
   }
   tile(x: number, z: number, rail = false) {
-    const m = this.map,
+    const grid = this.grid,
+      m = this.map,
       bank = this.shore(x, z),
       water = bank < 0,
       road =
@@ -419,10 +443,10 @@ export class World {
     if (pass) y += pass.y;
     if (m.id === 12 && !water) {
       // Grade the two command compounds into the hillside.
-      const east = x > 32;
+      const east = x > 80;
       const edge = Math.max(
-        Math.abs(x - (east ? 51 : 8)) - 2,
-        Math.abs(z - (east ? 33.5 : 43.5)) - 1.5,
+        Math.abs(x - (east ? 111 : 46)) - 2,
+        Math.abs(z - (east ? 63.5 : 67.5)) - 1.5,
       );
       y += ((east ? 34 : 7) - y) * clamp(1 - edge / 3, 0, 1);
     }
@@ -433,7 +457,7 @@ export class World {
     }
     // A little extra clearance at waypoints keeps the chord between
     // successive centres in the channel on the outside of a bend.
-    const navigable = water && this.boatFits(center(z * grid + x), 1);
+    const navigable = water && this.boatFits(this.center(z * grid + x), 1);
     const footpath =
       highTrail ||
       (path && (forest === 2 || (!!m.paved && rough) || (m.id === 9 && water)));
@@ -457,12 +481,14 @@ export class World {
     };
   }
   height(p: Point) {
-    const t = this.tiles[cell(p)];
+    if (p.x < 0 || p.z < 0 || p.x >= this.width || p.z >= this.depth) return 0;
+    const t = this.tiles[this.cell(p)];
     return t ? this.surface(p) + t.cliff : 0;
   }
   // Deployment and strategic waypoints must not strand vehicles on isolated islands.
   components = new Map<string, Set<number>>();
   mainRegion(mode: string) {
+    const grid = this.grid;
     const cached = this.components.get(mode);
     if (cached) return cached;
     const seen = new Set<number>();
@@ -506,12 +532,12 @@ export class World {
     );
   }
   fits(p: Point, m: string, r: number) {
-    if (p.x < r || p.z < r || p.x >= width - r || p.z >= width - r)
+    if (p.x < r || p.z < r || p.x >= this.width - r || p.z >= this.depth - r)
       return false;
-    if (m === "boat") return this.pass(cell(p), m) && this.boatFits(p);
+    if (m === "boat") return this.pass(this.cell(p), m) && this.boatFits(p);
     for (const x of [-r, r])
       for (const z of [-r, r])
-        if (!this.pass(cell({ x: p.x + x, z: p.z + z }), m)) return false;
+        if (!this.pass(this.cell({ x: p.x + x, z: p.z + z }), m)) return false;
     return true;
   }
   path(start: Point, end: Point, m: string, radius = 0) {
@@ -520,40 +546,89 @@ export class World {
       (!this.fits(start, m, radius) || !this.boatFits(end, 1))
     )
       return null;
-    const a = cell(start),
-      b = cell(end);
+    if (
+      [start, end].some(
+        (p) => p.x < 0 || p.z < 0 || p.x >= this.width || p.z >= this.depth,
+      )
+    )
+      return null;
+    const a = this.cell(start),
+      b = this.cell(end);
     if (!this.pass(b, m)) return null;
-    if (!this.fits(end, m, radius)) end = center(b);
+    if (!this.fits(end, m, radius)) end = this.center(b);
     if (!this.fits(end, m, radius)) return null;
     if (flying(m) || a === b) return [end];
-    const prev = new Int32Array(grid ** 2).fill(-1),
-      score = new Float64Array(grid ** 2).fill(Infinity);
-    const open = new Set([a]);
+    const grid = this.grid;
+    const offsets = [
+      1,
+      -1,
+      grid,
+      -grid,
+      grid - 1,
+      1 - grid,
+      grid + 1,
+      -grid - 1,
+    ];
+    const prev = new Int32Array(this.tiles.length).fill(-1),
+      score = new Float64Array(this.tiles.length).fill(Infinity);
     score[a] = 0;
-    const heuristic = new Float32Array(grid ** 2);
+    const heuristic = new Float32Array(this.tiles.length);
     const rank = (i: number) =>
-      score[i] + (heuristic[i] ||= (dist(center(i), end) / step) * 0.7);
-    while (open.size) {
-      let i = -1,
-        best = Infinity;
-      for (const j of open) {
-        const f = rank(j);
-        if (f < best) {
-          best = f;
-          i = j;
-        }
+      score[i] + (heuristic[i] ||= (dist(this.center(i), end) / step) * 0.7);
+    // Indexed binary heap. A better route only bubbles the changed tile up.
+    // Keep insertion order for ties so existing missions follow the same paths.
+    const heap = [a],
+      slot = new Int32Array(this.tiles.length),
+      order = new Int32Array(this.tiles.length);
+    let serial = 0;
+    const before = (i: number, j: number) => {
+      const delta = rank(i) - rank(j);
+      return delta < 0 || (delta === 0 && order[i] < order[j]);
+    };
+    const put = (k: number, id: number) => {
+      heap[k] = id;
+      slot[id] = k + 1;
+    };
+    const enqueue = (id: number) => {
+      let k = slot[id] - 1;
+      if (k < 0) {
+        k = heap.length;
+        order[id] = ++serial;
       }
-      open.delete(i);
+      while (k) {
+        const parent = (k - 1) >> 1;
+        if (!before(id, heap[parent])) break;
+        put(k, heap[parent]);
+        k = parent;
+      }
+      put(k, id);
+    };
+    while (heap.length) {
+      const i = heap[0],
+        last = heap.pop()!;
+      slot[i] = 0;
+      if (heap.length) {
+        let k = 0;
+        while (k * 2 + 1 < heap.length) {
+          let child = k * 2 + 1;
+          if (child + 1 < heap.length && before(heap[child + 1], heap[child]))
+            child++;
+          if (!before(heap[child], last)) break;
+          put(k, heap[child]);
+          k = child;
+        }
+        put(k, last);
+      }
       if (i === b) {
         const route: Point[] = [end];
-        for (let j = b; j !== a; j = prev[j]) route.unshift(center(j));
-        if (m === "boat" && dist(start, center(a)) > 0.01)
-          route.unshift(center(a));
+        for (let j = b; j !== a; j = prev[j]) route.unshift(this.center(j));
+        if (m === "boat" && dist(start, this.center(a)) > 0.01)
+          route.unshift(this.center(a));
         return route;
       }
-      for (const d of [1, -1, 64, -64, 63, -63, 65, -65]) {
+      for (const d of offsets) {
         const j = i + d,
-          dx = (j % 64) - (i % 64);
+          dx = (j % grid) - (i % grid);
         if (Math.abs(dx) > 1 || !this.can(i, j, m)) continue;
         const diag = dx && Math.abs(d) > 1;
         if (diag && (!this.can(i, i + dx, m) || !this.can(i, j - dx, m)))
@@ -577,7 +652,7 @@ export class World {
         if (v < score[j]) {
           score[j] = v;
           prev[j] = i;
-          open.add(j);
+          enqueue(j);
         }
       }
     }

@@ -52,8 +52,16 @@ export class GroundVisibility {
   private selection = "";
   private paused = false;
   private pending?: Generator<void>;
-  private buffer = new Uint8ClampedArray(resolution * resolution);
-  readonly shade = new Uint8ClampedArray(resolution * resolution);
+  private buffer: Uint8ClampedArray;
+  readonly shade: Uint8ClampedArray;
+  readonly columns: number;
+  readonly rows: number;
+  constructor(world?: Game["world"]) {
+    this.columns = world ? world.grid * 2 : resolution;
+    this.rows = world ? world.rows * 2 : resolution;
+    this.buffer = new Uint8ClampedArray(this.columns * this.rows);
+    this.shade = new Uint8ClampedArray(this.buffer.length);
+  }
 
   // An explicit selection samples weapon coverage. Changes while paused must
   // refresh the overlay even though the simulation's scan clock is frozen.
@@ -149,13 +157,13 @@ export class GroundVisibility {
       const r = fire ? reachAt(u, base, u.y - 30, mode) : sightAt(u, u.y - 30);
       if (!r) continue;
       const left = Math.max(0, Math.floor((u.x - r) / spacing));
-      const right = Math.min(resolution, Math.ceil((u.x + r) / spacing));
+      const right = Math.min(this.columns, Math.ceil((u.x + r) / spacing));
       const top = Math.max(0, Math.floor((u.z - r) / spacing));
-      const bottom = Math.min(resolution, Math.ceil((u.z + r) / spacing));
+      const bottom = Math.min(this.rows, Math.ceil((u.z + r) / spacing));
       for (let z = top; z < bottom; z++) {
         p.z = (z + 0.5) * spacing;
         for (let x = left; x < right; x++) {
-          const i = z * resolution + x;
+          const i = z * this.columns + x;
           if (!this.buffer[i]) continue;
           p.x = (x + 0.5) * spacing;
           const d2 = (p.x - u.x) ** 2 + (p.z - u.z) ** 2;

@@ -202,7 +202,13 @@ export class View {
     const at = (h: number) => ({ x: base.x + dx * h, z: base.z + dz * h });
     for (let h = 240; h >= 0; h -= 2) {
       const p = at(h);
-      if (p.x < 0 || p.z < 0 || p.x >= width || p.z >= width || w.height(p) < h)
+      if (
+        p.x < 0 ||
+        p.z < 0 ||
+        p.x >= w.width ||
+        p.z >= w.depth ||
+        w.height(p) < h
+      )
         continue;
       let a = h,
         b = h + 2;
@@ -332,8 +338,16 @@ export class View {
       this.bypass = route(g.mission.estuary.coast);
     }
     this.game = g;
-    this.visibility = new GroundVisibility();
-    this.coverage = new GroundVisibility();
+    this.visibility = new GroundVisibility(g.world);
+    this.coverage = new GroundVisibility(g.world);
+    if (
+      this.mask.width !== this.visibility.columns ||
+      this.mask.height !== this.visibility.rows
+    ) {
+      this.mask.width = this.visibility.columns;
+      this.mask.height = this.visibility.rows;
+      this.maskPixels = new ImageData(this.mask.width, this.mask.height);
+    }
     this.selected.clear();
     this.area = undefined;
     if (empty) return;
@@ -442,7 +456,8 @@ export class View {
     if (this.train) this.scene.add(this.train.group);
     this.place(g);
     this.angle = 0;
-    this.x = this.z = 512;
+    this.x = w.width / 2;
+    this.z = w.depth / 2;
     this.fit();
   }
   // A separate perspective camera visits the actual mission sites. No combat
@@ -536,8 +551,9 @@ export class View {
   }
   fit() {
     this.span = Math.max(
-      1060,
-      ((1060 * this.hud.width) / this.hud.height) * Math.sin(this.pitch),
+      this.game.world.width + 36,
+      (((this.game.world.depth + 36) * this.hud.width) / this.hud.height) *
+        Math.sin(this.pitch),
     );
     this.update();
   }
@@ -621,15 +637,24 @@ export class View {
       Math.max(24, this.hud.width * 0.031),
       this.briefFrame
         ? this.briefFrame.fit * 1.5
-        : Math.max(1700, (1600 * this.hud.height) / this.hud.width),
+        : Math.max(
+            this.game.world.width * 1.2,
+            (this.game.world.depth * this.hud.width) / this.hud.height,
+            1700,
+            (1600 * this.hud.height) / this.hud.width,
+          ),
     );
     this.angle += angle;
     const after = this.ground(x, y, height);
     const centre = this.briefFrame
       ? this.ground(this.briefFrame.cx, this.briefFrame.cy)
       : this;
-    const nextX = clamp(centre.x + before.x - after.x) + (this.x - centre.x);
-    const nextZ = clamp(centre.z + before.z - after.z) + (this.z - centre.z);
+    const nextX =
+      clamp(centre.x + before.x - after.x, 0, this.game.world.width - 1) +
+      (this.x - centre.x);
+    const nextZ =
+      clamp(centre.z + before.z - after.z, 0, this.game.world.depth - 1) +
+      (this.z - centre.z);
     if (scale === 1 && !angle && nextX === this.x && nextZ === this.z) return;
     this.x = nextX;
     this.z = nextZ;
@@ -706,8 +731,7 @@ export class View {
         u.v > 0.3 &&
         (!prior || Math.hypot(u.x - prior.x, u.z - prior.z) > 1.85)
       ) {
-        const tile =
-          g.world.tiles[Math.floor(u.z / 16) * 64 + Math.floor(u.x / 16)];
+        const tile = g.world.tiles[g.world.cell(u)];
         marks.push({
           x: u.x,
           z: u.z,
@@ -1059,7 +1083,7 @@ export class View {
         const markers = north.targets.filter(
           ([, goal]) => !north.zones.some((z) => z === goal),
         );
-        if (north.landing) markers.push(["旧渡し場", gridPoint(40, 61)]);
+        if (north.landing) markers.push(["旧渡し場", gridPoint(89, 110)]);
         for (const [name, p] of markers) {
           const [x, y] = this.project(p, g.world.surface(p));
           c.fillStyle = "#08242a";
@@ -1421,7 +1445,10 @@ export class View {
         py = 0;
       for (const [k, p] of path.entries()) {
         const [x, y] = mini
-          ? [(192 * p.x) / width, (192 * p.z) / width]
+          ? [
+              (192 * p.x) / this.game.world.width,
+              (192 * p.z) / this.game.world.depth,
+            ]
           : this.project(p, this.game.world.surface(p));
         if (k === 0) c.moveTo(x, y);
         else if (estuary && (road || color)) {
@@ -1529,7 +1556,10 @@ export class View {
     if (r.dropped) {
       const p = r.dropped;
       const [x, y] = mini
-        ? [(192 * p.x) / width, (192 * p.z) / width]
+        ? [
+            (192 * p.x) / this.game.world.width,
+            (192 * p.z) / this.game.world.depth,
+          ]
         : this.project(p, g.world.height(p));
       c.fillStyle = "#ffe197";
       c.strokeStyle = "#332d1f";
@@ -1559,7 +1589,12 @@ export class View {
     c.save();
     c.fillStyle = "#ffdc81";
     if (mini) {
-      c.fillRect((p.x * 192) / width - 4, (p.z * 192) / width - 2, 8, 4);
+      c.fillRect(
+        (p.x * 192) / this.game.world.width - 4,
+        (p.z * 192) / this.game.world.depth - 2,
+        8,
+        4,
+      );
     } else {
       c.font = "bold 12px sans-serif";
       c.textAlign = "center";
@@ -1606,7 +1641,10 @@ export class View {
     const g = this.game;
     const point = (p: Point) =>
       mini
-        ? [(p.x * 192) / width, (p.z * 192) / width]
+        ? [
+            (p.x * 192) / this.game.world.width,
+            (p.z * 192) / this.game.world.depth,
+          ]
         : this.project(p, g.world.surface(p));
     c.save();
     c.lineWidth = mini ? 1.6 : 2.5;
@@ -1649,7 +1687,10 @@ export class View {
         const { position } = this.posts[i]!.base;
         const p = { x: position.x - 8, z: position.z };
         return mini
-          ? [(p.x * 192) / width, (p.z * 192) / width]
+          ? [
+              (p.x * 192) / this.game.world.width,
+              (p.z * 192) / this.game.world.depth,
+            ]
           : this.project(p, position.y + 23);
       };
       const [x, y] = antenna(2);
@@ -1672,7 +1713,10 @@ export class View {
     c.textAlign = "center";
     for (const z of m.zones) {
       const [x, y] = mini
-        ? [(z.x * 192) / width, (z.z * 192) / width]
+        ? [
+            (z.x * 192) / this.game.world.width,
+            (z.z * 192) / this.game.world.depth,
+          ]
         : this.project(z, g.world.height(z));
       const breach =
         z === m.railway?.points ||
@@ -1895,14 +1939,15 @@ export class View {
           cache.set(index, ring);
         }
         let start = true;
+        const { width, depth } = this.game.world;
         const scale = c.canvas.width / width;
         for (const p of ring.points) {
-          if (p.x < 0 || p.z < 0 || p.x >= width || p.z >= width) {
+          if (p.x < 0 || p.z < 0 || p.x >= width || p.z >= depth) {
             start = true;
             continue;
           }
           const [x, y] = mini
-            ? [p.x * scale, p.z * scale]
+            ? [p.x * scale, (p.z * c.canvas.height) / depth]
             : this.project(p, this.game.world.surface(p));
           if (start) c.moveTo(x, y);
           else c.lineTo(x, y);
@@ -1938,7 +1983,12 @@ export class View {
     if (this.game.mission.railway) this.drawRailway(c, true);
     for (const u of this.game.visible) {
       c.fillStyle = u.type === -1 ? "#ffd270" : u.side ? red : cyan;
-      c.fillRect((u.x / width) * 192 - 3, (u.z / width) * 192 - 3, 6, 6);
+      c.fillRect(
+        (u.x / this.game.world.width) * 192 - 3,
+        (u.z / this.game.world.depth) * 192 - 3,
+        6,
+        6,
+      );
     }
     c.beginPath();
     c.strokeStyle = "white";
@@ -1949,7 +1999,10 @@ export class View {
       [0, this.hud.height],
     ]) {
       const p = this.ground(x, y);
-      c.lineTo((p.x * 192) / width, (p.z * 192) / width);
+      c.lineTo(
+        (p.x * 192) / this.game.world.width,
+        (p.z * 192) / this.game.world.depth,
+      );
     }
     c.closePath();
     c.stroke();

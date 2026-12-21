@@ -1,5 +1,5 @@
 import { sampleTrails, type Knot } from "./trails.ts";
-import { clamp, step, width, type World } from "./world.ts";
+import { clamp, step, type World } from "./world.ts";
 
 export type Crossing = {
   vertical: boolean;
@@ -117,9 +117,10 @@ export function traceStreets(
   w: World,
   field: Uint8Array,
   scratch: Float32Array,
+  n = Math.sqrt(scratch.length),
 ) {
-  const n = Math.sqrt(scratch.length),
-    scale = n / width;
+  const scale = n / w.width,
+    rows = scratch.length / n;
   const touched: number[] = [];
   scratch.fill(256);
   const paths = streets(w);
@@ -141,7 +142,7 @@ export function traceStreets(
       const minX = Math.max(0, Math.floor((Math.min(x, a) - 11) * scale)),
         maxX = Math.min(n - 1, Math.ceil((Math.max(x, a) + 11) * scale)),
         minZ = Math.max(0, Math.floor((Math.min(z, b) - 11) * scale)),
-        maxZ = Math.min(n - 1, Math.ceil((Math.max(z, b) + 11) * scale));
+        maxZ = Math.min(rows - 1, Math.ceil((Math.max(z, b) + 11) * scale));
       for (let j = minZ; j <= maxZ; j++) {
         const v = (j + 0.5) / scale - z;
         for (let k = minX; k <= maxX; k++) {

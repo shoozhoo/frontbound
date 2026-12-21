@@ -1,5 +1,5 @@
 import { Game, type Shot, type Unit } from "./game.ts";
-import { campaign, cell, cost, weapons } from "./world.ts";
+import { campaign, dimensions, cost, weapons } from "./world.ts";
 import type { Waypoint } from "./formation.ts";
 
 export const battleKey = "ridgeline.battle";
@@ -30,6 +30,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
   return {
     version,
     stage: g.stage.name,
+    field: [g.world.grid, g.world.rows],
     splitDeployment: !!g.stage.deployment,
     planned,
     view,
@@ -86,11 +87,18 @@ function check(ok: unknown): asserts ok {
     throw Error("中断データが破損しているか、現在のステージと一致しません。");
 }
 
+export class MapChangedError extends Error {}
+
 export function restoreBattle(raw: string) {
   const s: ReturnType<typeof snapshot> = JSON.parse(raw);
   const index = campaign.findIndex((stage) => stage.name === s?.stage);
   check(index >= 0 && s.version === version);
   const stage = campaign[index];
+  const { columns, rows } = dimensions(stage.map);
+  if ((s.field?.[0] ?? 64) !== columns || (s.field?.[1] ?? 64) !== rows)
+    throw new MapChangedError(
+      "地形が変更されたため、この戦闘は再開できません。ステージ選択から出撃してください。",
+    );
   const { view, planned } = s;
   check(
     [
@@ -140,7 +148,8 @@ export function restoreBattle(raw: string) {
     starts = planned.map((i) => (landing?.includes(i) ? i : undefined));
   }
   const game = new Game(stage, list, starts, enemies);
-  if (migrate) planned.splice(0, planned.length, ...game.team(0).map(cell));
+  if (migrate)
+    planned.splice(0, planned.length, ...game.team(0).map(game.world.cell));
   const m = game.mission;
   check(
     game.all.length === s.units.length && m.zones.length === s.zones.length,

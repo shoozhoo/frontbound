@@ -50,13 +50,13 @@ export function sampleTrails(paths: Knot[][]) {
   });
 }
 
-export function corridor(paths: Knot[][], grid: number) {
-  const mask = new Uint8Array(grid * grid);
+export function corridor(paths: Knot[][], grid: number, rows = grid) {
+  const mask = new Uint8Array(grid * rows);
   for (const path of paths)
     for (const [a, b] of path) {
       for (
         let z = Math.max(0, Math.ceil(b - 1.25));
-        z <= Math.min(grid - 1, b + 1.25);
+        z <= Math.min(rows - 1, b + 1.25);
         z++
       )
         for (

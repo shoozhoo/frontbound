@@ -1,6 +1,6 @@
 import type { View } from "./view";
 import type { Unit } from "./game";
-import { width, clamp } from "./world";
+import { clamp } from "./world";
 import { prefs } from "./profile";
 
 // Safari can recognise a page gesture even over controls with touch-action set.
@@ -292,10 +292,16 @@ export class Controls {
       const r = map.getBoundingClientRect();
       v.focus({
         x: clamp(
-          ((e.clientX - r.left - map.clientLeft) * width) / map.clientWidth,
+          ((e.clientX - r.left - map.clientLeft) * v.game.world.width) /
+            map.clientWidth,
+          0,
+          v.game.world.width - 1,
         ),
         z: clamp(
-          ((e.clientY - r.top - map.clientTop) * width) / map.clientHeight,
+          ((e.clientY - r.top - map.clientTop) * v.game.world.depth) /
+            map.clientHeight,
+          0,
+          v.game.world.depth - 1,
         ),
       });
     };

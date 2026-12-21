@@ -1,4 +1,13 @@
-import { center, dist, flying, grid, type Point, type Stage } from "./world.ts";
+import {
+  dimensions,
+  tilePoint,
+  center,
+  dist,
+  flying,
+  grid,
+  type Point,
+  type Stage,
+} from "./world.ts";
 import { Timber, Peaks, Bridges, type NorthernBattle } from "./north.ts";
 import { Polder, polderLimit, holdSeconds } from "./polder.ts";
 import { Estuary } from "./estuary.ts";
@@ -14,9 +23,9 @@ export const radius = 56,
   targetScore = 500;
 // Control centres stay clear. Each relay occupies two grid cells,
 // starting at the mast and extending in the specified direction to its cabin.
-function station(x: number, z: number, dx: number, dz: number) {
-  const start = z * grid + x;
-  return [start, start + dx + dz * grid];
+function station(x: number, z: number, dx: number, dz: number, stride = grid) {
+  const start = z * stride + x;
+  return [start, start + dx + dz * stride];
 }
 const bridgePost = station(30, 30, 1, 0);
 const sites = [
@@ -161,7 +170,7 @@ function zone(
   headquarters = false,
 ) {
   return {
-    ...center(z * grid + x),
+    ...tilePoint(x, z),
     label,
     post,
     headquarters,
@@ -199,6 +208,8 @@ export class Mission {
     return this.brief.secondary;
   }
   constructor({ mission, map }: Stage) {
+    const { columns } = dimensions(map);
+    const post = (x: number, z: number) => station(x, z, 1, 0, columns);
     this.kind = mission;
     this.brief = briefing(mission);
     if (this.kind === "rail") {
@@ -235,8 +246,8 @@ export class Mission {
       this.evacuation = new Evacuation(this.zones);
     }
     if (mission === "timber") {
-      const yard = zone("貯木場", 31, 55, station(28, 56, 1, 0)),
-        office = zone("林務所", 32, 11, station(34, 9, 1, 0));
+      const yard = zone("貯木場", 46, 92, post(43, 93)),
+        office = zone("林務所", 45, 51, post(47, 49));
       yard.owner = 0;
       office.owner = 1;
       this.zones = [yard, office];
@@ -244,9 +255,9 @@ export class Mission {
     }
     if (mission === "peaks") {
       this.zones = [
-        zone("西峰", 17, 26, station(16, 24, 1, 0)),
-        zone("東峰", 45, 26, station(44, 24, 1, 0)),
-        zone("見張り所", 29, 53, station(26, 55, 1, 0)),
+        zone("西峰", 40, 42, post(39, 40)),
+        zone("東峰", 87, 42, post(86, 40)),
+        zone("見張り所", 61, 69, post(58, 71)),
       ];
       this.zones.forEach((z, i) => (z.owner = i === 2 ? 0 : 1));
       this.north = new Peaks(this.zones);
@@ -254,13 +265,13 @@ export class Mission {
     if (mission === "bridges") {
       const compound = (x: number, z: number) =>
         [z, z + 1].flatMap((row) =>
-          [x, x + 1, x + 2].map((col) => row * grid + col),
+          [x, x + 1, x + 2].map((col) => row * columns + col),
         );
       this.zones = [
-        zone("北詰所", 50, 6, station(51, 4, 1, 0)),
-        zone("南詰所", 48, 57, station(49, 55, 1, 0)),
-        zone("敵司令部", 49, 32, compound(50, 33), true),
-        zone("自軍本部", 10, 42, compound(7, 43), true),
+        zone("北詰所", 99, 29, post(100, 27)),
+        zone("南詰所", 98, 99, post(99, 97)),
+        zone("敵司令部", 109, 62, compound(110, 63), true),
+        zone("自軍本部", 49, 66, compound(45, 67), true),
       ];
       this.zones.forEach((z, i) => (z.owner = i === 3 ? 0 : 1));
       this.north = new Bridges(this.zones);
@@ -268,9 +279,9 @@ export class Mission {
     if (mission === "polder") {
       this.kind = "control";
       this.zones = [
-        zone("西水門", 12, 34, station(13, 32, 1, 0)),
-        zone("揚水場", 51, 36, station(50, 38, 1, 0)),
-        zone("管理所", 32, 7, station(31, 9, 1, 0)),
+        zone("西水門", 19, 47, post(20, 45)),
+        zone("揚水場", 77, 49, post(76, 51)),
+        zone("管理所", 48, 15, post(47, 17)),
       ];
       this.polder = new Polder(this.zones);
     } else if (mission === "crossroads") {

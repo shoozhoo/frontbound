@@ -2,7 +2,7 @@ import { Deployment, areaCenter, type Placement } from "./deployment";
 import { Game, type Unit } from "./game";
 import { identity, insignia } from "./identity";
 import type { View } from "./view";
-import { cell, center, grid, step, type Point } from "./world";
+import { step, type Point } from "./world";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const at = (x: number, y: number) => `left:${x}px;top:${y}px`;
@@ -28,7 +28,8 @@ export class DeploymentPanel extends Deployment {
   private label(i: number) {
     const [x, , z] = this.game.deploymentAreas[this.game.areaOf(i)];
     return (
-      String.fromCharCode(65 + (i % grid) - x) + (Math.floor(i / grid) - z + 1)
+      String.fromCharCode(65 + (i % this.game.world.grid) - x) +
+      (Math.floor(i / this.game.world.grid) - z + 1)
     );
   }
   private position(u: Unit) {
@@ -36,7 +37,7 @@ export class DeploymentPanel extends Deployment {
     if (area < 0) return "東岸";
     return (
       (this.game.stage.deployment ? this.name(area) + " " : "") +
-      this.label(cell(u))
+      this.label(this.game.world.cell(u))
     );
   }
 
@@ -140,7 +141,11 @@ export class DeploymentPanel extends Deployment {
         break;
       case "ferry": {
         const landing = g.mission.north!.landing!;
-        if ([...this.selected].every((u) => landing.includes(cell(u)))) {
+        if (
+          [...this.selected].every((u) =>
+            landing.includes(this.game.world.cell(u)),
+          )
+        ) {
           const area = this.focus < 0 ? 1 : this.focus;
           const plan = this.planner.plan(
             area,
@@ -149,7 +154,9 @@ export class DeploymentPanel extends Deployment {
           if (!plan || !this.apply(plan))
             this.message = "空きがありません。別の区域を選んでください。";
         } else {
-          const slots = landing.filter((k) => !team.some((u) => cell(u) === k));
+          const slots = landing.filter(
+            (k) => !team.some((u) => this.game.world.cell(u) === k),
+          );
           this.apply(new Map([...this.selected].map((u, j) => [u, slots[j]])));
         }
         this.focus = -1;
@@ -163,7 +170,9 @@ export class DeploymentPanel extends Deployment {
           [],
           g.team(1).map((u) => u.type),
         );
-        this.apply(new Map(team.map((u, j) => [u, cell(reset.all[j])])));
+        this.apply(
+          new Map(team.map((u, j) => [u, this.game.world.cell(reset.all[j])])),
+        );
         this.focus = -1;
         break;
       }
@@ -197,10 +206,16 @@ export class DeploymentPanel extends Deployment {
     map.style.cssText = `${at(left, top)};width:${w}px;height:${h}px`;
     const bounds = g.deploymentAreas[Math.max(0, this.focus)];
     const [x1, x2, z1, z2] = bounds;
-    const mid = detail ? areaCenter(bounds) : { x: 512, z: 512 };
+    const mid = detail
+      ? areaCenter(bounds)
+      : { x: g.world.width / 2, z: g.world.depth / 2 };
     const scale = Math.min(
-      w / (detail ? Math.max(160, (x2 - x1 + 3.5) * step) : 1085),
-      (h - banner) / (detail ? Math.max(115, (z2 - z1 + 2.8) * step) : 845),
+      w /
+        (detail ? Math.max(160, (x2 - x1 + 3.5) * step) : g.world.width * 1.06),
+      (h - banner) /
+        (detail
+          ? Math.max(115, (z2 - z1 + 2.8) * step)
+          : g.world.depth * 0.825),
     );
     view.span = view.hud.width / scale;
     view.angle = 0;
@@ -227,8 +242,8 @@ export class DeploymentPanel extends Deployment {
       const points: Target[] = [];
       for (let z = c; z <= d; z++)
         for (let x = a; x <= b; x++) {
-          const i = x + z * grid;
-          points.push({ i, area, ...project(center(i)) });
+          const i = x + z * this.game.world.grid;
+          points.push({ i, area, ...project(this.game.world.center(i)) });
         }
       this.targets.push(...points);
       const xs = points.map((p) => p.x),
@@ -247,17 +262,19 @@ export class DeploymentPanel extends Deployment {
           banner + 9,
           Math.min(...ys) - step * scale * 0.81,
         );
-        for (const p of points.filter((t) => t.i < grid * (c + 1)))
+        for (const p of points.filter(
+          (t) => t.i < this.game.world.grid * (c + 1),
+        ))
           html += `<span style="${at(p.x, topY)}">${this.label(p.i)[0]}</span>`;
         for (const p of points.filter(
-          (t) => t.i % grid === Math.floor((a + b) / 2),
+          (t) => t.i % this.game.world.grid === Math.floor((a + b) / 2),
         ))
-          html += `<span style="${at(g.mission.north?.landing && area === 0 ? Math.max(...xs) + step * scale : Math.min(...xs) - step * scale, p.y)}">${Math.floor(p.i / grid) - c + 1}</span>`;
+          html += `<span style="${at(g.mission.north?.landing && area === 0 ? Math.max(...xs) + step * scale : Math.min(...xs) - step * scale, p.y)}">${Math.floor(p.i / this.game.world.grid) - c + 1}</span>`;
       }
     }
     const team = g.team(0);
     if (detail) {
-      const occupied = new Set(team.map(cell));
+      const occupied = new Set(team.map(this.game.world.cell));
       const valid = new Set(this.planner.cells);
       for (const { i, x, y } of this.targets)
         if (!occupied.has(i) && valid.has(i))
@@ -282,7 +299,9 @@ export class DeploymentPanel extends Deployment {
       const areas = new Set([...this.selected].map((u) => g.initialArea[u.id]));
       const area = detail ? this.focus : areas.size === 1 ? [...areas][0] : -1;
       if (area >= 0) {
-        const target = cell(areaCenter(g.deploymentAreas[area]));
+        const target = this.game.world.cell(
+          areaCenter(g.deploymentAreas[area]),
+        );
         this.show(this.targets.find((t) => t.i === target));
       }
     }
@@ -292,7 +311,9 @@ export class DeploymentPanel extends Deployment {
   private show(target?: Target) {
     if (this.preview === target) return;
     this.preview = target;
-    this.proposal = target && this.planner.plan(target.area, center(target.i));
+    this.proposal =
+      target &&
+      this.planner.plan(target.area, this.game.world.center(target.i));
     const ghost = el("deployGhost"),
       hint = el("deployHint");
     ghost.replaceChildren();
@@ -418,7 +439,7 @@ export class DeploymentPanel extends Deployment {
         const target =
           b.dataset.zone === undefined
             ? i
-            : cell(areaCenter(this.game.deploymentAreas[area]));
+            : this.game.world.cell(areaCenter(this.game.deploymentAreas[area]));
         this.show(this.targets.find((t) => t.i === target));
         commit();
       }

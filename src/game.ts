@@ -20,13 +20,10 @@ import {
   stars,
   validate,
   validRoster,
-  cell,
-  center,
   cost,
   dist,
   clamp,
   flying,
-  width,
   step,
   type Stage,
   type Point,
@@ -217,7 +214,12 @@ export class Game {
         this.mission.estuary;
       const slots =
         side && scenario
-          ? [scenario.positions.map((i) => ({ i, point: center(i) }))]
+          ? [
+              scenario.positions.map((i) => ({
+                i,
+                point: this.world.center(i),
+              })),
+            ]
           : side
             ? [this.spawnSlots(s.zones[1])]
             : starts;
@@ -231,13 +233,14 @@ export class Game {
           advance &&
           (type !== 7 ||
             k >= s.preset.length ||
-            this.all.filter((u) => ferry!.includes(cell(u))).length >= 2)
+            this.all.filter((u) => ferry!.includes(this.world.cell(u)))
+              .length >= 2)
         )
           throw Error("先発隊は固定の歩兵2班までです");
         // Balance each type first, then the overall numbers. Fall back to
         // the other start if the preferred one is full or lacks water.
         const candidates = advance
-          ? [{ i: requested, point: center(requested) }]
+          ? [{ i: requested, point: this.world.center(requested) }]
           : slots.length === 1
             ? slots[0]
             : this.preferSecondArea(type)
@@ -250,7 +253,8 @@ export class Game {
                 initialCells.every(
                   (k) =>
                     k === undefined ||
-                    dist(center(k), center(i)) >= step * Math.SQRT2,
+                    dist(this.world.center(k), this.world.center(i)) >=
+                      step * Math.SQRT2,
                 )
               : requested === i) && this.freeSlot(i, d.mode),
         )?.point;
@@ -277,7 +281,7 @@ export class Game {
         };
         u.y = this.alt(u);
         this.all.push(u);
-        if (!side) this.initialArea[u.id] = this.areaOf(cell(u));
+        if (!side) this.initialArea[u.id] = this.areaOf(this.world.cell(u));
         if (type === -1) this.mission.transport = u;
       });
     });
@@ -326,7 +330,7 @@ export class Game {
             (this.stage.mission !== "timber" ||
               !timberStacks.some(([x, z]) => x === t.x && z === t.z)))) &&
         t.y < 28
-          ? [{ i, point: center(i), water: t.water }]
+          ? [{ i, point: this.world.center(i), water: t.water }]
           : [],
       )
       .map((slot) => {
@@ -341,7 +345,7 @@ export class Game {
       .sort((a, b) => a.rank - b.rank);
   }
   private freeSlot(i: number, mode: string, moving?: ReadonlySet<Unit>) {
-    const point = center(i);
+    const point = this.world.center(i);
     return (
       this.world.tiles[i].water === (mode === "boat") &&
       this.world.mainRegion(mode).has(i) &&
@@ -366,7 +370,7 @@ export class Game {
       if (ferry?.includes(i)) {
         if (u.type !== 7 || u.id >= this.stage.preset.length) return false;
       } else if (!this.startCells.includes(i)) return false;
-      const p = center(i);
+      const p = this.world.center(i);
       if (
         !this.freeSlot(i, u.d.mode, moving) ||
         taken.some((q) => dist(p, q) < step * Math.SQRT2)
@@ -375,8 +379,8 @@ export class Game {
       taken.push(p);
     }
     for (const [u, i] of moves) {
-      Object.assign(u, center(i));
-      u.goal = center(i);
+      Object.assign(u, this.world.center(i));
+      u.goal = this.world.center(i);
       this.initialArea[u.id] = this.areaOf(i);
       u.y = this.alt(u);
     }
@@ -415,12 +419,17 @@ export class Game {
     preference: "auto" | "road" = "auto",
   ) {
     if (this.result) return;
-    if (point.x < 0 || point.x >= width || point.z < 0 || point.z >= width)
+    if (
+      point.x < 0 ||
+      point.x >= this.world.width ||
+      point.z < 0 ||
+      point.z >= this.world.depth
+    )
       return;
     group = group.filter((u) => !u.support && u.hp);
     // Commands on a structure target the open capture area alongside it.
     const objective = this.mission.zones.find((z) =>
-      z.post?.includes(cell(point)),
+      z.post?.includes(this.world.cell(point)),
     );
     if (objective) point = { x: objective.x, z: objective.z };
     // An explicit road order keeps even a lone squad on the vehicle route.
@@ -437,7 +446,9 @@ export class Game {
         : this.world.path(
             start,
             point,
-            road && this.world.pass(cell(start), "wheel") ? "wheel" : u.d.mode,
+            road && this.world.pass(this.world.cell(start), "wheel")
+              ? "wheel"
+              : u.d.mode,
             u.d.size,
           );
       if (!route) {
@@ -497,7 +508,7 @@ export class Game {
       const ground = this.world.height(p),
         ray = a.y + (b.y - a.y) * f;
       if (ground > ray) return false;
-      const forest = this.world.tiles[cell(p)]?.forest;
+      const forest = this.world.tiles[this.world.cell(p)]?.forest;
       if (forest && ray < ground + 11) {
         foliage += range / steps;
         if (foliage >= (forest === 2 ? 12 : 24)) return false;
@@ -515,7 +526,9 @@ export class Game {
         );
     for (const u of this.all) {
       const concealed =
-        u.d.mode === "foot" && !u.mounted && this.world.tiles[cell(u)].forest;
+        u.d.mode === "foot" &&
+        !u.mounted &&
+        this.world.tiles[this.world.cell(u)].forest;
       const observers =
         u.hp && (!u.support || u.ambulance || this.mission.rescue?.repaired)
           ? living[1 - u.side].filter(
@@ -625,7 +638,7 @@ export class Game {
       const near: Point[] = [];
       const wanted = 1 + (u.id % 5);
       for (const i of this.world.mainRegion(u.d.mode)) {
-        const point = center(i);
+        const point = this.world.center(i);
         if (
           near.length === wanted &&
           dist(point, goal) >= dist(near[wanted - 1], goal)
@@ -650,14 +663,14 @@ export class Game {
     u.mounted =
       u.path.length > 0 &&
       remaining >= (u.mounted ? 24 : 96) &&
-      !this.world.tiles[cell(u)].footOnly &&
-      !this.world.tiles[cell(u.path[0])].footOnly &&
+      !this.world.tiles[this.world.cell(u)].footOnly &&
+      !this.world.tiles[this.world.cell(u.path[0])].footOnly &&
       this.elapsed >= (u.onFootUntil ?? 0) &&
       !this.mission.zones.some((z) => dist(u, z) <= radius);
   }
   private travelSpeed(u: Unit) {
     const m = u.d.mode,
-      t = this.world.tiles[cell(u)];
+      t = this.world.tiles[this.world.cell(u)];
     return (
       (u.mounted ? u.d.carrierSpeed! : u.d.speed) *
       (flying(m) || m === "boat"
@@ -714,7 +727,7 @@ export class Game {
       m !== "boat" &&
       u.path.length > 1 &&
       (u.path[0].marchScale === undefined
-        ? cell(u) === cell(u.path[0])
+        ? this.world.cell(u) === this.world.cell(u.path[0])
         : dist(u, u.path[0]) < 5)
     )
       u.path.shift();
@@ -751,7 +764,7 @@ export class Game {
     const next = { x: u.x + (p.x - u.x) * f, z: u.z + (p.z - u.z) * f };
     if (
       !flying(m) &&
-      (!this.world.can(cell(u), cell(next), m) ||
+      (!this.world.can(this.world.cell(u), this.world.cell(next), m) ||
         (m === "boat" && !this.world.boatFits(next)))
     ) {
       const detour = this.world.path(u, p, m, u.d.size);
@@ -768,7 +781,7 @@ export class Game {
     if (
       u.mounted &&
       (!u.path.length ||
-        this.world.tiles[cell(u)].footOnly ||
+        this.world.tiles[this.world.cell(u)].footOnly ||
         this.mission.zones.some((z) => dist(u, z) <= radius))
     )
       u.mounted = false;
@@ -918,15 +931,23 @@ export class Game {
           if (u.support) continue;
           const f = ((u === a ? 1 : -1) * gap) / 2;
           const p = {
-            x: clamp(u.x + f * (r ? (a.x - b.x) / r : 1)),
-            z: clamp(u.z + f * (r ? (a.z - b.z) / r : 0)),
+            x: clamp(
+              u.x + f * (r ? (a.x - b.x) / r : 1),
+              0,
+              this.world.width - 1,
+            ),
+            z: clamp(
+              u.z + f * (r ? (a.z - b.z) / r : 0),
+              0,
+              this.world.depth - 1,
+            ),
           };
           if (
-            this.world.can(cell(u), cell(p), u.d.mode) &&
+            this.world.can(this.world.cell(u), this.world.cell(p), u.d.mode) &&
             this.world.fits(p, u.d.mode, Math.min(u.d.size, separation(u)))
           ) {
             Object.assign(u, p);
-            if (u.mounted && this.world.tiles[cell(u)].footOnly)
+            if (u.mounted && this.world.tiles[this.world.cell(u)].footOnly)
               u.mounted = false;
             u.y = this.alt(u);
           }
