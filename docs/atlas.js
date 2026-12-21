@@ -178,7 +178,7 @@
         fill: "#152930",
         "stroke-width": "2",
       });
-      this.nodes = this.sites.map(({ id, name, place, xy }, i) => {
+      this.nodes = this.sites.map(({ id, name, place, xy, index }, i) => {
         const g = make(this.querySelector(".markers"), "g", { class: "site" });
         make(g, "circle", { r: 16, class: "rim" });
         make(g, "circle", { r: 12, class: "pin" });
@@ -206,7 +206,7 @@
           hit.className = "mapPoint";
           hit.setAttribute("aria-label", id + " " + place + "　" + name);
           hit.title = place + "　" + name;
-          hit.dataset.i = i;
+          hit.dataset.i = index ?? i;
           if (mode === "guide") hit.href = "#" + id;
           else if (mode === "menu") hit.dataset.do = "stage";
           else

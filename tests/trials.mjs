@@ -1,9 +1,10 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const { units, campaign } = JSON.parse(
+const { units, campaign: allStages } = JSON.parse(
   readFileSync(new URL("../src/data.json", import.meta.url)),
 );
+const campaign = allStages.filter((s) => s.mission !== "finale");
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],

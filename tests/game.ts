@@ -1,3 +1,4 @@
+import "./finale.ts";
 import { Deployment, areaCenter } from "../src/deployment.ts";
 import {
   encodeBattle,
@@ -746,7 +747,7 @@ test("paved roads form one continuous surface through junctions and across bridg
       assert.ok(offset(535, 535) > 6);
     }
   }
-  assert.equal(bridges, 8);
+  assert.equal(bridges, 10);
 });
 
 test("trail branches are reachable and shift orders retain the chosen route", () => {
@@ -3816,7 +3817,7 @@ test("10 both crossings carry vehicles and boats can navigate under them without
 test("large stages balance two starts, including full rosters and water-only boats", () => {
   for (const [index, stage] of campaign.entries()) {
     const fixed = new Game(stage, stage.preset);
-    if (index < 6) {
+    if (!stage.deployment) {
       assert.deepEqual(fixed.deploymentAreas, [stage.zones[0]]);
       continue;
     }
@@ -3851,7 +3852,7 @@ test("large stages balance two starts, including full rosters and water-only boa
 });
 
 test("changing starts changes battle shortcuts and survives movement, losses, reload and retry", () => {
-  for (const stage of campaign.slice(6)) {
+  for (const stage of campaign.slice(6, 10)) {
     const g = new Game(stage, stage.preset);
     const [unit, other] = g.team(0);
     const east = (game: Game) =>
@@ -3879,7 +3880,7 @@ test("changing starts changes battle shortcuts and survives movement, losses, re
 });
 
 test("single-start autosaves preserve live positions and forward infantry when retry plans are split", () => {
-  for (const stage of campaign.slice(6)) {
+  for (const stage of campaign.slice(6, 10)) {
     const old = new Game({ ...stage, deployment: undefined }, stage.preset);
     const landing = old.mission.north?.landing;
     if (landing) assert.ok(old.reposition(old.all[0], landing[0]));
@@ -4072,14 +4073,19 @@ test("expanded chapter maps keep row indices, boundaries and saves distinct", ()
   for (const [i, s] of campaign.entries()) {
     const g = new Game(s, s.preset),
       w = g.world;
-    assert.deepEqual([w.width, w.depth], sizes[i - 6] ?? [1024, 1024]);
+    assert.deepEqual(
+      [w.width, w.depth],
+      sizes[i - 6] ??
+        (i === 14 ? [1536, 1152] : i === 16 ? [1536, 1024] : [1024, 1024]),
+    );
     const last = w.grid * w.rows - 1;
     assert.deepEqual(w.center(last), { x: w.width - 8, z: w.depth - 8 });
     assert.equal(w.cell(w.center(last)), last);
     assert.equal(w.path(g.all[0], { x: w.width, z: 8 }, "land"), null);
     const data = JSON.parse(encodeBattle(g, g.team(0).map(w.cell), savedView));
     delete data.field;
-    if (i < 6) assert.equal(restoreBattle(JSON.stringify(data)).index, i);
+    if (w.width === 1024)
+      assert.equal(restoreBattle(JSON.stringify(data)).index, i);
     else assert.throws(() => restoreBattle(JSON.stringify(data)), /地形が変更/);
   }
 });

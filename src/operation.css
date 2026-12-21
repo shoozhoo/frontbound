@@ -1301,3 +1301,16 @@ dialog:has(.detailMap) .actions {
     display: none;
   }
 }
+.menu .routes {display:flex;gap:4px;margin-bottom:8px}
+.menu .routes button,.menu .archive {flex:1; min-height:36px; padding:4px; font-size:clamp(11px,1.6dvh,14px);white-space:nowrap}
+.menu .routes [aria-pressed=true] {background:#174341;color:var(--mint);border-color:var(--mint)}
+.menu .archive {width:100%;margin-top:8px;color:#ffdc93}
+.menu .routeHint {font-size:12px;margin:5px 0;color:var(--mint)}
+.menu .campaign:has(.routes) .cards {max-height:calc(84dvh - 185px);overflow-y:auto;touch-action:pan-y}
+.ending p {line-height:1.85;margin:12px 0}
+.ending strong {font-size:20px}
+#radioGuide #convoyOrders:empty {display:none}
+#radioGuide [data-do=convoy] {color:#ffe3a3;background:#393125}
+@media (orientation:portrait) and (max-width:770px) {
+ .menu .campaign:has(.routes) .cards {max-height:30dvh}
+}

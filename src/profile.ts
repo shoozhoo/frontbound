@@ -1,9 +1,12 @@
+import type { Ending } from "./ending.ts";
 export const prefs = {
   edgeScroll: true,
   scrollSpeed: 100,
   resolution: 1,
   meter: false,
-  campaignStars: Array<number>(10).fill(0),
+  campaignStars: Array<number>(20).fill(0),
+  secondaryWins: [] as string[],
+  seenEndings: [] as Ending[],
   volume: [55, 65, 20],
 };
 let legacyScores = {};
@@ -25,6 +28,10 @@ export const ready = new Promise<void>((resolve) => {
       const { trialStars, stars, ...settings } = q.result ?? {};
       legacyScores = { stars, trialStars };
       Object.assign(prefs, settings);
+      prefs.campaignStars = Array.from(
+        { length: 20 },
+        (_, i) => prefs.campaignStars[i] ?? 0,
+      );
       resolve();
     };
     q.onerror = () => resolve();

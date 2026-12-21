@@ -83,6 +83,7 @@ export function weaponRange(id: number, mode?: string) {
 }
 function missionKind(kind: string) {
   if (
+    kind === "finale" ||
     kind === "rescue" ||
     kind === "rail" ||
     kind === "crossroads" ||
@@ -136,7 +137,8 @@ export function validate(s: Stage) {
     !maps[s.map] ||
     !s.available.length ||
     new Set(s.available).size !== s.available.length ||
-    [...s.fixed, ...s.random].some((i) => !s.available.includes(i)) ||
+    (s.mission !== "finale" &&
+      [...s.fixed, ...s.random].some((i) => !s.available.includes(i))) ||
     !s.fixed.length ||
     ![s.time, s.cpu, s.budget].every((n) => Number.isInteger(n) && n > 0) ||
     s.zones.length !== 2 ||

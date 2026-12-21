@@ -68,6 +68,7 @@ function snapshot(g: Game, planned: number[], view: BattleView) {
     crossroads: crossroads?.checkpoint(),
     evacuation: g.mission.evacuation?.checkpoint(),
     north: g.mission.north?.state,
+    finale: g.mission.finale?.state,
     polder: g.mission.polder && {
       flank: g.mission.polder.flank,
       held: g.mission.polder.held,
@@ -221,6 +222,52 @@ export function restoreBattle(raw: string) {
   if (m.railway) {
     check(s.railway);
     Object.assign(m.railway, s.railway);
+  }
+  if (m.finale) {
+    check(
+      s.finale &&
+        Array.isArray(s.finale.exits) &&
+        new Set(s.finale.exits.map((e) => e.id)).size ===
+          s.finale.exits.length &&
+        s.finale.exits.every((e) => {
+          const u = unit(e.id);
+          return (
+            !u.side &&
+            !u.support &&
+            !u.hp &&
+            Number.isFinite(e.power) &&
+            e.power > 0 &&
+            e.power <= u.d.cost
+          );
+        }) &&
+        [s.finale.timer, s.finale.repair, s.finale.next].every(
+          (n) => Number.isFinite(n) && n >= 0,
+        ) &&
+        [-1, 0, 1].includes(s.finale.gate) &&
+        Array.isArray(s.finale.steps) &&
+        s.finale.steps.length === game.stage.fixed.length &&
+        s.finale.steps.every(
+          (n, i) =>
+            Number.isInteger(n) &&
+            n >= 0 &&
+            n < m.finale!.routes[i].path.length,
+        ) &&
+        Array.isArray(s.finale.contact) &&
+        s.finale.contact.length === 2 &&
+        Array.isArray(s.finale.delivered) &&
+        s.finale.delivered.length === m.finale.cars.length &&
+        [
+          ...s.finale.contact,
+          ...s.finale.delivered,
+          s.finale.started,
+          s.finale.loaded,
+          s.finale.finish,
+          s.finale.waiting,
+          s.finale.failed,
+          s.finale.bonus,
+        ].every((v) => typeof v === "boolean"),
+    );
+    Object.assign(m.finale.state, s.finale);
   }
   if (m.north) {
     const state = s.north;

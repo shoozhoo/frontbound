@@ -356,11 +356,36 @@ export function terrain({ world: w, mission }: Game) {
     ctx.restore();
   }
   bridges(w, batch, ctx, surfaces[1]);
-  if (mission.rescue) passWorks(w, batch);
+  if (mission.rescue || mission.finale?.code === "15B") passWorks(w, batch);
   if (mission.crossroads) farmBuildings(w, batch, mission.crossroads, ctx);
   if (mission.evacuation) sawmill(w, batch, ctx);
   if (mission.estuary) pier(w, batch, ctx);
-  if (mission.polder) boardwalk(w, batch);
+  if (mission.polder || mission.finale?.code === "12A") boardwalk(w, batch);
+  if (mission.finale?.code === "15A") {
+    // Snow shed protecting the last length of road through the pass.
+    const { x, z } = mission.zones[0];
+    for (let i = 0; i < 6; i++) {
+      const at = z + 32 + i * 8,
+        y = w.surface({ x, z: at });
+      for (const side of [-1, 1]) {
+        batch.put(x + side * 9, y + 3, at, 2, 9, 3, "#888980");
+        batch.put(x + side * 9, y + 7, at, 2.6, 1.3, 8, "#565958");
+        batch.put(x + side * 7.9, y + 5, at, 0.3, 0.65, 1.65, "#ffdc87");
+      }
+      batch.put(x, y + 8, at, 22, 1.4, 8, "#939592");
+      batch.put(x, y + 8.8, at, 21, 0.45, 8, "#e3edf4");
+    }
+  }
+  if (mission.finale?.code === "14B") {
+    // The old bridge abutments mark the missing crossing on both banks.
+    for (const col of [29, 37]) {
+      const { x, z } = w.center(29 * w.grid + col);
+      const h = w.surface({ x, z });
+      batch.put(x, h - 0.5, z, 14, 1.6, 15, "#797b76");
+      for (let i = -5; i <= 5; i++)
+        batch.put(x, h + 1, z + i, 1, 1.45, 1, i % 2 ? "#ae3e26" : "#f3dfa9");
+    }
+  }
   if (mission.north) northernScenery(w, batch, ctx);
   const posts = mission.zones.map((z) =>
     mission.polder
@@ -645,6 +670,7 @@ export function terrain({ world: w, mission }: Game) {
   for (const line of w.footpaths) {
     if (
       mission.polder ||
+      mission.finale?.code === "12A" ||
       (m.id === 11 && line.some((p) => w.tiles[w.cell(p)].water))
     )
       continue;

@@ -7,8 +7,8 @@ import { siteFlag } from "./outpost";
 export function boardwalk(w: World, b: Batch) {
   const path = w.footpaths[0];
   const { x } = path[0],
-    north = path.at(-1)!.z + 9,
-    south = path[0].z - 9;
+    north = Math.min(path.at(-1)!.z, path[0].z) + 9,
+    south = Math.max(path.at(-1)!.z, path[0].z) - 9;
   for (let z = north; z < south; z += 0.5) {
     const plank = Math.round(2 * z);
     b.put(
@@ -28,6 +28,7 @@ export function boardwalk(w: World, b: Batch) {
         b.put(edge, 5.65, z + 2, 0.08, 0.08, 4, "#765d3c");
       }
   }
+  if (w.map.id !== 9) return;
   // Outfall gates cross the shallow channel beside the walkway.
   const z = path[6].z;
   for (let offset = -20; offset <= 20; offset += 8) {

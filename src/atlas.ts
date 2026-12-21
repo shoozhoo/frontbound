@@ -2,6 +2,7 @@
 import "../docs/atlas.js";
 import "../docs/atlas.css";
 import relief from "../docs/eldoria-relief.webp?inline";
+import finales from "./finale.json" with { type: "json" };
 import { operations } from "./operation.ts";
 
 // The standalone game embeds the same relief the guide loads from disk.
@@ -18,8 +19,10 @@ const sites = [
   [432, 304],
   [389, 280],
   [337, 335],
+  ...finales.map((d) => d.xy),
 ];
-export const stageCode = (i: number) => String(i + 1).padStart(2, "0");
+export const stageCode = (i: number) =>
+  finales[i - 10]?.code ?? String(i + 1).padStart(2, "0");
 
 export interface NationalMap extends HTMLElement {
   camera: {
@@ -37,11 +40,24 @@ export function atlas(
   names: string[],
   mode: "menu" | "detail" | "preview" = "preview",
 ) {
-  const points = sites.map((xy, i) => ({
-    id: stageCode(i),
-    name: names[i],
-    place: operations[i].location.split("・")[0],
-    xy,
-  }));
+  const points = sites.flatMap((xy, i) => {
+    if (
+      i >= 10 &&
+      (index < 10 || stageCode(i).at(-1) !== stageCode(index).at(-1))
+    )
+      return [];
+    // Returning to the border and valley, separate the pins at the same site.
+    const offset = index >= 15 && (i === 18 || i === 19);
+    return [
+      {
+        index: i,
+        origin: offset ? xy : undefined,
+        id: stageCode(i),
+        name: names[i],
+        place: operations[i].location.split("・")[0],
+        xy: offset ? [xy[0] + 23, xy[1] - 22] : xy,
+      },
+    ];
+  });
   return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : mode === "preview" ? "inset" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
 }

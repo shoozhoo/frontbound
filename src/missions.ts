@@ -8,6 +8,7 @@ import {
   type Point,
   type Stage,
 } from "./world.ts";
+import { Finale, scenario } from "./finale.ts";
 import { Timber, Peaks, Bridges, type NorthernBattle } from "./north.ts";
 import { Polder, polderLimit, holdSeconds } from "./polder.ts";
 import { Estuary } from "./estuary.ts";
@@ -58,7 +59,7 @@ type Briefing = {
   rules: string;
   secondary: string;
 };
-const briefings: Record<Stage["mission"], Briefing> = {
+const briefings: Record<Exclude<Stage["mission"], "finale">, Briefing> = {
   broadcast: {
     title: "避難放送",
     victory: `南の送信所と、中継所AかBを守り、合計${airtime}秒放送する。`,
@@ -159,7 +160,8 @@ const briefings: Record<Stage["mission"], Briefing> = {
     secondary: "味方の損失を2機以内に抑える",
   },
 };
-export function briefing(kind: Stage["mission"]) {
+export function briefing(kind: Stage["mission"], map?: number) {
+  if (kind === "finale") return scenario(map!).brief;
   return briefings[kind];
 }
 function zone(
@@ -192,6 +194,7 @@ export class Mission {
   rescue?: Rescue;
   railway?: Railway;
   north?: NorthernBattle;
+  finale?: Finale;
   polder?: Polder;
   get limit() {
     return this.polder ? polderLimit : targetScore;
@@ -211,7 +214,15 @@ export class Mission {
     const { columns } = dimensions(map);
     const post = (x: number, z: number) => station(x, z, 1, 0, columns);
     this.kind = mission;
-    this.brief = briefing(mission);
+    this.brief = briefing(mission, map);
+    if (mission === "finale") {
+      const spec = scenario(map);
+      this.zones = spec.sites.map(({ label, x, z, post: [px, pz] }) =>
+        zone(label, x, z, px === undefined ? undefined : post(px, pz)),
+      );
+      this.finale = new Finale(spec, this.zones, columns);
+      return;
+    }
     if (this.kind === "rail") {
       const points = zone("線路の分岐", 32, 37),
         signal = zone("信号所", 49, 37);
@@ -315,6 +326,7 @@ export class Mission {
     }
   }
   bonus(g: Game) {
+    if (this.finale) return this.finale.bonus;
     if (this.north) return this.north.bonus;
     if (this.polder) return this.polder.achieved;
     if (this.estuary) return this.estuary.held;
@@ -332,6 +344,7 @@ export class Mission {
   }
   // CPU decisions use public objectives, never an unseen unit's location.
   objective(g: Game, u: Unit): Point | undefined {
+    if (this.finale) return this.finale.objective(g, u);
     if (this.kind === "classic") return;
     const rank = u.id - g.all.findIndex((t) => t.side);
     if (this.kind === "defend") {
@@ -381,7 +394,7 @@ export class Mission {
         return win("敗北", "輸送車が時間内に到着できなかった");
     }
     if (this.broadcast && !team.length) return win("敗北", "自軍全滅");
-    if (!team.length)
+    if (!team.length && !this.finale)
       return win(enemy.length ? "敗北" : "引き分け", "自軍全滅");
     if (this.kind === "control" && !enemy.length)
       return win("勝利", "敵軍全滅");
@@ -390,19 +403,23 @@ export class Mission {
       if (this.kind === "escort" && z === this.zones[1]) continue;
       const occupies = (u: Unit) =>
         !flying(u.d.mode) &&
-        (!(this.polder || this.north) || u.d.mode !== "boat") &&
+        (!(this.polder || this.north || this.finale) || u.d.mode !== "boat") &&
         (!this.estuary || (u !== this.transport && u.d.mode !== "boat")) &&
         dist(u, z) <= radius;
       const a = team.some(occupies),
         b = enemy.some(occupies);
       z.contested = a && b;
-      if (this.north?.base === z) {
+      if (
+        this.north?.base === z ||
+        (this.finale?.base === z && !this.finale.withdrawing)
+      ) {
         z.progress = b && !a ? z.progress + dt : 0;
         z.claim = z.progress ? 1 : -1;
         if (z.progress + 1e-8 >= breachTime)
           return win("敗北", z.label + "を奪われた");
         continue;
       }
+      if (this.finale?.locked(z)) continue;
       if (this.north?.locked(z)) {
         if (!a) {
           z.progress = 0;
@@ -447,6 +464,7 @@ export class Mission {
         }
       }
     }
+    if (this.finale) return this.finale.update(g, dt);
     // The checkpoint must still be safe on the frame the truck arrives.
     if (this.transport && dist(this.transport, this.zones[1]) <= radius)
       return win(

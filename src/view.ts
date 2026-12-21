@@ -1102,6 +1102,7 @@ export class View {
             g.mission.crossroads ||
             g.mission.evacuation ||
             g.mission.broadcast ||
+            g.mission.finale ||
             g.mission.north ||
             g.mission.polder ||
             g.mission.estuary) &&
@@ -1184,14 +1185,21 @@ export class View {
         y > this.hud.height + 40
       )
         continue;
-      if (u.support && !u.ambulance && !g.mission.rescue?.repaired) continue;
-      const special = u.ambulance
-        ? u.d.name
-        : u === g.mission.rescue?.carrier
-          ? "記録班"
-          : u.support
-            ? "味方"
-            : "";
+      if (
+        u.support &&
+        !g.mission.finale &&
+        !u.ambulance &&
+        !g.mission.rescue?.repaired
+      )
+        continue;
+      const special =
+        u.ambulance || (u.support && g.mission.finale)
+          ? u.d.name
+          : u === g.mission.rescue?.carrier
+            ? "記録班"
+            : u.support
+              ? "味方"
+              : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.strokeStyle = color;
       c.lineWidth = 2;
@@ -1325,14 +1333,21 @@ export class View {
       );
     }
     for (const [u, { x, y, w, h }] of this.badges) {
-      if (u.support && !u.ambulance && !g.mission.rescue?.repaired) continue;
-      const special = u.ambulance
-        ? u.d.name
-        : u === g.mission.rescue?.carrier
-          ? "記録班"
-          : u.support
-            ? "味方"
-            : "";
+      if (
+        u.support &&
+        !g.mission.finale &&
+        !u.ambulance &&
+        !g.mission.rescue?.repaired
+      )
+        continue;
+      const special =
+        u.ambulance || (u.support && g.mission.finale)
+          ? u.d.name
+          : u === g.mission.rescue?.carrier
+            ? "記録班"
+            : u.support
+              ? "味方"
+              : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.save();
       c.translate(x - w / 2, y - h / 2);
@@ -1721,7 +1736,8 @@ export class View {
       const breach =
         z === m.railway?.points ||
         z === m.broadcast?.transmitter ||
-        z === m.north?.base;
+        z === m.north?.base ||
+        z === m.finale?.base;
       const color =
         breach && z.progress
           ? red
@@ -1804,6 +1820,7 @@ export class View {
           : z === m.broadcast?.transmitter && !this.preview
             ? y - h - 19
             : z.headquarters ||
+                m.finale ||
                 m.north ||
                 m.polder ||
                 m.crossroads ||

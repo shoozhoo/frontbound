@@ -5,6 +5,7 @@ import {
   type Stage,
   type World,
 } from "./world.ts";
+import finales from "./finale.json" with { type: "json" };
 import { type Game, rating, score } from "./game.ts";
 
 // The camera points at the actual battlefield, measured in world metres.
@@ -648,6 +649,44 @@ export const operations = [
       ],
     ],
   },
+  ...finales.map(
+    ({
+      day,
+      location,
+      brief,
+      situation,
+      order,
+      headline,
+      report,
+      sites,
+      radio,
+      intel,
+      waves,
+    }) => ({
+      day,
+      location,
+      title: brief.title,
+      situation,
+      order,
+      headline,
+      report,
+      intel,
+      story: [radio, order].map((text, i) => {
+        const site = sites[i];
+        const p = tilePoint(site.x, site.z);
+        const split = text.indexOf("。") + 1;
+        return shot(
+          i ? "第7中隊長" : "北部軍司令部",
+          i ? "全隊" : "第7中隊",
+          site.label,
+          text.slice(0, split),
+          text.slice(split),
+          [p.x, p.z, 8, 220, i ? 0.38 : -0.42, 0.65],
+        );
+      }),
+      arrows: waves.map((w) => w.route),
+    }),
+  ),
 ];
 // All points are public briefing estimates, independent of enemy spawns.
 // Route on the same navigation grid as the vehicles, including bridge crossings.
@@ -685,12 +724,13 @@ export function report(g: Game) {
     const all = g.all.filter((u) => u.side === side && !u.support);
     const alive = g.team(side);
     const total = all.reduce((sum, u) => sum + u.d.cost, 0);
-    const power = score(alive);
+    const exits = side ? [] : (g.mission.finale?.state.exits ?? []);
+    const power = score(alive) + exits.reduce((sum, e) => sum + e.power, 0);
     const ratio = total ? power / total : 0;
     return {
       count: all.length,
-      remaining: alive.length,
-      lost: all.length - alive.length,
+      remaining: alive.length + exits.length,
+      lost: all.length - alive.length - exits.length,
       power,
       total,
       ratio,

@@ -159,7 +159,7 @@ try {
           await p.innerText(".frontOrder p"),
           route === "B" ? /北へ進め/ : /撤退せよ/,
         );
-        assert.equal(await p.locator("[data-do=next]").count(), 0);
+        assert.equal(await p.locator("[data-do=next]").count(), 1);
         await p.locator(".frontOrder").scrollIntoViewIfNeeded();
         await photo("10-result-" + route);
         await click("menu");

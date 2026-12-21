@@ -34,6 +34,7 @@ export type Unit = Point & {
   side: number;
   support?: boolean;
   ambulance?: string;
+  convoy?: boolean;
   waiting?: boolean;
   type: number;
   d: (typeof units)[number];
@@ -209,6 +210,7 @@ export class Game {
         this.mission.crossroads ??
         this.mission.evacuation ??
         this.mission.broadcast ??
+        this.mission.finale ??
         this.mission.north ??
         this.mission.polder ??
         this.mission.estuary;
@@ -246,7 +248,11 @@ export class Game {
             : this.preferSecondArea(type)
               ? [...slots[1], ...slots[0]]
               : [...slots[0], ...slots[1]];
-        const p = candidates.find(
+        const p = (
+          side && this.mission.finale
+            ? this.mission.finale.spawn(this, k, d.mode)
+            : candidates
+        ).find(
           ({ i }) =>
             (requested === undefined
               ? side ||
@@ -288,6 +294,7 @@ export class Game {
     this.mission.rescue?.setup(this);
     this.mission.railway?.setup(this);
     this.mission.evacuation?.setup(this);
+    this.mission.finale?.setup(this);
     this.mission.north?.setup(this);
   }
   private preferSecondArea(type: number) {
@@ -404,7 +411,8 @@ export class Game {
       u.hp > 0 &&
       u.side === side &&
       (!u.support ||
-        (includeSupport && (u.ambulance || this.mission.rescue?.repaired)))
+        (includeSupport &&
+          (u.convoy || u.ambulance || this.mission.rescue?.repaired)))
     );
   }
   team(side: number, includeSupport = false) {
@@ -532,7 +540,8 @@ export class Game {
         !u.mounted &&
         this.world.tiles[this.world.cell(u)].forest;
       const observers =
-        u.hp && (!u.support || u.ambulance || this.mission.rescue?.repaired)
+        u.hp &&
+        (!u.support || u.convoy || u.ambulance || this.mission.rescue?.repaired)
           ? living[1 - u.side].filter(
               (v) =>
                 dist(u, v) <=
@@ -564,6 +573,7 @@ export class Game {
     const allies = this.team(1);
     for (const u of allies) {
       const objective = this.mission.objective(this, u);
+      if (this.mission.finale && !objective) continue;
       if (u.d.mode === "strike") {
         const target = known
           .filter((t) => !flying(t.d.mode))
@@ -588,6 +598,12 @@ export class Game {
               ),
           )) ||
         (u.d.mode === "heli" &&
+          // The last air wing must cross the eastern ridge on its run at the tunnel.
+          !(
+            this.mission.finale?.code === "15A" &&
+            objective &&
+            dist(u, objective) > 56
+          ) &&
           known.some((t) => u.d.guns.some((id) => this.inRange(u, t, id))))
       ) {
         u.path = [];
@@ -857,6 +873,7 @@ export class Game {
     return best;
   }
   fire(u: Unit, dt: number) {
+    if (u.side && this.mission.finale?.inReserve(u)) return;
     u.d.guns.forEach((id, k) => {
       // Reload time elapses during travel. Only a deployed gun may shoot.
       u.cool[k] = Math.max(0, u.cool[k] - dt);
@@ -930,7 +947,7 @@ export class Game {
     // Both teams fire from the same tick's positions and movement states.
     for (const u of this.all) if (u.hp) this.drive(u, dt);
     for (const u of this.all)
-      if (u.hp && (!u.support || this.mission.rescue?.repaired))
+      if (u.hp && (!u.support || u.convoy || this.mission.rescue?.repaired))
         this.fire(u, dt);
     for (const a of this.all)
       for (let j = a.id + 1; a.hp && j < this.all.length; j++) {
