@@ -117,7 +117,13 @@ try {
     );
   const settle = async (ratio = 1) => {
     await page.waitForTimeout(450);
-    await frame();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#scene canvas").getBoundingClientRect()
+          .width === innerWidth,
+      null,
+      { timeout: 5000 },
+    );
     await checkViewport(true, ratio);
   };
   await checkViewport(true);
@@ -333,6 +339,34 @@ try {
     scale: "css",
     quality: 94,
   });
+  // The first squad is in the north with two more infantry squads.
+  // The other two are deployed far to the south.
+  const selectedIds = () =>
+    roster
+      .locator('[data-do="unit"].on')
+      .evaluateAll((buttons) =>
+        buttons.map((button) => Number(button.dataset.i)),
+      );
+  await click("roster");
+  await roster.locator('[data-do="unit"][data-i="0"]').click();
+  await settle();
+  await doubleTap("#overlay");
+  assert.deepEqual(await selectedIds(), [0, 2, 4]);
+
+  // A closer view puts both neighbours beyond the left and right edges.
+  const { width, height } = page.viewportSize();
+  await touch("touchStart", fingers(50, 0));
+  for (const r of [100, 150, 200, 250]) await touch("touchMove", fingers(r, 0));
+  await touch("touchEnd", []);
+  await settle();
+  await page.screenshot({ path: "/tmp/ridgeline-zoom.jpg", scale: "css" });
+  assert.ok(width / (await mapScale()) < 32, "Zoom within the 32 m gap");
+  await page.mouse.dblclick(width / 2, height / 2);
+  await settle();
+  assert.deepEqual(await selectedIds(), [0]);
+  await click("roster");
+  await roster.locator('[data-do="type"][data-i="7"]').first().click();
+  assert.deepEqual(await selectedIds(), [0, 1, 2, 3, 4]);
   assert.deepEqual(errors, []);
   console.log("Tablet terrain, camera, HUD and control bounds OK");
 } finally {

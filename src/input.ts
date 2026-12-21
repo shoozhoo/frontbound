@@ -243,7 +243,11 @@ export class Controls {
         } else if (u && !u.side) {
           if (previous === u && performance.now() - last < 350)
             v.selected = new Set(
-              v.game.team(0).filter((t) => t.type === u.type),
+              v.game.team(0).filter((t) => {
+                if (t.type !== u.type) return false;
+                const [a, b] = v.project(t, v.unitHeight(t));
+                return a >= 0 && a < v.hud.width && b >= 0 && b < v.hud.height;
+              }),
             );
           else if (e.shiftKey) v.selected.add(u);
           else v.selected = new Set([u]);
