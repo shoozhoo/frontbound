@@ -155,6 +155,14 @@ export class Timber extends NorthernBattle {
     this.at(58, 36),
     this.at(60, 36),
     this.at(58, 32),
+    // Reinforcements grouped by route: west, eastern rear, north.
+    this.at(22, 52),
+    this.at(24, 51),
+    this.at(72, 49),
+    this.at(74, 49),
+    this.at(76, 49),
+    this.at(53, 31),
+    this.at(55, 31),
   ];
   base = this.zones[0];
   names = ["西隊", "東隊", "歩兵"];
@@ -178,14 +186,17 @@ export class Timber extends NorthernBattle {
       return this.state.rear
         ? "東の後続が南の林道から貯木場へ回り込みます。最後の戦車を倒す前に林務所を確保しましょう。"
         : "北の部隊が動きました。東の後続車両は大岩の手前で待機中です。";
-    return "西の林道が近道です。集材所で迎え撃つ間に、歩兵は尾根の道で林務所へ。";
+    return "東の後続は南から回り込みます。貯木場にも守りを置き、歩兵は尾根を越えて林務所へ。";
+  }
+  private rearColumn(e: Unit[]) {
+    return [...e.slice(15, 20), ...e.slice(30, 33)];
   }
   opening(g: Game, e: Unit[]) {
     const yard = this.base,
       meet = point(41, 80);
     this.send(
       g,
-      e.slice(0, 9),
+      [...e.slice(0, 9), ...e.slice(28, 30)],
       yard,
       point(25, 56),
       point(20, 64),
@@ -205,7 +216,7 @@ export class Timber extends NorthernBattle {
       point(55, 79),
       meet,
     );
-    this.send(g, e.slice(15, 20), point(72, 71), point(66, 65));
+    this.send(g, this.rearColumn(e), point(72, 71), point(66, 65));
   }
   update(g: Game) {
     const s = this.state;
@@ -220,7 +231,7 @@ export class Timber extends NorthernBattle {
       s.rear = true;
       this.send(
         g,
-        this.enemies(g).slice(15, 20),
+        this.rearColumn(this.enemies(g)),
         this.base,
         point(82, 76),
         point(78, 84),
@@ -235,7 +246,9 @@ export class Timber extends NorthernBattle {
       this.send(g, e.slice(22, 24), this.base, this.zones[1], point(49, 62));
       this.send(g, e.slice(24, 26), this.base, point(66, 65), point(82, 76));
       this.send(g, e.slice(26, 27), point(48, 65));
-      this.send(g, e.slice(27), point(67, 66));
+      this.send(g, e.slice(27, 28), point(67, 66));
+      this.send(g, e.slice(33, 34), this.zones[1]);
+      this.send(g, e.slice(34), this.base, point(66, 65), point(82, 76));
     }
     return undefined;
   }
@@ -286,6 +299,15 @@ export class Peaks extends NorthernBattle {
     this.at(63, 13),
     this.at(61, 11),
     this.at(63, 11),
+    // Two per summit and four more in the valley.
+    this.at(33, 25),
+    this.at(29, 25),
+    this.at(97, 24),
+    this.at(95, 24),
+    this.at(62, 24),
+    this.at(64, 24),
+    this.at(62, 22),
+    this.at(64, 22),
   ];
   names = ["西隊", "東隊", "歩兵"];
   targets: [string, Point][] = [
@@ -311,8 +333,18 @@ export class Peaks extends NorthernBattle {
       : "谷の敵が動きました。山頂を奪い返されたら、再び60秒の確保が必要です。";
   }
   opening(g: Game, e: Unit[]) {
-    this.send(g, e.slice(0, 8), this.zones[0], point(25, 45));
-    this.send(g, e.slice(8, 18), this.zones[1], point(94, 38));
+    this.send(
+      g,
+      [...e.slice(0, 8), ...e.slice(32, 34)],
+      this.zones[0],
+      point(25, 45),
+    );
+    this.send(
+      g,
+      [...e.slice(8, 18), ...e.slice(34, 36)],
+      this.zones[1],
+      point(94, 38),
+    );
   }
   update(g: Game, dt: number) {
     const s = this.state,
@@ -324,7 +356,8 @@ export class Peaks extends NorthernBattle {
       // Stage the northern reserves at the fork during the first assault.
       // From their original camp they could not reach the watch post in 60s.
       const enemy = this.enemies(g);
-      this.send(g, enemy.slice(24), point(63, 47));
+      this.send(g, enemy.slice(24, 32), point(63, 47));
+      this.send(g, enemy.slice(36), watch, point(63, 48), point(52, 55));
       const valley = enemy.slice(18, 24);
       this.send(
         g,
@@ -344,7 +377,7 @@ export class Peaks extends NorthernBattle {
         this.send(g, e.slice(27, 29), west, point(63, 48));
         this.send(g, e.slice(29, 30), point(52, 55), point(63, 48));
         this.send(g, e.slice(30, 31), east, point(63, 48));
-        this.send(g, e.slice(31), point(63, 48));
+        this.send(g, e.slice(31, 32), point(63, 48));
       }
       if (secure(west) && secure(east)) s.seconds += dt;
       if (s.seconds + 1e-8 >= 60) {
@@ -418,6 +451,16 @@ export class Bridges extends NorthernBattle {
     this.at(124, 55),
     this.at(121, 57),
     this.at(123, 57),
+    // Three each on the north road, south road and at HQ.
+    this.at(117, 22),
+    this.at(119, 24),
+    this.at(121, 24),
+    this.at(117, 105),
+    this.at(119, 103),
+    this.at(121, 103),
+    this.at(110, 65),
+    this.at(112, 65),
+    this.at(113, 62),
   ];
   base = this.zones[3];
   landing = [this.at(101, 109), this.at(103, 109)];
@@ -444,7 +487,7 @@ export class Bridges extends NorthernBattle {
     if (this.state.reserves)
       return this.locked(this.zones[2])
         ? "詰所を取り戻すまで司令部の制圧は中断します。"
-        : "敵の予備隊と航空隊が出撃。詰所を守りながら司令部へ。";
+        : "両橋に敵の増援が接近。詰所の守りを残して司令部へ。";
     if (this.state.recalled)
       return "先発隊から連絡。南の歩兵が詰所へ引き返しています。";
     return "北か南の詰所を取ってから司令部へ。西岸の保守道で二つの橋を行き来できます。";
@@ -484,7 +527,11 @@ export class Bridges extends NorthernBattle {
         this.zones[s.first],
         ...(s.first ? [point(101, 59), point(109, 62), point(99, 73)] : []),
       );
-      this.send(g, e.slice(32), this.zones[s.first]);
+      this.send(g, e.slice(32, 36), this.zones[s.first]);
+      // The two detachments on the eastern road try to take back both crossings.
+      this.send(g, e.slice(36, 39), north);
+      this.send(g, e.slice(39, 42), south);
+      this.send(g, e.slice(42), this.zones[1 - s.first]);
     }
     if (hq.owner === 0 && !this.locked(hq)) return "敵司令部を制圧";
     return undefined;

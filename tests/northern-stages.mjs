@@ -107,8 +107,8 @@ try {
       const planned = initial.team(0).map(initial.world.cell);
       await click("menu");
       for (const [route, seed, grade, seconds] of [
-        ["A", 34, "勝利", 356],
-        ["B", 8, "大勝", 358],
+        ["A", 1, "勝利", 264],
+        ["B", 2, "大勝", 262],
       ]) {
         const game = sortie(10, seconds, seed);
         const data = encodeBattle(game, planned, {
@@ -149,7 +149,7 @@ try {
         await p.waitForSelector(".frontOrder");
         assert.ok((await p.innerText(".verdict")).startsWith(grade));
         assert.match(await p.innerText(".campaignReport"), /三日で降伏/);
-        assert.match(await p.innerText(".debrief ul"), /大勝条件.*58%/);
+        assert.match(await p.innerText(".debrief ul"), /大勝条件.*65%/);
         assert.ok((await p.innerText(".frontOrder p")).startsWith(route));
         assert.match(
           await p.innerText(".epilogue p:last-child"),

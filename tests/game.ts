@@ -2298,10 +2298,10 @@ test("victory needs 50% or the bonus, major victory needs both 55% and the bonus
   assert.equal(report(g).sides[1].lost, 1);
 });
 
-test("only 09 and 10 require 58% for a major victory, without changing normal victory", () => {
+test("chapter III raises the retention threshold without changing normal victory", () => {
   for (const [i, stage] of campaign.entries()) {
     const g = new Game(stage, stage.preset);
-    const threshold = i === 8 || i === 9 ? 58 : 55;
+    const threshold = i === 9 ? 65 : i === 8 ? 62 : 55;
     g.result = "勝利";
     for (const [percent, bonus, grade] of [
       [49, false, "辛勝"],
@@ -3436,15 +3436,15 @@ test("07 the two banks, reserve, guard and patrol deploy once and the levee scre
   const { g, p, w } = seventhStage([4, 4, 7]);
   assert.equal(g.stage.budget - cost(g.stage.preset), 320);
   assert.equal(g.stage.preset.length, 12);
-  assert.equal(g.team(1).length, 24);
+  assert.equal(g.team(1).length, 30);
   assert.deepEqual(g.team(1).map(g.world.cell), p.positions);
   assert.equal(g.team(0).filter((u) => u.d.mode === "boat").length, 2);
   assert.ok(w.tiles.every((t) => !t.bridge));
   assert.ok([...w.stations].every((i) => !w.tiles[i].water));
   const { forecast, operations } = await import("../src/operation.ts");
   const routes = forecast(w, operations[6]);
-  assert.equal(routes.length, 4);
-  for (const path of routes.slice(2))
+  assert.equal(routes.length, 6);
+  for (const path of routes.slice(4))
     assert.ok(path.every((q) => w.boatFits(q)));
   const at = (x: number, z: number) => g.world.center(z * w.grid + x);
   for (const x of [15, 23])
@@ -3509,7 +3509,7 @@ test("07 first bank taken commits only the five reserves, even after a reload", 
     m.tick(g, 4);
     const restored = restoreBattle(encodeBattle(g, planned, savedView)).game;
     assert.equal(restored.mission.polder!.flank, side);
-    assert.equal(restored.team(1).length, 24);
+    assert.equal(restored.team(1).length, 30);
   }
 });
 
@@ -3600,7 +3600,7 @@ test("08–10 fixed columns, budgets, route previews and objective buildings mat
     assert.equal(stage.preset.length, id * 2 - 2);
     assert.equal(stage.budget - cost(stage.preset), budget);
     assert.equal(cost(stage.fixed), stage.cpu);
-    assert.equal(n.positions.length, stage.preset.length * 2);
+    assert.equal(n.positions.length, stage.preset.length * 2.5);
     assert.deepEqual(g.team(1).map(g.world.cell), n.positions);
     assert.equal(forecast(g.world, operations[id - 1]).length, routes);
     assert.ok(
@@ -3658,7 +3658,7 @@ test("08 the office or second tank activates the north once and the fifth tank e
       .forEach((u) => (u.hp = 0));
     h.mission.tick(h, 1 / 60);
     assert.equal(h.result, "勝利");
-    assert.equal(h.team(1).length, 23);
+    assert.equal(h.team(1).length, 30);
     assert.equal(h.mission.north!.bonus, early);
   }
 });
@@ -4102,5 +4102,79 @@ test("advancing both wings brings the first visible shot within 35s on the expan
     }
     for (let frame = 0; frame < 35 * 60 && !fired; frame++) g.tick(1 / 60);
     assert.ok(fired, stage.name);
+  }
+});
+
+test("07 counterattacks on both banks use the original trigger time after reload", () => {
+  const { g, p } = seventhStage();
+  const planned = g.team(0).map(g.world.cell);
+  g.elapsed = 40;
+  p.zones[0].owner = 0;
+  p.update(g, 1 / 60);
+  p.zones[0].owner = 1;
+  g.elapsed = 129;
+  g.cpu();
+  assert.ok(
+    g
+      .team(1)
+      .slice(24, 28)
+      .every((u) => !u.path.length),
+  );
+  const h = restoreBattle(encodeBattle(g, planned, savedView)).game;
+  h.elapsed = 130;
+  h.cpu();
+  for (const [i, u] of h.team(1).slice(24, 28).entries()) {
+    assert.ok(u.path.length);
+    assert.ok(dist(u.goal, h.mission.zones[i < 2 ? 0 : 1]) < 56);
+  }
+});
+
+test("08–10 reinforcements follow their assigned routes with casualties", () => {
+  for (const id of [8, 9, 10]) {
+    const { g, m, n, z } = northernStage(id);
+    const e = g.team(1);
+    e[0].hp = 0;
+    g.cpu();
+    if (id === 8) {
+      assert.ok(
+        e.slice(30, 33).every((u) => u.path.length && dist(u.goal, z[0]) > 100),
+      );
+      g.elapsed = 95;
+      Object.assign(g.team(0)[0], z[1]);
+      m.tick(g, 1 / 60);
+      assert.ok(e.slice(30, 33).every((u) => dist(u.goal, z[0]) < 56));
+      assert.ok(dist(e[33].goal, z[1]) < 56 && dist(e[34].goal, z[0]) < 56);
+    } else if (id === 9) {
+      assert.ok(e.slice(36).every((u) => !u.path.length));
+      z[1].owner = 0;
+      n.update(g, 1 / 60);
+      assert.ok(
+        e.slice(36).every((u) => u.path.length && dist(u.goal, z[2]) < 56),
+      );
+    } else {
+      assert.ok(e.slice(36).every((u) => !u.path.length));
+      z[0].owner = 0;
+      n.update(g, 1 / 60);
+      assert.ok(e.slice(36, 39).every((u) => dist(u.goal, z[0]) < 56));
+      assert.ok(e.slice(39).every((u) => dist(u.goal, z[1]) < 56));
+    }
+  }
+});
+
+test("chapter III saves from before the reinforcements finish with the original roster", () => {
+  for (const stage of campaign.slice(6, 10)) {
+    const oldRoster = stage.fixed.slice(0, stage.preset.length * 2);
+    const g = new Game(stage, stage.preset, [], oldRoster);
+    const saved = encodeBattle(g, g.team(0).map(g.world.cell), savedView);
+    const h = restoreBattle(saved).game;
+    assert.deepEqual(
+      h.team(1).map((u) => u.type),
+      oldRoster,
+    );
+    h.cpu();
+    h.mission.zones[0].owner = 0;
+    h.mission.tick(h, 1 / 60);
+    h.cpu();
+    assert.equal(h.team(1).length, oldRoster.length);
   }
 });

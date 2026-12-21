@@ -21,10 +21,10 @@ try {
     await tap("prepare");
     const summary = await p.locator("#message .missionSummary").textContent();
     const grading = await p.textContent("#situation .grading");
-    assert.match(
-      grading,
-      i === 8 || i === 9 ? /50%.*勝利.*58%.*大勝/ : /50%.*勝利.*55%.*大勝/,
-    );
+    const required = i === 9 ? 65 : i === 8 ? 62 : 55;
+    assert.match(grading, new RegExp(`50%.*勝利.*${required}%.*大勝`));
+    if (i >= 6)
+      assert.ok((await p.textContent("#situation")).includes(`敵は${i * 5}隊`));
     await tap("start");
     await goal.waitFor();
     assert.match(await goal.innerText(), /勝利条件/);

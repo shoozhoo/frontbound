@@ -5,6 +5,7 @@ import type { Mission } from "./missions.ts";
 const at = (x: number, z: number) => z * dimensions(9).columns + x;
 export const polderLimit = 300;
 export const holdSeconds = 30;
+const flankDelay = 90;
 
 export class Polder {
   // Same order as the fixed roster. Losses never change a unit's assignment.
@@ -33,6 +34,13 @@ export class Polder {
     at(57, 13),
     at(38, 35),
     at(51, 37),
+    // West and east flank patrols, followed by two office guards.
+    at(4, 46),
+    at(6, 46),
+    at(94, 51),
+    at(93, 52),
+    at(49, 11),
+    at(48, 12),
   ];
   flank = -1;
   held = 0;
@@ -74,6 +82,16 @@ export class Polder {
         this.zones[this.flank].label +
         "に向かってます！」"
       );
+    if (
+      this.flank >= 0 &&
+      g.elapsed - this.dispatchedAt >= flankDelay &&
+      g.elapsed - this.dispatchedAt < flankDelay + 15 &&
+      g.all
+        .filter((u) => u.side)
+        .slice(24, 28)
+        .some((u) => u.hp)
+    )
+      return "両岸の外側から敵が接近。水門と揚水場に守りを残してください。";
     if (this.income(0))
       return g.mission.points[0] > polderLimit - holdSeconds * 4
         ? "あと少しで勝利。2拠点を守りましょう。"
@@ -115,8 +133,15 @@ export class Polder {
         k = side ? i - 6 : i;
       if (g.elapsed >= 12 + Math.floor(k / 2) * 11) advance(enemy[i], side, k);
     }
-    if (this.flank >= 0)
+    if (this.flank >= 0) {
       for (let i = 17; i < 22; i++) advance(enemy[i], this.flank, i - 17);
+      // Trigger off the first capture, even if the player has since lost it.
+      if (g.elapsed >= this.dispatchedAt + flankDelay) {
+        for (const [k, u] of enemy.slice(24, 28).entries())
+          advance(u, k < 2 ? 0 : 1, 6 + (k % 2));
+      }
+      for (const [i, u] of enemy.slice(28).entries()) advance(u, 2, i);
+    }
     for (const [i, goal] of [at(27, 41), at(51, 43)].entries()) {
       const boat = enemy[22 + i];
       if (boat.hp && dist(boat.goal, g.world.center(goal)) > 1)

@@ -399,14 +399,16 @@ export class Game {
     if (u.d.mode === "air") return Math.max(76, this.world.height(u) + 30);
     return Math.max(5, this.world.height(u)) + 4;
   }
-  team(side: number, includeSupport = false) {
-    return this.all.filter(
-      (u) =>
-        u.hp > 0 &&
-        u.side === side &&
-        (!u.support ||
-          (includeSupport && (u.ambulance || this.mission.rescue?.repaired))),
+  private onTeam(u: Unit, side: number, includeSupport: boolean) {
+    return (
+      u.hp > 0 &&
+      u.side === side &&
+      (!u.support ||
+        (includeSupport && (u.ambulance || this.mission.rescue?.repaired)))
     );
+  }
+  team(side: number, includeSupport = false) {
+    return this.all.filter((u) => this.onTeam(u, side, includeSupport));
   }
   get visible() {
     return this.all.filter((u) => u.hp > 0 && (!u.side || u.seen));
@@ -831,18 +833,28 @@ export class Game {
   acquire(u: Unit, id: number): Unit | undefined {
     if (u.d.mode === "strike")
       return u.target && this.inRange(u, u.target, id) ? u.target : undefined;
-    return this.team(1 - u.side, true)
-      .filter((t) => this.inRange(u, t, id))
-      .sort((a, b) => {
-        if (a === u.target) return -1;
-        if (b === u.target) return 1;
-        if (u.d.mode === "heli" && id === u.d.guns[0]) {
-          const priority =
-            Number(b.d.mode === "track") - Number(a.d.mode === "track");
-          if (priority) return priority;
-        }
-        return dist(u, a) - dist(u, b);
-      })[0];
+    // Only visible opponents can be engaged. Pick one in roster order
+    // without building and sorting a list for every mount on every tick.
+    const preferArmor = u.d.mode === "heli" && id === u.d.guns[0];
+    let best: Unit | undefined;
+    let distance = Infinity;
+    for (const t of this.all) {
+      if (
+        !t.seen ||
+        !this.onTeam(t, 1 - u.side, true) ||
+        !this.inRange(u, t, id)
+      )
+        continue;
+      if (t === u.target) return t;
+      const priority = preferArmor && t.d.mode === "track";
+      const current = preferArmor && best?.d.mode === "track";
+      const d = dist(u, t);
+      if (!best || (priority !== current ? priority : d < distance)) {
+        best = t;
+        distance = d;
+      }
+    }
+    return best;
   }
   fire(u: Unit, dt: number) {
     u.d.guns.forEach((id, k) => {
@@ -921,11 +933,14 @@ export class Game {
       if (u.hp && (!u.support || this.mission.rescue?.repaired))
         this.fire(u, dt);
     for (const a of this.all)
-      for (const b of this.all) {
-        if (a.id >= b.id || !a.hp || !b.hp || Math.abs(a.y - b.y) > 10)
+      for (let j = a.id + 1; a.hp && j < this.all.length; j++) {
+        const b = this.all[j];
+        if (!b.hp || Math.abs(a.y - b.y) > 10) continue;
+        const spacing = separation(a) + separation(b);
+        if (Math.abs(a.x - b.x) >= spacing || Math.abs(a.z - b.z) >= spacing)
           continue;
         const r = dist(a, b),
-          gap = separation(a) + separation(b) - r;
+          gap = spacing - r;
         if (gap <= 0) continue;
         for (const u of [a, b]) {
           if (u.support) continue;

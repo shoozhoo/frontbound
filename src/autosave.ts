@@ -120,7 +120,18 @@ export function restoreBattle(raw: string) {
     .filter((u) => !u.side && !u.support && u.type !== -1)
     .map((u) => u.type);
   const enemies = s.units.filter((u) => u.side).map((u) => u.type);
-  check(stage.fixed.every((t, i) => enemies[i] === t));
+  // Chapter III added reinforcements at the end of each fixed roster.
+  // Resume an existing battle with its original units, targets and orders.
+  const previousCount: Partial<Record<typeof stage.mission, number>> = {
+    polder: 24,
+    timber: 28,
+    peaks: 32,
+    bridges: 36,
+  };
+  const oldSize = previousCount[stage.mission];
+  const expected =
+    enemies.length === oldSize ? stage.fixed.slice(0, oldSize) : stage.fixed;
+  check(expected.every((t, i) => enemies[i] === t));
   check(
     enemies.slice(stage.fixed.length).every((t) => stage.random.includes(t)) &&
       cost(enemies) <= stage.cpu,

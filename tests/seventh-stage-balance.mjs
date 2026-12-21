@@ -1,50 +1,23 @@
 import assert from "node:assert/strict";
-import { Game } from "../src/game.ts";
-import { campaign } from "../src/world.ts";
 import { report } from "../src/operation.ts";
+import { sortie } from "./fixtures/north.mjs";
 
-const stage = campaign[6];
-// Repeat the same opening with one extra tank. Change only the order
-// after the northern reserve leaves the office.
-function play(seed, counterattack, delay = 24) {
-  const game = new Game(stage, [...stage.preset, 1]);
-  game.roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const p = game.mission.polder;
-  const wings = [p.detachment(game, false), p.detachment(game, true)];
-  wings.forEach((wing, i) => game.move(wing, p.zones[i]));
-  let sent = false;
-  while (!game.result && game.elapsed <= stage.time) {
-    if (
-      counterattack &&
-      !sent &&
-      p.flank >= 0 &&
-      game.elapsed >= p.dispatchedAt + delay
-    ) {
-      game.move(wings[1 - p.flank], p.zones[2]);
-      sent = true;
-    }
-    game.tick(1 / 60);
-  }
-  assert.ok(game.result);
+// The same eastern attack succeeds only with cover on the vacated bank.
+// A successful hold still requires enough remaining combat power for ★3.
+for (const [seed, tactical, grade, held] of [
+  [3, false, "勝利", false],
+  [3, true, "大勝", true],
+  [1, true, "勝利", true],
+]) {
+  const game = sortie(7, undefined, seed, tactical);
   const r = report(game);
-  return {
-    grade: r.grade,
-    result: game.mission.reason,
-    flank: p.zones[p.flank].label,
-    remaining: r.sides[0].percent,
-    hold: p.achieved,
-  };
+  console.log(
+    tactical ? "揚水場に守備を戻す" : "東隊全員で北上",
+    seed,
+    Math.floor(game.elapsed) + "秒",
+    r.sides[0].percent + "%",
+    r.grade,
+  );
+  assert.equal(r.grade, grade);
+  assert.equal(game.mission.polder.achieved, held);
 }
-
-const runs = [false, true].map((attack) => {
-  const results = Array.from({ length: 4 }, (_, i) => play(i + 1, attack));
-  console.log(attack ? "反対岸から管理所へ" : "両岸を守る");
-  console.table(results);
-  return results;
-});
-// Securing two banks can win on points. The third site and 30s hold
-// require a counterattack after the northern reserve leaves the office.
-assert.ok(runs[0].every((r) => !r.hold && r.grade !== "大勝"));
-assert.ok(runs[0].some((r) => r.grade === "勝利"));
-assert.ok(runs[1].some((r) => r.grade === "大勝" && r.hold));
-assert.ok(runs[1].some((r) => !r.hold));

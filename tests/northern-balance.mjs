@@ -1,23 +1,26 @@
 import assert from "node:assert/strict";
 import { report } from "../src/operation.ts";
 import { sortie } from "./fixtures/north.mjs";
-// Check both sides of the major victory threshold with the same orders.
-for (const [id, seed, grade] of [
-  [8, 2, "大勝"],
-  [9, 2, "大勝"],
-  [10, 34, "勝利"],
-  [10, 8, "大勝"],
+// For each encounter compare the same roster and combat rolls. The second
+// order set must still be capable of a major victory under normal rules.
+for (const [id, seed] of [
+  [8, 1],
+  [9, 1],
+  [10, 2],
 ]) {
-  const game = sortie(id, undefined, seed);
-  const result = report(game);
-  console.log(
-    game.stage.name,
-    game.mission.reason,
-    Math.floor(game.elapsed) + "秒",
-    result.sides[0].percent + "%",
-    result.grade,
-  );
-  assert.equal(result.grade, grade);
-  if (id === 10) assert.equal(result.sides[0].percent >= 58, grade === "大勝");
-  assert.ok(result.secondary);
+  for (const tactical of [false, true]) {
+    const game = sortie(id, undefined, seed, tactical);
+    const result = report(game);
+    console.log(
+      game.stage.name,
+      tactical ? "分担" : "直進",
+      game.mission.reason,
+      Math.floor(game.elapsed) + "秒",
+      result.sides[0].percent + "%",
+      result.grade,
+    );
+    assert.ok(game.result);
+    assert.equal(result.grade === "大勝", tactical);
+    if (tactical) assert.ok(result.secondary);
+  }
 }
