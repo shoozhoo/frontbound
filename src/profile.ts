@@ -1,3 +1,4 @@
+import { WeaponAudio } from "./weapon-audio.ts";
 import type { Ending } from "./ending.ts";
 export const prefs = {
   edgeScroll: true,
@@ -43,6 +44,14 @@ export function save() {
     .objectStore("data")
     .put({ ...prefs, ...legacyScores }, "profile");
   return true;
+}
+let weaponAudio: WeaponAudio | undefined;
+export function playWeapon(effect: string, pan: number, distanceGain: number) {
+  weaponAudio?.play(
+    effect,
+    pan,
+    (distanceGain * prefs.volume[0] * prefs.volume[1]) / 10000,
+  );
 }
 let audio: AudioContext,
   n = 0,
@@ -99,6 +108,7 @@ document.addEventListener(
   () => {
     if (!audio) {
       audio = new AudioContext();
+      weaponAudio = new WeaponAudio(audio);
       setInterval(() => {
         if (!document.hidden) {
           const bar = Math.floor(beat / 8) % 4,
@@ -117,7 +127,7 @@ document.addEventListener(
         }
       }, 750);
     }
-    sound(720);
+    if (audio.state === "suspended") void audio.resume();
   },
   true,
 );

@@ -167,7 +167,7 @@ export class Game {
   }
   result = "";
   initial: number;
-  event: (msg: EventName, p: Point) => void = () => {};
+  event: (msg: EventName, p: Point, effect?: string) => void = () => {};
   mission: Mission;
   // Indexed by friendly unit ID, frozen at sortie even as units move or die.
   readonly initialArea: number[] = [];
@@ -921,7 +921,7 @@ export class Game {
         contact: impact ? b : undefined,
         left: time,
       });
-      if (!u.side || u.seen) this.event("発射", u);
+      if (!u.side || u.seen) this.event("発射", u, w.effect);
     });
   }
   fadeEffects(dt: number) {

@@ -75,7 +75,7 @@ import {
 } from "lucide";
 import { airtime } from "./broadcast";
 import { departureDuration } from "./railway";
-import { prefs, save, ready, sound, whistle } from "./profile";
+import { prefs, save, ready, sound, whistle, playWeapon } from "./profile";
 import {
   campaign as stages,
   center,
@@ -449,7 +449,6 @@ function showLine(n: number) {
   shotBegan = performance.now();
   resize();
   shotBegan = performance.now();
-  sound(790, 0.085, 0, 0.07);
 }
 function storyFrame(now: number, force = false) {
   const t = stills.matches
@@ -745,16 +744,13 @@ function enterBattle(saved?: RestoredBattle) {
   register = false;
   notice = undefined;
   until = 0;
-  game.event = (msg, p) => {
+  game.event = (msg, p, effect) => {
     const [x, y] = view.project(p),
       pan = (x / view.hud.width) * 2 - 1;
     if (msg === "着弾" || msg === "発射") {
-      sound(
-        msg === "発射" ? 190 : 80,
-        0.17,
-        pan,
-        0.16 / (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2),
-      );
+      const distanceGain = 1 / (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2);
+      if (msg === "着弾") playWeapon("impact", pan, distanceGain);
+      else if (effect) playWeapon(effect, pan, distanceGain);
       return;
     }
     if (msg === "撃破" || msg === "撃破されました")

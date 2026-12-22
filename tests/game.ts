@@ -786,6 +786,32 @@ test("trail branches are reachable and shift orders retain the chosen route", ()
   }
   assert.ok(dist(u, end) < 1);
 });
+test("ranged weapons have distinct, finite bursts synced to the tracer count", async () => {
+  const { renderWeaponSound } = await import("../src/weapon-audio.ts");
+  const { profiles, burstInterval } = await import("../src/weapon-effects.ts");
+  const signatures = new Set<string>();
+  for (const { effect } of weapons) {
+    const samples = renderWeaponSound(effect);
+    if (effect === "contact") {
+      assert.equal(samples, undefined);
+      continue;
+    }
+    assert.ok(samples);
+    assert.ok(samples.every((v) => Number.isFinite(v) && Math.abs(v) <= 1));
+    assert.equal(samples[0], 0);
+    assert.ok(Math.abs(samples.at(-1)!) < 0.001);
+    signatures.add(samples.slice(1, 10).join(","));
+    const gap = Math.round(burstInterval(effect) * 24000);
+    for (let i = 0; i < profiles[effect].count; i++) {
+      const start = i * gap;
+      const peak = (at: number) =>
+        Math.max(...samples.slice(at, at + 240).map(Math.abs));
+      assert.ok(peak(start) > 0.15, effect);
+      if (i) assert.ok(peak(start) > peak(start - 240), effect);
+    }
+  }
+  assert.equal(signatures.size, weapons.length - 1);
+});
 test("each ranged weapon has a visual profile; a tracer burst still resolves once", async () => {
   const { profiles } = await import("../src/weapon-effects.ts");
   for (const weapon of weapons)
@@ -798,6 +824,10 @@ test("each ranged weapon has a visual profile; a tracer burst still resolves onc
   Object.assign(squad, { x: 400, z: 520, y: 100, seen: true });
   g.nextScan = g.nextCPU = Infinity;
   squad.cool.fill(Infinity);
+  const launches: string[] = [];
+  g.event = (name, _, effect) => {
+    if (name === "発射" && effect) launches.push(effect);
+  };
   let rolls = 0;
   g.roll = () => {
     rolls++;
@@ -807,6 +837,7 @@ test("each ranged weapon has a visual profile; a tracer burst still resolves onc
   assert.equal(g.shots.length, 1);
   const shot = g.shots[0];
   assert.equal(profiles[weapons[shot.weapon].effect].count, 4);
+  assert.deepEqual(launches, ["lightMG"]);
   const remaining = shot.left;
   g.paused = true;
   g.tick(2);

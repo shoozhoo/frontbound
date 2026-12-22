@@ -47,7 +47,7 @@ function glow(
   c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
-const burstInterval = (type: string) => (type === "rifle" ? 0.075 : 0.046);
+export const burstInterval = (type: string) => (type === "rifle" ? 0.075 : 0.046);
 
 // Local +X points along the projected velocity. A dim rim keeps the core
 // visible against snow, roads and the illuminated side of a hill.
