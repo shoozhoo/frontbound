@@ -1,0 +1,355 @@
+/* Keep the decision to read the ending visible even on a short results screen. */
+.debrief .actions:has([data-do="ending"]) {
+  position: sticky;
+  bottom: 0;
+  flex-wrap: wrap;
+  background: #0a1c27;
+  padding-block: 6px;
+  box-shadow: 0 10px 0 10px #0a1c27;
+}
+.debrief [data-do="ending"] {
+  gap: 3px;
+  flex: 1 0 auto;
+}
+.endingList {
+  display: grid;
+  gap: 10px;
+}
+.endingList button {
+  text-align: left;
+  padding: 0 14px 0 0;
+  overflow: hidden;
+  gap: 14px;
+}
+.endingList img {
+  width: 31%;
+  height: 80px;
+  object-fit: cover;
+}
+.endingList span {
+  flex: 1;
+  font-size: clamp(14px, 4vw, 18px);
+}
+.endingList small {
+  color: #e8c78a;
+  font: 600 12px monospace;
+  display: block;
+  margin-bottom: 4px;
+}
+.cinema #overlay,
+.cinema #scene {
+  display: none;
+}
+.ending {
+  --gutter: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --gold: #f0d096;
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: #061016;
+  isolation: isolate;
+  outline: none;
+}
+.stills,
+.stills img,
+.stills::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stills {
+  z-index: -1;
+}
+.stills img {
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0;
+  transition: opacity 0.75s ease;
+}
+.stills img.current {
+  opacity: 1;
+}
+.stills::after {
+  content: "";
+  background:
+    linear-gradient(
+      180deg,
+      #03101ad9,
+      transparent 24%,
+      transparent 38%,
+      #0410189e 62%,
+      #030d15fa 100%
+    ),
+    linear-gradient(45deg, #061017ce, transparent 48%);
+}
+.endingTop,
+.endingNav,
+.folio,
+.folio span,
+.endingLabel {
+  display: flex;
+  align-items: center;
+}
+.endingTop {
+  gap: 20px;
+  padding: max(3dvh, env(safe-area-inset-top)) var(--gutter) 0;
+  text-shadow: 0 2px 8px #00131c;
+}
+.endingTop .logo {
+  font-size: 18px;
+}
+.endingTop .logo svg {
+  width: 34px;
+  height: 25px;
+}
+.endingTop > span {
+  border-left: 1px solid #fff7;
+  padding-left: 20px;
+  font: 600 13px monospace;
+  letter-spacing: 0.18em;
+}
+.ending .leaveEnding {
+  margin-left: auto;
+  font-size: 13px;
+  background: #0610168f;
+  border-color: #ffffff54;
+}
+.endingText {
+  display: flex;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter);
+  text-shadow:
+    0 2px 12px #000,
+    0 1px 3px #03111a;
+}
+.endingCaption {
+  margin-top: auto;
+  width: min(100%, 43em);
+  font:
+    500 clamp(18px, 1.54vw, 26px)/1.9 "Yu Mincho",
+    "Hiragino Mincho ProN",
+    "Noto Serif CJK JP",
+    serif;
+  animation: ending-in 0.62s ease-out;
+}
+@keyframes ending-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.endingLabel {
+  gap: 14px;
+  color: var(--gold);
+  font:
+    600 0.8em/1.65 Arial,
+    sans-serif;
+  letter-spacing: 0.13em;
+}
+.endingLabel::before {
+  content: "";
+  width: 3.3em;
+  height: 1px;
+  background: var(--gold);
+}
+.ending h1 {
+  margin: 0.24em 0 0.32em;
+  color: #fffaf1;
+  font:
+    600 clamp(38px, min(5vw, 7dvh), 82px)/1.32 "Yu Mincho",
+    "Hiragino Mincho ProN",
+    "Noto Serif CJK JP",
+    serif;
+  letter-spacing: 0.1em;
+}
+.ending p {
+  margin: 0;
+  line-break: strict;
+  text-wrap: pretty;
+}
+.endingNav {
+  margin: clamp(16px, 4dvh, 48px) var(--gutter) 0;
+  border-top: 1px solid #d7e4e54a;
+  padding: clamp(12px, 2.5dvh, 32px) 0 max(4dvh, env(safe-area-inset-bottom));
+  gap: 12px;
+}
+.folio {
+  gap: 14px;
+  margin-right: auto;
+  font: 14px monospace;
+  color: #e6ebed;
+}
+.folio span {
+  gap: 5px;
+}
+.folio i {
+  width: clamp(14px, 3vw, 60px);
+  height: 2px;
+  background: #ffffff42;
+}
+.folio i.read {
+  background: var(--gold);
+}
+.folio b {
+  font: 19px serif;
+  color: var(--gold);
+  margin-left: 0.4em;
+}
+.ending button {
+  transition-property: background-color, border-color, color;
+}
+.previousEnding {
+  padding: 0 13px;
+}
+.previousEnding:disabled {
+  opacity: 0.38;
+}
+.nextEnding {
+  background: #f1d39b;
+  border-color: var(--gold);
+  color: #12212a;
+  min-width: 155px;
+  padding-inline: 24px;
+  min-height: 48px;
+  font-size: 16px;
+  justify-content: space-between;
+}
+.ending .nextEnding:hover:enabled {
+  background: #ffeac3;
+  color: #09151e;
+  border-color: white;
+}
+@media (orientation: portrait) {
+  .stills {
+    height: 64%;
+  }
+  .stills::after {
+    background: linear-gradient(
+      #05111ad9,
+      transparent 29%,
+      transparent 49%,
+      #061016 100%
+    );
+  }
+  .endingCaption {
+    font-size: clamp(16px, 2.6vw, 22px);
+    line-height: 1.85;
+  }
+  .ending h1 {
+    font-size: clamp(28px, 7.6vw, 54px);
+  }
+}
+@media (max-width: 620px), (max-height: 520px) {
+  .ending {
+    --gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .endingTop {
+    gap: 10px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .endingTop .logo {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .endingTop .logo svg {
+    width: 24px;
+  }
+  .endingTop > span {
+    font-size: 11px;
+    padding-left: 10px;
+    letter-spacing: 0.08em;
+  }
+  .ending .leaveEnding {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .leaveEnding svg {
+    display: none;
+  }
+  .endingNav {
+    gap: 7px;
+    margin-top: 2.6dvh;
+    padding: 12px 0 max(2.6dvh, env(safe-area-inset-bottom));
+  }
+  .folio {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .folio span {
+    gap: 3px;
+  }
+  .folio i {
+    width: 11px;
+  }
+  .folio b {
+    font-size: 16px;
+    margin-left: 0;
+  }
+  .previousEnding {
+    padding: 0 11px;
+  }
+  .nextEnding {
+    min-width: 100px;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .endingCaption {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .nextEnding svg,
+  .endingTop .logo svg {
+    display: none;
+  }
+  .nextEnding {
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .folio i {
+    width: 7px;
+  }
+  .endingCaption {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .endingCaption {
+    font-size: clamp(14px, 1.9vw, 17px);
+    line-height: 1.6;
+    width: 100%;
+  }
+  .ending h1 {
+    font-size: clamp(22px, 6.8dvh, 32px);
+    margin: 0.13em 0 0.2em;
+  }
+  .endingNav {
+    margin-top: 9px;
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  }
+  .stills::after {
+    background: linear-gradient(
+      #061016cc,
+      transparent 29%,
+      #041018ad 56%,
+      #030d15fa
+    );
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stills img {
+    transition: none;
+  }
+  .endingCaption {
+    animation: none;
+  }
+}

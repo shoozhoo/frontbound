@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const html =
   read("index.html") + "\n<!--\n" + read("THIRD_PARTY.txt") + "\n-->";
@@ -13,6 +13,13 @@ const scenery = ["terrain", "conifers"]
       `<script id="${id}-data" type="application/octet-stream">${readFileSync("dist/" + id + ".png").toString("base64")}</script>`,
   )
   .join("");
+const endingArt = readdirSync("dist/endings")
+  .filter((name) => name.endsWith(".webp"))
+  .map((name) => {
+    const image = readFileSync("dist/endings/" + name).toString("base64");
+    return `<script id="ending-${name.slice(0, -5)}" type="application/octet-stream">data:image/webp;base64,${image}</script>`;
+  })
+  .join("");
 const js = read(html.match(/src="([^"]+\.js)"/)[1]).replace(
   /<\/script/gi,
   "<\\/script",
@@ -24,6 +31,7 @@ writeFileSync(
       "</body>",
       () =>
         scenery +
+        endingArt +
         `<script id="fleet-data" type="application/octet-stream">${readFileSync("dist/fleet.glb").toString("base64")}</script></body>`,
     )
     .replace(/<link rel="stylesheet"[^>]*>/, () => "<style>" + css + "</style>")

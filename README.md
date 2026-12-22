@@ -132,7 +132,9 @@
 
 11Aでは両班の所在を確認し、1班が戻ると「帰還を確定」が使えます。12A以降は撤収の必要はありません。12A・14A・15Aは敵を全滅させても勝利です。13Aの分岐点と15Aの坑口に敵の地上部隊だけが20秒間居続けると敗北です。
 
-ステージ名の ✓ は副任務も達成して勝った記録です。同じ進路の第11〜14戦で3つ以上集め、最終戦でも副任務を達成すると停戦条件が変化します。再挑戦で記録を補ったら、最終戦をもう一度クリアしてください。見た結末は終章の「停戦の記録」で読み返せます。
+ステージ名の ✓ は副任務も達成して勝った記録です。同じ進路の第11〜14戦で3つ以上集め、最終戦でも副任務を達成すると停戦条件が変化します。再挑戦で記録を補ったら、最終戦をもう一度クリアしてください。
+
+最終戦の勝利後、戦果画面で「エンディングへ」を押すと、挿絵と音楽のある全画面の物語に進みます。「次へ」と左矢印のボタン、またはキーボードの左右キーで場面を切り替えます。自動では進みません。終章の「停戦の記録」で解放済みの結末を選ぶと、最初から見返せます。
 
 ## 作戦地図集「最後の峠」
 
@@ -167,7 +169,7 @@
 
 ## 起動
 
-`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/THIRD_PARTY.txt`、`dist/valley.png`、`dist/terrain.png`、`dist/conifers.png` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
+`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/endings/`、`dist/THIRD_PARTY.txt`、`dist/valley.png`、`dist/terrain.png`、`dist/conifers.png` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
 
 [仕様書 v1.1](GAME_SPEC_v1.1.md)　・　[ステージ選択](docs/stage05/home.jpg)　・　[全11種の比較](docs/trials/compare.jpg)　・　[スマートフォンの導入シーン](docs/stage01/story-mobile.jpg)
 
@@ -246,6 +248,7 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 | メニューと章別の戦闘曲、交戦時の音の変化、戦果別の終止、一時停止と消音 | `node tests/battle-music.mjs` |
 | ボタンの無音、発射音と着弾音、戦闘の再開と選択画面への復帰 | `node tests/weapon-audio.mjs` |
 | 終章の勝敗、帰還時の戦力、分岐、四つの結末 | `node tests/finale.ts` |
+| 全4結末の挿絵、文章、画面サイズ、記録からの再生 | `node tests/ending-screen.mjs` |
 | 終章10戦の出撃・一時停止・最終戦再開・結末の再読 | `node tests/finale.mjs` |
 | 第3章全4戦の直進と役割分担を各8回比較（戦場と試行数を指定する例は `node tests/chapter-three-balance.mjs 7 4`） | `node tests/chapter-three-balance.mjs` |
 | 本編08〜10の出撃、先発隊、部隊指示、画面回転と再読込 | `node tests/northern-stages.mjs` |

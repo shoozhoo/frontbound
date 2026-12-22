@@ -158,16 +158,26 @@ const loss: Phrase = {
   ],
 };
 
-export type MusicCue = number | "menu" | "victory" | "triumph" | "defeat";
+export type MusicCue =
+  number | "menu" | "ending" | "victory" | "triumph" | "defeat";
 function arrangement(cue: MusicCue) {
   const piece = (bpm: number, transpose: number, ...phrases: Phrase[]) => ({
     bpm,
     transpose,
-    loop: typeof cue === "number" || cue === "menu",
+    loop: typeof cue === "number" || cue === "menu" || cue === "ending",
     score: phrases.flatMap(({ style, bars }) =>
       bars.map((bar) => ({ style, bar })),
     ),
   });
+  if (cue === "ending")
+    return piece(
+      76,
+      0,
+      relief,
+      horizon,
+      { ...advance, style: "open" },
+      victory,
+    );
   if (cue === "menu") return piece(88, 0, horizon, relief, horizon, victory);
   if (cue === "triumph") return piece(116, 0, salute);
   if (cue === "victory") return piece(96, 0, victory);

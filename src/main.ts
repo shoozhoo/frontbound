@@ -22,6 +22,7 @@ import {
   endings,
   type Ending,
 } from "./ending.ts";
+import { endingList, showEnding } from "./ending-screen";
 import { frontOrders, frontRoute } from "./north.ts";
 import { holdSeconds } from "./polder.ts";
 import { captureSeconds, briefing, radius } from "./missions.ts";
@@ -221,20 +222,21 @@ let planned: number[] = [];
 let briefPose: (Point & { angle: number; zoom: number }) | undefined;
 const onBriefMap = () =>
   screen === "prep" && !!view.briefFrame && !dialog.open && !main.inert;
-function endingPanel(id: Ending) {
-  const e = endings[id];
-  return (
-    '<section class="frontOrder ending"><strong>' +
-    id +
-    "　" +
-    e.title +
-    "</strong>" +
-    e.text
-      .split("\n")
-      .map((t) => "<p>" + t + "</p>")
-      .join("") +
-    "</section>"
-  );
+function openArchive() {
+  modal("停戦の記録", endingList(prefs.seenEndings));
+}
+
+function playEnding(id: Ending, archive: boolean) {
+  if (!Object.hasOwn(endings, id) || !prefs.seenEndings.includes(id)) return;
+  dialog.close();
+  dialog.replaceChildren();
+  screen = document.body.className = "cinema";
+  setMusic("ending");
+  showEnding(main, id, logo, archive, () => {
+    menu();
+    if (archive) openArchive();
+  });
+  paint();
 }
 const courses = { A: "最後の峠", B: "反転攻勢" };
 type Course = keyof typeof courses;
@@ -1673,13 +1675,14 @@ function finish() {
     </tbody></table>
     <ul>${check(win, "主任務を達成")}${check(secondary, mission.secondary)}${check(retained, `${secondary ? "大勝" : "勝利"}条件　自軍の戦力を${requiredPercent}%以上維持`)}</ul>
     ${story}
- ${ending ? endingPanel(ending) : ""}
     ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>第3章終了　次の命令</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>第7〜9戦か第8〜10戦の最高評価がすべて大勝なら「反転攻勢」</small></section>` : ""}
     <div class="record">${!win ? "主任務未達のため星なし　" : ""}${!ok ? "保存できませんでした" : win && firstClear ? "初回クリア　" : ""}最高評価　${best(index) ? grades[best(index)] : "未クリア"}</div>`,
     '<button data-do="menu">ステージ選択</button><button data-do="retry">再挑戦</button>' +
-      (win && nextStage(index, prefs.campaignStars) !== undefined
-        ? '<button data-do="next">次へ</button>'
-        : ""),
+      (ending
+        ? `<button data-do="ending" data-ending="${ending}">エンディングへ${icon("chevron-right")}</button>`
+        : win && nextStage(index, prefs.campaignStars) !== undefined
+          ? '<button data-do="next">次へ</button>'
+          : ""),
   );
 }
 dialog.oncancel = (e) => {
@@ -1771,13 +1774,10 @@ document.addEventListener("click", (e) => {
       if (screen === "departure") finish();
       break;
     case "endings":
-      modal(
-        "停戦の記録",
-        prefs.seenEndings
-          .filter((id) => Object.hasOwn(endings, id))
-          .map(endingPanel)
-          .join(""),
-      );
+      openArchive();
+      break;
+    case "ending":
+      playEnding(b.dataset.ending as Ending, screen === "menu");
       break;
     case "course": {
       // Preserve the chapter position where possible. Locked panels are preview-only.

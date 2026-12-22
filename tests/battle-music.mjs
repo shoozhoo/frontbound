@@ -53,6 +53,7 @@ try {
     const cues = [];
     for (const cue of [
       "menu",
+      "ending",
       0,
       3,
       6,
@@ -96,7 +97,8 @@ try {
   console.log(result);
   for (const { cue, peak, first, middle, tail } of result.cues) {
     assert.ok(peak < 1 && first > 0.01, String(cue));
-    if (typeof cue === "number" || cue === "menu") assert.ok(tail > 0.01);
+    if (typeof cue === "number" || cue === "menu" || cue === "ending")
+      assert.ok(tail > 0.01);
     else {
       assert.ok(tail < 1e-6);
       assert.equal(middle > 0.01, cue === "triumph");

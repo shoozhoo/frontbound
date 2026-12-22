@@ -118,16 +118,33 @@ try {
     await page.reload();
     await click("resume");
 
-    await page.waitForSelector(".ending");
+    const action = page.locator("dialog.debrief [data-do=ending]");
+    await action.waitFor();
+    assert.equal(await page.locator(".ending").count(), 0);
+    assert.equal(
+      await action.getAttribute("data-ending"),
+      i === 14 ? "A2" : "B2",
+    );
+    await action.click();
+    await page.waitForSelector("body.cinema main .ending");
+    assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.match(
       await page.innerText(".ending"),
       i === 14 ? /ノルン協定/ : /二強時代の終わり/,
     );
     assert.equal(await page.locator("[data-do=next]").count(), 0);
-    await click("menu");
+    for (let n = 0; n < (i === 14 ? 3 : 4); n++) {
+      await page.locator(".stills .current").evaluate((img) => img.decode());
+      await page.locator(".nextEnding").click();
+    }
+    await page.waitForSelector(".stage.selected");
   }
   await click("endings");
-  assert.equal(await page.locator(".ending").count(), 2);
+  assert.equal(await page.locator(".endingList button").count(), 2);
+  await click("ending");
+  await page.waitForSelector(".ending");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".endingList");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

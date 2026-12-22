@@ -1279,8 +1279,6 @@ dialog:has(.detailMap) .actions {
     display: none;
   }
 }
-.ending p {line-height:1.85;margin:12px 0}
-.ending strong {font-size:20px}
 #radioGuide #convoyOrders:empty {display:none}
 #radioGuide [data-do=convoy] {color:#ffe3a3;background:#393125}
 
