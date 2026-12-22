@@ -133,6 +133,8 @@ try {
   await photo("result");
   assert.match(await p.innerText(".epilogue"), /避難列車がベルナ駅/);
   await click("next");
+  assert.equal(await p.innerText(".chronicle h1"), "列車の去った駅");
+  await p.click(".leaveEnding");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /麦畑の交差点/);
   await click("menu");

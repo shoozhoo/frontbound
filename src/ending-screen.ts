@@ -4,10 +4,13 @@ import "./ending-screen.css";
 // Serve just the frames needed for the current ending. The standalone HTML
 // embeds the same assets beside the existing fleet and terrain data.
 type Art = keyof typeof endingArt;
-function picture(key: Art) {
+export function picture(
+  key: string,
+  folder: "endings" | "chronicle" = "endings",
+) {
   return (
-    document.getElementById("ending-" + key)?.textContent ??
-    "./endings/" + key + ".webp"
+    document.getElementById(folder + "-" + key)?.textContent ??
+    "./" + folder + "/" + key + ".webp"
   );
 }
 const covers: Record<Ending, Art> = {
@@ -37,14 +40,58 @@ export function showEnding(
 ) {
   const { title, scenes } = endings[id];
   const destination = archive ? "停戦の記録" : "ステージ選択";
+  showSequence(
+    main,
+    logo,
+    {
+      label: "ENDING　" + id,
+      title: "エンディング　" + title,
+      exit: destination,
+      finish: destination + "へ",
+      ending: true,
+      frames: scenes.map(({ image, place, text }, i) => ({
+        src: picture(image),
+        alt: endingArt[image],
+        label: i ? title : place,
+        heading: i ? place : title,
+        text,
+      })),
+    },
+    leave,
+  );
+}
+
+type Frame = {
+  src: string;
+  alt: string;
+  label: string;
+  heading: string;
+  text: string;
+  map?: string;
+};
+
+export function showSequence(
+  main: HTMLElement,
+  logo: string,
+  sequence: {
+    label: string;
+    title: string;
+    exit: string;
+    finish: string;
+    ending?: boolean;
+    frames: Frame[];
+  },
+  leave: () => void,
+) {
+  const scenes = sequence.frames;
   const root = document.createElement("section");
   root.className = "ending";
   root.tabIndex = -1;
-  root.setAttribute("aria-label", "エンディング　" + title);
+  root.setAttribute("aria-label", sequence.title);
   root.innerHTML = `
     <div class="stills"></div>
-    <div class="endingTop">${logo}<span>ENDING　${id}</span>
-      <button class="leaveEnding">${destination}<i data-lucide="arrow-right"></i></button>
+    <div class="endingTop">${logo}<span>${sequence.label}</span>
+      <button class="leaveEnding">${sequence.exit}<i data-lucide="arrow-right"></i></button>
     </div>
     <div class="endingText" aria-live="polite" aria-atomic="true"></div>
     <div class="endingNav">
@@ -57,11 +104,11 @@ export function showEnding(
   const text = root.querySelector<HTMLElement>(".endingText")!;
   const folio = root.querySelector<HTMLElement>(".folio")!;
   const stills = root.querySelector(".stills")!;
-  const frames = scenes.map(({ image }) => {
+  const frames = scenes.map(({ src, alt }) => {
     const img = new Image();
-    img.alt = endingArt[image];
+    img.alt = alt;
     img.draggable = false;
-    img.src = picture(image);
+    img.src = src;
     stills.append(img);
     return img;
   });
@@ -77,16 +124,14 @@ export function showEnding(
       image.setAttribute("aria-hidden", String(i !== n));
     });
     text.innerHTML = `<div class="endingCaption">
-      <div class="endingLabel">${n ? title : scene.place}</div>
-      <h1>${n ? scene.place : title}</h1>
-      <p>${scene.text}</p></div>`;
+      <div class="endingLabel">${scene.label}</div>
+      <h1>${scene.heading}</h1>
+      <p>${scene.text}</p></div>${scene.map ?? ""}`;
     text.scrollTop = 0;
-    folio.innerHTML = `0${n + 1}<span>${scenes.map((_, i) => `<i class="${i <= n ? "read" : ""}"></i>`).join("")}</span>0${scenes.length}${last ? "<b>完</b>" : ""}`;
+    folio.innerHTML = `0${n + 1}<span>${scenes.map((_, i) => `<i class="${i <= n ? "read" : ""}"></i>`).join("")}</span>0${scenes.length}${last && sequence.ending ? "<b>完</b>" : ""}`;
     if (!n && document.activeElement === previous) root.focus();
     previous.disabled = !n;
-    next.querySelector("span")!.textContent = last
-      ? destination + "へ"
-      : "次へ";
+    next.querySelector("span")!.textContent = last ? sequence.finish : "次へ";
   }
   previous.onclick = () => display(page - 1);
   next.onclick = () =>

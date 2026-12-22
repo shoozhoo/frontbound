@@ -13,13 +13,18 @@ const scenery = ["terrain", "conifers"]
       `<script id="${id}-data" type="application/octet-stream">${readFileSync("dist/" + id + ".png").toString("base64")}</script>`,
   )
   .join("");
-const endingArt = readdirSync("dist/endings")
-  .filter((name) => name.endsWith(".webp"))
-  .map((name) => {
-    const image = readFileSync("dist/endings/" + name).toString("base64");
-    return `<script id="ending-${name.slice(0, -5)}" type="application/octet-stream">data:image/webp;base64,${image}</script>`;
-  })
-  .join("");
+function embedArt(folder) {
+  return readdirSync("dist/" + folder)
+    .filter((name) => name.endsWith(".webp"))
+    .map((name) => {
+      const image = readFileSync("dist/" + folder + "/" + name).toString(
+        "base64",
+      );
+      return `<script id="${folder}-${name.slice(0, -5)}" type="application/octet-stream">data:image/webp;base64,${image}</script>`;
+    })
+    .join("");
+}
+const artwork = embedArt("endings") + embedArt("chronicle");
 const js = read(html.match(/src="([^"]+\.js)"/)[1]).replace(
   /<\/script/gi,
   "<\\/script",
@@ -31,7 +36,7 @@ writeFileSync(
       "</body>",
       () =>
         scenery +
-        endingArt +
+        artwork +
         `<script id="fleet-data" type="application/octet-stream">${readFileSync("dist/fleet.glb").toString("base64")}</script></body>`,
     )
     .replace(/<link rel="stylesheet"[^>]*>/, () => "<style>" + css + "</style>")

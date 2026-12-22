@@ -136,6 +136,11 @@
       this.sites = JSON.parse(decodeURIComponent(stages));
       this.selected = selected;
       this.preview = mode === "preview";
+      if (this.preview && this.sites.length === 2) {
+        const [from, to] = this.sites;
+        const [x, y] = middle(from.xy, to.xy);
+        this.camera = { x, y, angle: 0, zoom: 2.2, labels: false };
+      }
       this.classList.add("geoMap");
       this.innerHTML = `<svg class="geoScene" role="img" aria-label="エルディア共和国全図" xmlns="http://www.w3.org/2000/svg">
      ${landscape("relief" + ++sequence, this.sites)}

@@ -22,7 +22,8 @@ import {
   endings,
   type Ending,
 } from "./ending.ts";
-import { endingList, showEnding } from "./ending-screen";
+import { endingList, picture, showEnding, showSequence } from "./ending-screen";
+import { illustrations, passages } from "./chronicle";
 import { frontOrders, frontRoute } from "./north.ts";
 import { holdSeconds } from "./polder.ts";
 import { captureSeconds, briefing, radius } from "./missions.ts";
@@ -224,6 +225,60 @@ const onBriefMap = () =>
   screen === "prep" && !!view.briefFrame && !dialog.open && !main.inert;
 function openArchive() {
   modal("停戦の記録", endingList(prefs.seenEndings));
+}
+
+function readPassage(replay: boolean) {
+  const from = index === 15 ? 9 : index - 1;
+  const before = stageCode(from),
+    after = stageCode(index);
+  const story = passages[after];
+  if (!story || !unlocked(index)) return;
+  if (!replay) {
+    screen = document.body.className = "cinema";
+    setMusic("menu");
+  }
+  const point = (i: number) => operations[i].location.split("・")[0];
+  const route = `${point(from)} → ${point(index)}`;
+  dialog.classList.remove("debrief");
+  dialog.classList.add("chronicle");
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
+  showSequence(
+    dialog,
+    logo,
+    {
+      title: route,
+      label: `${before} → ${after}`,
+      exit: replay ? "閉じる" : "スキップ",
+      finish: replay ? "作戦地図に戻る" : "作戦概要へ",
+      frames: [
+        {
+          src: picture(before, "chronicle"),
+          alt: illustrations[before],
+          label: `${point(from)}　戦闘後`,
+          heading: story.title,
+          text: story.aftermath,
+        },
+        {
+          src: picture(after, "chronicle"),
+          alt: illustrations[after],
+          label: `${operations[index].day}　${point(index)}`,
+          heading: story.destination,
+          text: story.stakes,
+          map: `<aside class="passageRoute" aria-label="${route}">
+          ${atlas(index, names, "preview", (i) => i === from || i === index)}
+          <span>${route}</span></aside>`,
+        },
+      ],
+    },
+    () => {
+      dialog.close();
+      dialog.classList.remove("chronicle");
+      dialog.replaceChildren();
+      if (!replay) prepare();
+    },
+  );
+  paint();
 }
 
 function playEnding(id: Ending, archive: boolean) {
@@ -437,7 +492,9 @@ function mapOrders() {
     <details class="optionalOrders"><summary>副任務と評価条件</summary>
       <p>${secondary}</p>${endingProgress()}
       <p class="grading">${grading()}</p></details>
-    <details><summary>ここまでの戦況</summary><p>${op.situation}</p></details>
+    <details><summary>ここまでの戦況</summary><p>${op.situation}</p>
+      ${index > 0 && unlocked(index) ? `<button data-do="passage">${icon("book-open")}前の戦いからの経緯を読む</button>` : ""}
+    </details>
     <div class="briefLinks">
       <button data-do="replay">${icon("radio")}無線を読む</button>
       <button data-do="atlas">${icon("map")}全域図を開く</button>
@@ -1706,14 +1763,16 @@ function finish() {
       (ending
         ? `<button data-do="ending" data-ending="${ending}">エンディングへ${icon("chevron-right")}</button>`
         : win && nextStage(index, prefs.campaignStars) !== undefined
-          ? '<button data-do="next">次へ</button>'
+          ? '<button data-do="next">次の戦場へ</button>'
           : ""),
   );
 }
 dialog.oncancel = (e) => {
   e.preventDefault();
   dialog
-    .querySelector<HTMLButtonElement>("[data-do=close],[data-do=resume]")
+    .querySelector<HTMLButtonElement>(
+      "[data-do=close],[data-do=resume],.leaveEnding",
+    )
     ?.click();
 };
 document.addEventListener("click", (e) => {
@@ -1820,10 +1879,12 @@ document.addEventListener("click", (e) => {
       menu();
       break;
     case "next":
-      dialog.close();
       index = nextStage(index, prefs.campaignStars)!;
       stage = stages[index];
-      prepare();
+      readPassage(false);
+      break;
+    case "passage":
+      readPassage(true);
       break;
     case "prepare":
       if (unlocked(index)) prepare();

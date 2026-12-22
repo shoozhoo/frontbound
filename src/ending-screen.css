@@ -353,3 +353,102 @@
     animation: none;
   }
 }
+
+/* Between battles the same reader also opens over an existing briefing. */
+dialog.chronicle {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  line-height: normal;
+}
+.chronicle .endingText {
+  gap: 4vw;
+}
+.chronicle .endingCaption {
+  margin-right: auto;
+  max-width: 38em;
+}
+.chronicle .ending h1 {
+  font-size: clamp(24px, min(4.2vw, 6dvh), 60px);
+  letter-spacing: 0.05em;
+  text-wrap: balance;
+}
+.chronicle .endingLabel {
+  letter-spacing: 0.045em;
+}
+.passageRoute {
+  margin-top: auto;
+  flex: none;
+  width: clamp(180px, 22vw, 340px);
+  text-align: center;
+  color: #eefafa;
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-weight: 600;
+  line-height: 1.5;
+  animation: ending-in 0.4s ease-out;
+}
+.passageRoute .passageMap {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.passageMap .current .rim {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-pulse 2s ease-out infinite;
+}
+@keyframes mark-pulse {
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@media (orientation: portrait) {
+  .chronicle .endingText {
+    flex-direction: column-reverse;
+    gap: 1.6dvh;
+    justify-content: flex-start;
+  }
+  .chronicle .endingCaption {
+    margin: 0;
+    flex: none;
+  }
+  .chronicle .ending h1 {
+    font-size: clamp(23px, 6.6vw, 48px);
+  }
+  .passageRoute {
+    margin: 0;
+    width: 100%;
+    text-align: right;
+  }
+  .passageRoute .passageMap {
+    width: min(43vw, 24dvh);
+    margin: 0 0 5px auto;
+  }
+  .chronicle .stills {
+    height: 55%;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .chronicle .endingText {
+    gap: 2.5vw;
+  }
+  .chronicle .ending h1 {
+    font-size: clamp(19px, 3.6vw, 27px);
+  }
+  .passageRoute {
+    width: min(25vw, 43dvh);
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passageRoute,
+  .passageMap .current .rim {
+    animation: none;
+  }
+}

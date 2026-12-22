@@ -38,7 +38,7 @@ export interface NationalMap extends HTMLElement {
 export function atlas(
   index: number,
   names: string[],
-  mode: "menu" | "detail",
+  mode: "menu" | "detail" | "preview",
   unlocked: (i: number) => boolean,
 ) {
   const points = sites.flatMap((xy, i) => {
@@ -49,7 +49,7 @@ export function atlas(
     )
       return [];
     // Returning to the border and valley, separate the pins at the same site.
-    const offset = index >= 15 && (i === 18 || i === 19);
+    const offset = mode !== "preview" && index >= 15 && (i === 18 || i === 19);
     return [
       {
         index: i,
@@ -61,5 +61,5 @@ export function atlas(
       },
     ];
   });
-  return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
+  return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : mode === "preview" ? "passageMap" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
 }

@@ -200,6 +200,14 @@ try {
   await p.waitForSelector("dialog.debrief[open]");
   assert.match(await p.innerText(".epilogue"), /偵察車を残して退避/);
   await click("next");
+  assert.equal(await p.innerText(".chronicle h1"), "期限より早い発砲");
+  await p.click(".nextEnding");
+  assert.equal(await p.innerText(".chronicle h1"), "最後の列車");
+  assert.equal(
+    await p.innerText(".passageRoute > span"),
+    "アルス国境 → ベルナ",
+  );
+  await p.click(".nextEnding");
   await p.waitForSelector(".setup");
   assert.match(await p.innerText(".operationTitle"), /二度鳴る汽笛/);
   await click("menu");
