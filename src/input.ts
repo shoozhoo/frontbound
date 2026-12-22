@@ -10,23 +10,49 @@ export function preventPageZoom() {
   const cancel = (event: Event) => {
     if (event.cancelable) event.preventDefault();
   };
-  for (const type of ["gesturestart", "gesturechange"])
+  for (const type of [
+    "gesturestart",
+    "gesturechange",
+    "gestureend",
+    "dblclick",
+  ])
     document.addEventListener(type, cancel, options);
 
   let start: Touch | undefined;
   let lastTap: { x: number; y: number; time: number } | undefined;
+  const reset = () => {
+    start = lastTap = undefined;
+  };
+  document.addEventListener("touchcancel", reset, true);
   document.addEventListener(
     "touchstart",
     (event) => {
       if (event.touches.length === 1) {
         start = event.touches[0];
       } else {
-        start = lastTap = undefined;
+        reset();
         cancel(event);
       }
     },
     options,
   );
+  // A drag can finish back at its starting point. Never activate a control
+  // in that case, even when a scroll container has reached its limit.
+  document.addEventListener(
+    "touchmove",
+    (event) => {
+      const point = event.touches[0];
+      if (start && point && moved(start, point)) reset();
+    },
+    { capture: true, passive: true },
+  );
+  function moved(a: Touch, b: Touch) {
+    const threshold =
+      a.target instanceof Element && a.target.closest(".geoMap") ? 5 : 10;
+    return (
+      Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) >= threshold
+    );
+  }
   document.addEventListener(
     "touchend",
     (event) => {
@@ -45,22 +71,25 @@ export function preventPageZoom() {
         !first ||
         !end ||
         event.touches.length ||
-        Math.hypot(first.clientX - end.clientX, first.clientY - end.clientY) >
-          10 ||
+        moved(first, end) ||
         target.closest("input, select, label")
       ) {
         lastTap = undefined;
         return;
       }
-      // A browser can suppress the next synthetic click after a map pan.
-      // Accept a clean toolbar tap directly and cancel its delayed click.
-      const cameraButton = target.closest<HTMLButtonElement>(
-        ".briefCamera button",
+      // WebKit can zoom before a second tap reaches the same element, e.g.
+      // after a stage selection replaces the map. Consume each UI tap and
+      // deliver its click exactly once. Native form controls keep their own UI.
+      const action = target.closest<HTMLElement>(
+        "button, summary, [data-story]",
       );
-      if (cameraButton) {
+      if (
+        !document.body.classList.contains("battle") ||
+        target.closest("dialog")
+      ) {
         lastTap = undefined;
         event.preventDefault();
-        cameraButton.click();
+        action?.click();
         return;
       }
       const { clientX: x, clientY: y } = end;
@@ -74,7 +103,7 @@ export function preventPageZoom() {
       ) {
         // Cancelling the second tap also removes its native click.
         event.preventDefault();
-        target.closest<HTMLElement>("button, [data-story]")?.click();
+        action?.click();
       }
     },
     options,

@@ -44,6 +44,32 @@ try {
     await page.waitForTimeout(350);
     assert.equal(await page.evaluate(() => visualViewport.scale), 1, selector);
   };
+  // Chromium can leave scale at 1 even without a touch handler. Also check
+  // that both native taps were consumed, with one game action per release.
+  const doubleTapUI = async (selector) => {
+    const area = page.locator(selector).first();
+    await area.scrollIntoViewIfNeeded();
+    const box = await area.boundingBox();
+    await page.evaluate(() => {
+      window.tapResults = [];
+      const record = (e) => {
+        window.tapResults.push(e.defaultPrevented);
+        if (window.tapResults.length === 2)
+          document.removeEventListener("touchend", record);
+      };
+      document.addEventListener("touchend", record);
+    });
+    for (let n = 0; n < 2; n++)
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(350);
+    assert.deepEqual(
+      await page.evaluate(() => window.tapResults),
+      [true, true],
+      selector,
+    );
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1, selector);
+  };
+  await doubleTapUI(".stage.selected");
   await pinchPanel(".stage.selected");
   async function scrollHelp() {
     await click("help");
@@ -62,7 +88,14 @@ try {
   await scrollHelp();
   await page.click('.stage[data-i="2"]');
   await click("prepare");
+  await doubleTapUI("[data-story]");
+  assert.equal(await page.innerText("#lineNumber b"), "02");
   await click("brief");
+  await doubleTapUI(".optionalOrders summary");
+  assert.equal(
+    await page.locator(".optionalOrders").evaluate((el) => el.open),
+    false,
+  );
   await click("advance");
   await page.locator('[data-do="plus"][data-i="1"]').click();
   await click("start");
@@ -74,7 +107,6 @@ try {
   assert.equal(await page.innerText("#fastToggle"), "4倍速");
   await scrollHelp();
   await click("objective");
-  await page.waitForTimeout(450);
   // The overscanned terrain may extend beyond the playfield. It must not
   // expand the mobile viewport or change the projection of the other layers.
   async function checkViewport(settled = false, ratio = 1) {
@@ -128,7 +160,7 @@ try {
     );
     await checkViewport(true, ratio);
   };
-  await checkViewport(true);
+  await settle();
   // A transient offscreen child or focus change must not scroll the battle
   // along with the page, even while the simulation is paused.
   const scrollY = await page.evaluate(() => {
