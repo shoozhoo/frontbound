@@ -13,6 +13,7 @@ try {
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   const click = (key) => page.click('[data-do="' + key + '"]');
   await click("prepare");
+  await page.click(".chronicle .leaveEnding");
   await page.waitForSelector(".setup");
   await page.clock.install();
   await click("start");

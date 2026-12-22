@@ -14,6 +14,7 @@ try {
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   const click = (key) => page.click('[data-do="' + key + '"]');
   await click("prepare");
+  await page.click(".chronicle .leaveEnding");
   await click("start");
   await page.keyboard.press("Home");
   await page.waitForTimeout(480);

@@ -50,6 +50,7 @@ try {
   await photo("home-wide");
   await size(1366, 820);
   await click("prepare");
+  await p.click(".chronicle .leaveEnding");
   await p.waitForSelector(".setup");
   await click("brief", 0);
   await photo("brief");

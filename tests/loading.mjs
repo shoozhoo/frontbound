@@ -21,6 +21,7 @@ try {
   const prepare = page.locator("[data-do=prepare]");
   const pos = await prepare.boundingBox();
   await prepare.tap();
+  await page.tap(".chronicle .leaveEnding");
   await page.touchscreen.tap(pos.x + 10, pos.y + 12);
   assert.ok(await loader.isVisible());
   assert.match(await loader.innerText(), /途絶えた通信/);

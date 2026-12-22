@@ -42,6 +42,7 @@ try {
     });
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   await click("prepare");
+  await page.click(".chronicle .leaveEnding");
   await page.waitForSelector(".setup");
   await page.clock.install();
   await startFixedBattle(page);

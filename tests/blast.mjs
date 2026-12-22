@@ -13,6 +13,7 @@ try {
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   await page.click("[data-do=prepare]");
+  await page.click(".chronicle .leaveEnding");
   await page.waitForSelector(".setup");
   const t = new Date("2026-01-01T00:00:00Z");
   await page.clock.install({ time: t });

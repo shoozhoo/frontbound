@@ -70,17 +70,19 @@ type Frame = {
   map?: string;
 };
 
+export type Sequence = {
+  label: string;
+  title: string;
+  exit: string;
+  finish: string;
+  ending?: boolean;
+  frames: Frame[];
+};
+
 export function showSequence(
   main: HTMLElement,
   logo: string,
-  sequence: {
-    label: string;
-    title: string;
-    exit: string;
-    finish: string;
-    ending?: boolean;
-    frames: Frame[];
-  },
+  sequence: Sequence,
   leave: () => void,
 ) {
   const scenes = sequence.frames;

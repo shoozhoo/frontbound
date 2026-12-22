@@ -10,7 +10,9 @@
 
 [ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage01/summary.jpg)　・　[無線](docs/stage01/story.jpg)　・　[第7監視所と進入路](docs/stage01/outpost.jpg)　・　[作戦地図](docs/stage01/brief.jpg)　・　[敵の予想進路の動画](docs/stage01/forecast.mp4)　・　[初遭遇](docs/stage01/contact.jpg)　・　[森を登る歩兵](docs/stage01/climb.jpg)　・　[森の木の階段](docs/stage01/slope.jpg)　・　[斜面を横から見る](docs/stage01/side.jpg)　・　[帰路の選択](docs/stage01/choice.jpg)　・　[東の巡回路](docs/stage01/trail.jpg)
 
-「01 途絶えた通信」を選び、ブリーフィングから出撃します。固定配備は歩兵2班と偵察車1台。追加予算100で歩兵1班または偵察車1台を加えられます。制限時間は10分です。
+初めて「01 途絶えた通信」を選んだら、「オープニングへ」で序章を開きます。挿絵とともに、両国が国境を行き来していた頃から第7監視所の通信が途絶える朝までを5場面で描きます。「第1戦へ」または「スキップ」で作戦概要へ進みます。次回からは直接ブリーフィングへ進めます。戦績のある人も、ステージ選択の第1章にある「序章を読む」で見返せます。
+
+固定配備は歩兵2班と偵察車1台。追加予算100で歩兵1班または偵察車1台を加えられます。制限時間は10分です。
 
 1. 偵察車を選んで「故障車へ」を押し、初遭遇で時間が止まったら「歩兵を選択」→「故障車へ」→「再開」と進めます。
 2. 見張りを倒したら「歩兵1班を選択」→「監視所へ」。監視所で4秒間、通信記録を回収します。故障車のそばに別の歩兵を8秒止めておくと味方の偵察車を修理できます。
@@ -269,6 +271,7 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 | 本編02の追加戦力と守備配分の比較（各12回） | `node --experimental-strip-types tests/second-stage-balance.mjs` |
 | 本編02の国全図からの出撃、信号復旧、発車、第3戦への進行と侵入による敗北、成績保存 | `node tests/second-stage.mjs` |
 | 本編01の帰路比較（各12回、最初の記録班が倒れた時点で集計を打ち切り） | `node --experimental-strip-types tests/first-stage-balance.mjs` |
+| 序章の5場面と6画面サイズ、第1戦への移行、既存セーブでの再読 | `node tests/opening.mjs` |
 | 本編01の初遭遇、修理、街道・小道の帰還、再挑戦と成績保存 | `node tests/first-stage.mjs` |
 | ステージ一覧の縦スクロール、終章パネルの切り替え、進路の解放と出撃 | `node tests/stage-selection.mjs` |
 | 国全図の番号選択、ズーム・回転、地名、スマホ操作、作戦地図集の分岐 | `node tests/atlas.mjs` |

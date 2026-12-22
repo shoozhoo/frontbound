@@ -1386,6 +1386,7 @@ dialog:has(.detailMap) .actions {
 .courseHeading h2 { flex: 1; margin: 0; }
 .menu .archive { font-size: 12px; color: #ffdc93; padding: 0 9px; gap: 5px; }
 .menu .archive svg { width: 16px; }
+.menu .cards h2 .archive { order: 1; min-height: 44px; }
 .menu .dispatch strong { white-space: nowrap; }
 
 /* The rear sheet has an exposed title and a full-height, tappable edge. */

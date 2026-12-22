@@ -9,6 +9,7 @@ export const prefs = {
   campaignStars: Array<number>(20).fill(0),
   secondaryWins: [] as string[],
   seenEndings: [] as Ending[],
+  seenOpening: false,
   volume: [55, 65, 20],
 };
 let legacyScores = {};

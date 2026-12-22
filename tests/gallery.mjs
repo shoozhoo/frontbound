@@ -183,6 +183,7 @@ try {
   await page.click("dialog [data-do=close]");
   await page.setViewportSize({ width: 1152, height: 720 });
   await page.click("[data-do=prepare]");
+  await page.click(".chronicle .leaveEnding");
   await page.click("[data-do=advance]");
   await page.click('article [data-do=inspect][data-i="0"]');
   assert.equal(

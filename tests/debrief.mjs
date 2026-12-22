@@ -22,6 +22,7 @@ try {
   await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   await p.click('.stage[data-i="0"]');
   await go("prepare");
+  await p.click(".chronicle .leaveEnding");
   await p.waitForSelector(".setup");
   await go("advance");
   await go("plus", 0);

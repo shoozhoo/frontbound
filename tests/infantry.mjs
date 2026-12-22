@@ -16,6 +16,7 @@ try {
       .click();
   await p.click('.stage[data-i="0"]');
   await click("prepare");
+  await p.click(".chronicle .leaveEnding");
   await p.waitForSelector(".setup");
   await p.screenshot({ path: "/tmp/rt-prep0.jpg", quality: 94 });
   await p.clock.install();

@@ -31,6 +31,7 @@ try {
   await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   await button("stage", 0).click();
   await button("prepare").click();
+  await page.click(".chronicle .leaveEnding");
   await page.waitForSelector(".inStory .episode");
   await shot("tower");
   await button("brief", 0).click();

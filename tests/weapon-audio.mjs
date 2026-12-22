@@ -40,6 +40,7 @@ try {
   await click("settings");
   await click("close");
   await click("prepare");
+  await page.click(".chronicle .leaveEnding");
   await click("nextLine");
   await click("nextLine");
   await click("brief");

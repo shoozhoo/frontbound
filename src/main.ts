@@ -22,8 +22,14 @@ import {
   endings,
   type Ending,
 } from "./ending.ts";
-import { endingList, picture, showEnding, showSequence } from "./ending-screen";
-import { illustrations, passages } from "./chronicle";
+import {
+  endingList,
+  picture,
+  showEnding,
+  showSequence,
+  type Sequence,
+} from "./ending-screen";
+import { illustrations, opening, passages } from "./chronicle";
 import { frontOrders, frontRoute } from "./north.ts";
 import { holdSeconds } from "./polder.ts";
 import { captureSeconds, briefing, radius } from "./missions.ts";
@@ -227,25 +233,59 @@ function openArchive() {
   modal("停戦の記録", endingList(prefs.seenEndings));
 }
 
+// Players with progress from before the prologue can replay it voluntarily.
+const needsOpening = () =>
+  !prefs.seenOpening && !prefs.campaignStars.some(Boolean);
+
+function readChapter(sequence: Sequence, replay: boolean) {
+  if (screen === "result") {
+    screen = document.body.className = "cinema";
+    setMusic("menu");
+  }
+  dialog.classList.remove("debrief");
+  dialog.classList.add("chronicle");
+  dialog.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
+  showSequence(dialog, logo, sequence, () => {
+    dialog.close();
+    dialog.classList.remove("chronicle");
+    dialog.replaceChildren();
+    if (!replay) {
+      if (index === 0) {
+        prefs.seenOpening = true;
+        save();
+      }
+      prepare();
+    }
+  });
+  paint();
+}
+
+function readOpening(replay: boolean) {
+  readChapter(
+    {
+      title: "序章　国境の朝",
+      label: "序章",
+      exit: replay ? "閉じる" : "スキップ",
+      finish: replay ? "一覧に戻る" : "第1戦へ",
+      frames: opening.map(({ image, ...frame }) => ({
+        ...frame,
+        src: picture(image, "chronicle"),
+      })),
+    },
+    replay,
+  );
+}
+
 function readPassage(replay: boolean) {
   const from = index === 15 ? 9 : index - 1;
   const before = stageCode(from),
     after = stageCode(index);
   const story = passages[after];
   if (!story || !unlocked(index)) return;
-  if (!replay) {
-    screen = document.body.className = "cinema";
-    setMusic("menu");
-  }
   const point = (i: number) => operations[i].location.split("・")[0];
   const route = `${point(from)} → ${point(index)}`;
-  dialog.classList.remove("debrief");
-  dialog.classList.add("chronicle");
-  dialog.scrollTop = 0;
-  if (!dialog.open) dialog.showModal();
-  showSequence(
-    dialog,
-    logo,
+  readChapter(
     {
       title: route,
       label: `${before} → ${after}`,
@@ -271,14 +311,8 @@ function readPassage(replay: boolean) {
         },
       ],
     },
-    () => {
-      dialog.close();
-      dialog.classList.remove("chronicle");
-      dialog.replaceChildren();
-      if (!replay) prepare();
-    },
+    replay,
   );
-  paint();
 }
 
 function playEnding(id: Ending, archive: boolean) {
@@ -314,7 +348,11 @@ function chapterRows() {
       const rows = Array.from({ length: chapter === 2 ? 4 : 3 }, (_, n) =>
         stageRow(start + n),
       );
-      return `<h2>第${chapter + 1}章　${title}</h2>${rows.join("")}`;
+      const prologue =
+        chapter === 0 && !needsOpening()
+          ? `<button class="archive" data-do="opening">${icon("book-open")}序章を読む</button>`
+          : "";
+      return `<h2>第${chapter + 1}章　${title}${prologue}</h2>${rows.join("")}`;
     })
     .join("");
 }
@@ -394,7 +432,9 @@ function selectStage(i: number, panelTap = false) {
   selected.classList.add("selected");
   selected.setAttribute("aria-current", "step");
   const action = $<HTMLButtonElement>('[data-do="prepare"]');
-  action.innerHTML = `<span>${stageCode(i)}　${stage.name}</span>ブリーフィングへ${icon("arrow-right")}`;
+  const destination =
+    i === 0 && needsOpening() ? "オープニングへ" : "ブリーフィングへ";
+  action.innerHTML = `<span>${stageCode(i)}　${stage.name}</span>${destination}${icon("arrow-right")}`;
   $(".stats").innerHTML =
     `<div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div>`;
   $(".theatre").innerHTML =
@@ -1886,8 +1926,12 @@ document.addEventListener("click", (e) => {
     case "passage":
       readPassage(true);
       break;
+    case "opening":
+      readOpening(true);
+      break;
     case "prepare":
-      if (unlocked(index)) prepare();
+      if (index === 0 && needsOpening()) readOpening(false);
+      else if (unlocked(index)) prepare();
       break;
     case "retry":
       dialog.close();

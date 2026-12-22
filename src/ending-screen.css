@@ -376,8 +376,12 @@ dialog.chronicle {
 }
 .chronicle .ending h1 {
   font-size: clamp(24px, min(4.2vw, 6dvh), 60px);
+  line-height: 1.48;
   letter-spacing: 0.05em;
   text-wrap: balance;
+}
+.chronicle .ending p {
+  white-space: pre-line;
 }
 .chronicle .endingLabel {
   letter-spacing: 0.045em;
