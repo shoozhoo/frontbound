@@ -57,12 +57,18 @@ try {
   await size(1366, 820);
   await click("prepare");
   await p.waitForSelector(".setup");
-  assert.match(await p.innerText("#message"), /ベルナ駅/);
+  const summary = await p.innerText("#message");
+  assert.match(summary, /ベルナ駅/);
+  assert.match(summary, /北部の住民.*南.*避難列車/);
+  assert.match(summary, /二度目の汽笛.*3分間.*線路の分岐/);
   await photo("summary");
   await click("nextLine");
   assert.equal(await p.innerText("#shotName"), "ベルナ駅");
   await photo("story");
   await click("brief", 0);
+  assert.match(await p.innerText(".orderLead"), /駅を出ても.*分岐を守れ/);
+  assert.match(await p.textContent(".mapOrders"), /残り1分で自動発車/);
+  assert.match(await p.textContent(".optionalOrders"), /二度目の汽笛.*信号所/);
   await photo("brief");
   await click("advance");
   await click("plus", 2);
@@ -79,7 +85,7 @@ try {
   };
   await click("start");
   await p.clock.fastForward(32);
-  assert.match(await p.innerText("#radioGuide"), /ベルナ駅/);
+  assert.match(await p.innerText("#radioGuide"), /ベルナ駅.*住民/);
   await photo("battle");
   await size(390, 844);
   await skip(0.2);
@@ -131,7 +137,11 @@ try {
   await skip(7);
   await p.waitForSelector(".debrief[open]");
   await photo("result");
-  assert.match(await p.innerText(".epilogue"), /避難列車がベルナ駅/);
+  assert.match(
+    await p.innerText(".epilogue"),
+    /住民.*避難列車がベルナ駅.*分岐を通過/,
+  );
+  assert.match(await p.innerText(".epilogue"), /北部病院.*救急車/);
   await click("next");
   assert.equal(await p.innerText(".chronicle h1"), "列車の去った駅");
   await p.click(".leaveEnding");

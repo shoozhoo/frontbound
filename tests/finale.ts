@@ -292,6 +292,7 @@ test("14B northern checkpoint requires both banks and a recapture forfeits the b
   enemy[0].hp = 10;
   place(enemy[0], { x: 80, z: 80 });
   assert.deepEqual(g.world.map.bridges, [49]);
+  assert.match(f.guidance, /旧救護所A・B/);
   place(team[0], z[2]);
   g.mission.tick(g, 10);
   assert.equal(z[2].owner, 1);
@@ -300,6 +301,7 @@ test("14B northern checkpoint requires both banks and a recapture forfeits the b
   z[0].owner = 1;
   g.mission.tick(g, 0.1);
   z[0].owner = z[1].owner = 0;
+  assert.match(f.guidance, /北の検問所を制圧せよ/);
   g.mission.tick(g, 5);
   assert.equal(g.result, "勝利");
   assert.equal(f.bonus, false);

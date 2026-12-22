@@ -201,9 +201,10 @@ try {
   await p.waitForSelector("dialog.debrief[open]");
   assert.match(await p.innerText(".epilogue"), /偵察車を残して退避/);
   await click("next");
-  assert.equal(await p.innerText(".chronicle h1"), "期限より早い発砲");
+  assert.equal(await p.innerText(".chronicle h1"), "回答を待たずに");
   await p.click(".nextEnding");
   assert.equal(await p.innerText(".chronicle h1"), "最後の列車");
+  assert.match(await p.innerText(".chronicle p"), /ベルナ駅.*住民.*南.*線路/);
   assert.equal(
     await p.innerText(".passageRoute > span"),
     "アルス国境 → ベルナ",

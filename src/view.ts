@@ -1629,10 +1629,10 @@ export class View {
       draw(
         p,
         rail.whistles === 2
-          ? "二度目の汽笛　発車"
+          ? "二度目の汽笛　分岐を通過"
           : this.game.elapsed >= finalPush
             ? "避難列車　進行中"
-            : "ベルナ駅　避難列車",
+            : "ベルナ駅　住民が乗車中",
         "#ffdc81",
         this.span < 390 ? 45 : 20,
       );

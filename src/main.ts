@@ -2411,7 +2411,7 @@ function frame(now: number) {
         view.span = Math.max(225, (view.hud.width / view.hud.height) * 185);
         const rail = game.mission.railway;
         view.focus(rail?.points ?? game.mission.crossroads!.exit);
-        main.innerHTML = `<div id="departure"><strong>${rail ? "二度目の汽笛" : "麦畑の交差点"}</strong><span>${rail ? "ベルナ駅　避難列車発車" : game.mission.crossroads?.millSafe ? "風車前　救急車通過" : "南の農道　救急車通過"}</span><button data-do="debrief">戦果へ</button></div>`;
+        main.innerHTML = `<div id="departure"><strong>${rail ? "二度目の汽笛" : "麦畑の交差点"}</strong><span>${rail ? "ベルナ駅　住民を乗せた避難列車が南へ" : game.mission.crossroads?.millSafe ? "風車前　救急車通過" : "南の農道　救急車通過"}</span><button data-do="debrief">戦果へ</button></div>`;
         view.draw();
       } else if (game.effects.some((e) => e.blastSize)) {
         main.inert = true;

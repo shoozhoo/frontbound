@@ -635,6 +635,12 @@
   }
 }
 @media (max-height: 650px) and (orientation: portrait) {
+  .overview .chapter {
+    letter-spacing: 0.04em;
+  }
+  .overview .chapter i {
+    display: none;
+  }
   .overview .episode h1 {
     font-size: 26px;
     margin: 0;

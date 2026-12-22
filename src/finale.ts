@@ -265,7 +265,7 @@ export class Finale {
     if (this.canFinish) return "主任務達成。残りを待つか、帰還を確定。";
     switch (this.code) {
       case "11A":
-        return "地上部隊で両班に接触。集合所まで護衛。";
+        return "地上部隊をAとBへ。誘導車が動き出したら集合所まで護衛せよ。";
       case "12A":
         if (s.started)
           return held(this.zones[0])
@@ -297,17 +297,17 @@ export class Finale {
         return "観測所と峠口を維持。連絡所にも注意。";
       case "12B":
         return s.gate < 0
-          ? "先に取った関所に友軍が向かう。"
+          ? "先に取った関所へ偵察車3台が出発する。2台を北口まで守れ。"
           : this.zones[s.gate].label + "経由で北口へ。";
       case "13B":
-        return "北で第12小隊と合流。待機指示も可能。";
+        return "北の合流点に自軍と第12小隊を集め、敵を円から追い出せ。";
       case "14B":
-        return s.gate < 0 || this.locked(this.zones[2])
-          ? "両救護所を確保して検問所へ。"
-          : "北の検問所を制圧。";
+        return this.locked(this.zones[2])
+          ? "旧救護所A・Bを両方確保すると、北の検問所を制圧できます。"
+          : "両岸を守りながら、北の検問所を制圧せよ。";
       default:
         return s.loaded
-          ? "監視所と検問所を維持。帰還路を守る。"
+          ? "監視所と検問所を確保して放送。南の帰還路の防衛は副任務。"
           : "歩兵班を監視所Aへ。";
     }
   }
