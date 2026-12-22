@@ -221,7 +221,10 @@
             };
           this.append(hit);
         }
-        return { g, hit, title, label, xy, id, place, name };
+        const spacing = Math.min(
+          ...this.sites.filter((s) => s.id !== id).map((s) => length(s.xy, xy)),
+        );
+        return { g, hit, title, label, xy, id, place, name, spacing };
       });
       if (!this.preview) {
         this.insertAdjacentHTML(
@@ -285,6 +288,8 @@
       const c = this.camera;
       c.angle = Math.atan2(Math.sin(c.angle), Math.cos(c.angle));
       const s = (this.scale = Math.min(w / 760, h / 590) * c.zoom);
+      const overview = this.mode === "menu" && w > 1.5 * h && s < 0.41;
+      this.classList.toggle("overview", overview);
       const pad = 1 - 0.84 / c.zoom;
       // Keep a part of the country reachable, including when turning the map.
       c.x = clip(c.x, 380 - 364 * pad, 380 + 364 * pad);
@@ -350,6 +355,8 @@
       for (const n of this.nodes) {
         const [x, y] = this.project(...n.xy);
         const active = n.id === this.selected;
+        // Keep the selected number above nearby points on the compact map.
+        if (active && overview && n.g.nextSibling) n.g.parentNode.append(n.g);
         n.g.setAttribute("transform", `translate(${x} ${y})`);
         n.g.classList.toggle("current", active);
         n.g.classList.toggle("branch", n.id.length > 2);
@@ -361,7 +368,11 @@
         if (n.hit) {
           n.hit.style.left = x + "px";
           n.hit.style.top = y + "px";
-          n.hit.style.width = n.hit.style.height = 2 * r + 10 + "px";
+          // A neighbouring tap target must not cover the centre of this point.
+          const size = overview
+            ? Math.min(2 * r + 10, n.spacing * s * 1.4)
+            : 2 * r + 10;
+          n.hit.style.width = n.hit.style.height = size + "px";
           n.hit.hidden = x < 0 || x > w || y < 0 || y > h;
           n.hit.setAttribute("aria-current", String(active));
         }

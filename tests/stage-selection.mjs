@@ -54,6 +54,47 @@ try {
   assert.equal(await cards.locator(".stage").count(), 10);
   assert.equal(await cards.locator("h2").count(), 3);
   assert.equal(await cards.locator(".coursePanel").count(), 0);
+  const map = page.locator(".country.large");
+  const scrollLayout = (top) =>
+    cards.evaluate(async (list, top) => {
+      list.scrollTop = top;
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      const box = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      return {
+        map: box(".country.large").height,
+        list: list.clientHeight,
+        range: list.scrollHeight - list.clientHeight,
+        row: box(".stage").top,
+        action: box("[data-do=prepare]").top,
+      };
+    }, top);
+  for (const [width, height] of [
+    [320, 568],
+    [768, 1024],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const start = await scrollLayout(0);
+    const midway = await scrollLayout(32);
+    const end = await scrollLayout(start.range);
+    assert.ok(Math.abs(start.row - midway.row - 32) < 1);
+    assert.ok(Math.abs(end.range - start.range) <= 1);
+    assert.equal(start.action, end.action);
+    if (width < height) {
+      assert.ok(start.map > midway.map && midway.map > end.map);
+      assert.ok(end.map >= 139 && end.list > start.list + 40);
+      assert.ok(Math.abs(start.map - end.map - (end.list - start.list)) <= 1);
+    } else {
+      assert.equal(start.map, end.map);
+      assert.equal(start.list, end.list);
+    }
+    assert.deepEqual(await scrollLayout(0), start);
+  }
+  await photo("expanded");
   const area = await cards.boundingBox();
   const session = await page.context().newCDPSession(page);
   const touch = (type, f) =>
@@ -65,9 +106,28 @@ try {
   for (let n = 8; n > 1; n--) await touch("touchMove", n / 10);
   await touch("touchEnd");
   await page.waitForFunction(
-    () => document.querySelector(".cards").scrollTop > 50,
+    (height) => document.querySelector(".cards").clientHeight > height + 50,
+    area.height,
   );
   assert.equal(await page.evaluate(() => scrollY), 0);
+  await atEnd();
+  await photo("compact");
+  assert.ok(
+    await map.locator(".mapPoint").evaluateAll((points) =>
+      points.every((point) => {
+        const r = point.getBoundingClientRect();
+        return (
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) ===
+          point
+        );
+      }),
+    ),
+  );
+  await map.locator('[data-map="plus"]').tap();
+  const zoom = await map.evaluate((el) => el.camera.zoom);
+  assert.ok(zoom > 1);
+  await scrollLayout(0);
+  assert.equal(await map.evaluate((el) => el.camera.zoom), zoom);
   await loadProgress(page, Array(10).fill(2));
   await page.locator('.stage[data-i="9"]').tap();
   await photo("locked");

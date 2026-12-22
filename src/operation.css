@@ -86,9 +86,6 @@
   .theatre {
     inset: 65px 5% calc(28vh + 150px);
   }
-  .country.large {
-    width: min(100%, 128cqh);
-  }
 }
 @media (max-height: 360px) {
   .menu header,
@@ -909,12 +906,32 @@ body:not(.mapBrief) [data-do="jumpBrief"],
 }
 @media (orientation: portrait) and (max-width: 1024px) {
   .menu main {
+    --map-height: min(calc((98dvh - 75px) * .39), calc(92vw * 590 / 760));
+    --collapse: clamp(0px, var(--stage-scroll, 0px),
+      calc(var(--map-height) - clamp(140px, 19dvh, 220px)));
     display: grid;
-    grid-template-rows: minmax(0, 39fr) minmax(0, 61fr);
+    grid-template-rows: calc(var(--map-height) - var(--collapse)) minmax(0, 1fr);
     gap: 10px;
     padding: 65px 4% 2dvh;
   }
   .menu .theatre { position: static; grid-row: 1; }
+  .menu .country.large { width: 100%; height: 100%; }
+  .menu .overview .site:not(.current) :is(.rim, .pinNumber) { display: none; }
+  .menu .overview .site:not(.current) .pin { r: 3.5px; }
+  /* Leave the southern route clear of the toolbar on short maps. */
+  @container (min-aspect-ratio: 3/2) and (max-height: 188px) {
+    .menu .country .geoControls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      right: 4px;
+      bottom: 4px;
+      gap: 0;
+      padding: 2px;
+    }
+    .menu .country .geoControls button { width: 32px; height: 31px; }
+    .menu .country .geoControls [data-map="labels"] { grid-column: span 2; width: 100%; }
+    .menu .country .compass { translate: calc(66px - 100cqw) 0; }
+  }
 }
 
 #radioGuide.broadcastGuide { width: 324px; }
@@ -1282,7 +1299,7 @@ dialog:has(.detailMap) .actions {
 #radioGuide #convoyOrders:empty {display:none}
 #radioGuide [data-do=convoy] {color:#ffe3a3;background:#393125}
 
-/* Keep the atlas and sortie action stationary while the campaign scrolls. */
+/* Keep the sortie action stationary while the campaign scrolls. */
 .menu .campaign {
   inset: calc(clamp(60px, 10vh, 92px) + 2dvh) auto 3.5dvh var(--pad);
   width: clamp(328px, 31vw, 484px);
@@ -1485,6 +1502,9 @@ dialog:has(.detailMap) .actions {
 @media (max-width: 1024px) and (orientation: portrait) {
   .menu .campaign { position: static; grid-row: 2; width: auto; }
   .menu .campaign h1 { display: none; }
+  /* Offset the taller viewport so rows track the finger and the scroll
+     range stays constant even when the list barely overflows. */
+  .menu .cards { padding-top: calc(1px + var(--collapse)); }
 }
 @media (max-height: 570px) {
   .menu .campaign { top: 64px; bottom: 7px; }

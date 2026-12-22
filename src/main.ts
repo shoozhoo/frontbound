@@ -311,6 +311,11 @@ function menu() {
  <button class="primary" data-do="prepare"></button></section>
  <aside class="theatre"></aside>
  <footer>${best(9) ? '<span class="route"></span>' : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
+  const cards = $(".cards");
+  const syncMapHeight = () =>
+    main.style.setProperty("--stage-scroll", cards.scrollTop + "px");
+  syncMapHeight();
+  cards.addEventListener("scroll", syncMapHeight);
   selectStage(index);
 }
 
@@ -348,7 +353,7 @@ function selectStage(i: number, panelTap = false) {
   }
   paint();
   main.querySelector<NationalMap>(".country.large")?.restore(camera, true);
-  // Only scroll the stage list. Never move the page or the map controls.
+  // Keep the selected stage in view without scrolling the page.
   const viewport = cards.getBoundingClientRect(),
     row = selected.getBoundingClientRect();
   if (i === 9 && best(9)) {
