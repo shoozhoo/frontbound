@@ -907,31 +907,44 @@ body:not(.mapBrief) [data-do="jumpBrief"],
 @media (orientation: portrait) and (max-width: 1024px) {
   .menu main {
     --map-height: min(calc((98dvh - 75px) * .39), calc(92vw * 590 / 760));
-    --collapse: clamp(0px, var(--stage-scroll, 0px),
-      calc(var(--map-height) - clamp(140px, 19dvh, 220px)));
     display: grid;
-    grid-template-rows: calc(var(--map-height) - var(--collapse)) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 10px;
     padding: 65px 4% 2dvh;
   }
-  .menu .theatre { position: static; grid-row: 1; }
-  .menu .country.large { width: 100%; height: 100%; }
-  .menu .overview .site:not(.current) :is(.rim, .pinNumber) { display: none; }
-  .menu .overview .site:not(.current) .pin { r: 3.5px; }
-  /* Leave the southern route clear of the toolbar on short maps. */
-  @container (min-aspect-ratio: 3/2) and (max-height: 188px) {
-    .menu .country .geoControls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      right: 4px;
-      bottom: 4px;
-      gap: 0;
-      padding: 2px;
-    }
-    .menu .country .geoControls button { width: 32px; height: 31px; }
-    .menu .country .geoControls [data-map="labels"] { grid-column: span 2; width: 100%; }
-    .menu .country .compass { translate: calc(66px - 100cqw) 0; }
+  .menu .theatre {
+    position: static;
+    grid-row: 1;
+    min-height: clamp(140px, 19dvh, 220px);
+    height: calc(var(--map-height) - var(--fold, 0px));
   }
+  .menu .country.large { width: 100%; height: 100%; overflow: clip; }
+  /* Keep the projection, labels and their tap targets on one fixed canvas. */
+  .menu .country .geoPlane {
+    height: var(--map-height);
+    transform-origin: top center;
+    transform: scale(var(--map-scale, 1));
+    will-change: transform;
+  }
+  .menu .country .geoScene { overflow: visible; }
+  .menu .country .site:not(.current) :is(.rim, text) {
+    opacity: clamp(0, (var(--map-scale, 1) * var(--map-zoom, 1) - .64) * 6, 1);
+  }
+  .menu .country .scaleBar path { transform: scaleX(var(--map-scale, 1)); }
+  .menu .country .compass { transform: translate(30px, 30px); }
+  .menu .country .scaleBar { transform: translate(13px, calc(100% - 12px)); }
+  /* Use the same controls at both ends of the scroll. */
+  .menu .country .geoControls {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    right: 4px;
+    top: 5px;
+    bottom: auto;
+    gap: 0;
+    padding: 2px;
+  }
+  .menu .country .geoControls button { width: 32px; height: 31px; }
+  .menu .country .geoControls [data-map="labels"] { grid-column: span 2; width: 100%; }
 }
 
 #radioGuide.broadcastGuide { width: 324px; }
@@ -1505,7 +1518,7 @@ dialog:has(.detailMap) .actions {
   .menu .campaign h1 { display: none; }
   /* Offset the taller viewport so rows track the finger and the scroll
      range stays constant even when the list barely overflows. */
-  .menu .cards { padding-top: calc(1px + var(--collapse)); }
+  .menu .cards { padding-top: calc(1px + var(--fold, 0px)); }
 }
 @media (max-height: 570px) {
   .menu .campaign { top: 64px; bottom: 7px; }

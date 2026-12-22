@@ -386,6 +386,35 @@ function finalChapter() {
     <div class="courseDeck">${coursePanels(front)}</div>`;
 }
 
+// The list moves one pixel per pixel scrolled. Ease the map to a stop
+// over twice its travel, without a time-based animation lagging behind touch.
+function bindStageScroll() {
+  const cards = $(".cards"),
+    theatre = $(".theatre"),
+    plane = $(".theatre .geoPlane");
+  if (!cards || !plane) return;
+  const full = parseFloat(getComputedStyle(plane).height);
+  const minimum = parseFloat(getComputedStyle(theatre).minHeight);
+  const travel = minimum > 0 ? Math.max(0, full - minimum) : 0;
+  let previous = -1;
+  function update() {
+    const t = travel
+      ? Math.min(1, Math.max(0, cards.scrollTop) / (2 * travel))
+      : 0;
+    if (t === previous) return;
+    previous = t;
+    const fold = travel * t * (2 - t);
+    theatre.style.setProperty("--fold", fold + "px");
+    theatre.style.setProperty(
+      "--map-scale",
+      String(travel ? 1 - fold / full : 1),
+    );
+    cards.style.setProperty("--fold", fold + "px");
+  }
+  cards.onscroll = travel ? update : null;
+  update();
+}
+
 function menu() {
   mountBriefMap(false);
   $("#forecast")?.remove();
@@ -404,12 +433,8 @@ function menu() {
  <button class="primary" data-do="prepare"></button></section>
  <aside class="theatre"></aside>
  <footer>${best(9) ? '<span class="route"></span>' : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
-  const cards = $(".cards");
-  const syncMapHeight = () =>
-    main.style.setProperty("--stage-scroll", cards.scrollTop + "px");
-  syncMapHeight();
-  cards.addEventListener("scroll", syncMapHeight);
   selectStage(index);
+  bindStageScroll();
 }
 
 function selectStage(i: number, panelTap = false) {
@@ -865,6 +890,7 @@ function syncBattleViewport() {
   style.setProperty("--battle-height", viewport.height + "px");
 }
 function resize() {
+  if (screen === "menu") return bindStageScroll();
   if (screen !== "prep" && screen !== "battle") return;
   syncBattleViewport();
   $("#forecast")?.remove();

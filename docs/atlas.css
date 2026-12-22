@@ -211,3 +211,17 @@ ridgeline-atlas.geoMap {
     display: none;
   }
 }
+.geoMap .geoPlane {
+  position: relative;
+  height: 100%;
+}
+.geoMap .geoKey {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.geoMap .mapPoint {
+  transition: none;
+}

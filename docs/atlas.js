@@ -121,7 +121,7 @@
     camera = initial();
     connectedCallback() {
       if (!this.observer) this.build();
-      this.observer.observe(this);
+      this.observer.observe(this.plane);
       this.draw();
     }
     disconnectedCallback() {
@@ -160,6 +160,19 @@
         return el;
       };
       this.scene = this.querySelector(".geoScene");
+      this.plane = this;
+      if (mode === "menu") {
+        // The legend and controls stay at screen size when the list scrolls.
+        this.plane = document.createElement("div");
+        this.plane.className = "geoPlane";
+        this.prepend(this.plane);
+        this.plane.append(this.scene);
+        const key = make(this, "svg", { class: "geoKey", "aria-hidden": true });
+        key.append(
+          this.querySelector(".compass"),
+          this.querySelector(".scaleBar"),
+        );
+      }
       this.terrain = this.querySelector(".terrain");
       this.terrain
         .querySelector("image")
@@ -224,7 +237,7 @@
               this.camera.zoom = Math.max(this.camera.zoom, 2);
               this.focusSite(xy);
             };
-          this.append(hit);
+          this.plane.append(hit);
         }
         const spacing = Math.min(
           ...this.sites.filter((s) => s.id !== id).map((s) => length(s.xy, xy)),
@@ -287,14 +300,17 @@
       ];
     }
     draw() {
-      const w = (this.w = this.clientWidth),
-        h = (this.h = this.clientHeight);
+      const w = (this.w = this.plane.clientWidth),
+        h = (this.h = this.plane.clientHeight);
       if (!w || !h) return;
+      const folding =
+        this.mode === "menu" &&
+        getComputedStyle(this.plane).getPropertyValue("--map-height") !== "";
       const c = this.camera;
+      if (this.mode === "menu")
+        this.plane.style.setProperty("--map-zoom", c.zoom);
       c.angle = Math.atan2(Math.sin(c.angle), Math.cos(c.angle));
       const s = (this.scale = Math.min(w / 760, h / 590) * c.zoom);
-      const overview = this.mode === "menu" && w > 1.5 * h && s < 0.41;
-      this.classList.toggle("overview", overview);
       const pad = 1 - 0.84 / c.zoom;
       // Keep a part of the country reachable, including when turning the map.
       c.x = clip(c.x, 380 - 364 * pad, 380 + 364 * pad);
@@ -315,13 +331,16 @@
       const r = this.preview
         ? 6
         : clip(s * 13, tiny ? 6.5 : compact ? 7.5 : 10, 15);
-      const font = clip(12 * s + 2, compact ? 11 : 12, 16);
+      const minFont = folding ? (tiny ? 13 : 15) : compact ? 11 : 12;
+      const font = clip(12 * s + 2, minFont, 16);
       const ctrlWidth = this.controls?.offsetWidth || 0,
         ctrlHeight = this.controls?.offsetHeight || 0;
       const taken = [
-        [w - ctrlWidth - 15, h - ctrlHeight - 14, w, h],
+        folding
+          ? [w - ctrlWidth - 9, 0, w, ctrlHeight + 10]
+          : [w - ctrlWidth - 15, h - ctrlHeight - 14, w, h],
         [0, h - 38, 100, h],
-        [w - 67, 0, w, 66],
+        folding ? [0, 0, 60, 60] : [w - 67, 0, w, 66],
       ];
       this.capital.setAttribute(
         "transform",
@@ -361,29 +380,32 @@
         const [x, y] = this.project(...n.xy);
         const active = n.id === this.selected;
         // Keep the selected number above nearby points on the compact map.
-        if (active && overview && n.g.nextSibling) n.g.parentNode.append(n.g);
+        if (active && folding && n.g.nextSibling) n.g.parentNode.append(n.g);
         n.g.setAttribute("transform", `translate(${x} ${y})`);
         n.g.classList.toggle("current", active);
         n.g.classList.toggle("branch", n.id.length > 2);
-        n.g.setAttribute("font-size", Math.max(8, r * 0.92));
-        n.g.children[0].setAttribute("r", r + 3.5);
-        n.g.children[1].setAttribute("r", r);
-        n.g.children[2].setAttribute("y", r * 0.32);
+        const radius = active && folding ? Math.max(11, r) : r;
+        n.g.setAttribute("font-size", Math.max(8, radius * 0.92));
+        n.g.children[0].setAttribute("r", radius + 3.5);
+        n.g.children[1].setAttribute("r", radius);
+        n.g.children[2].setAttribute("y", radius * 0.32);
         n.title.style.display = n.label.style.display = "none";
         if (n.hit) {
           n.hit.style.left = x + "px";
           n.hit.style.top = y + "px";
           // A neighbouring tap target must not cover the centre of this point.
-          const size = overview
+          const size = folding
             ? Math.min(2 * r + 10, n.spacing * s * 1.4)
             : 2 * r + 10;
           n.hit.style.width = n.hit.style.height = size + "px";
-          n.hit.hidden = x < 0 || x > w || y < 0 || y > h;
+          // The scaled plane exposes more of the terrain at both sides.
+          n.hit.hidden = y < 0 || y > h || (!folding && (x < 0 || x > w));
           n.hit.setAttribute("aria-current", String(active));
         }
         if (x < -r || x > w + r || y < -r || y > h + r) continue;
-        taken.push([x - r - 4, y - r - 4, x + r + 4, y + r + 4]);
-        const position = { n, x, y, active };
+        const pad = radius + 4;
+        taken.push([x - pad, y - pad, x + pad, y + pad]);
+        const position = { n, x, y, active, radius };
         if (active) visible.unshift(position);
         else visible.push(position);
       }
@@ -413,7 +435,7 @@
       }
       const labels = c.labels;
       const shown = new Set();
-      for (const { n, x, y, active } of visible) {
+      for (const { n, x, y, active, radius } of visible) {
         if (
           !labels ||
           shown.has(n.place) ||
@@ -435,8 +457,8 @@
               subtitle ? n.name.length * (size - 2) : 0,
             ) + 9;
           const height = subtitle ? 2 * size + 7 : size + 6;
-          const d = r + 6 + width / 2,
-            t = r + 6 + height / 2;
+          const d = radius + 6 + width / 2,
+            t = radius + 6 + height / 2;
           const offsets = [
             [sign * d, 0],
             [-sign * d, 0],
@@ -519,8 +541,11 @@
     }
     bindGestures() {
       const local = (e) => {
-        const box = this.getBoundingClientRect();
-        return [e.clientX - box.left, e.clientY - box.top];
+        const box = this.plane.getBoundingClientRect();
+        return [
+          ((e.clientX - box.left) * this.w) / box.width,
+          ((e.clientY - box.top) * this.h) / box.height,
+        ];
       };
       const points = this.pointers;
       this.oncontextmenu = (e) => e.preventDefault();

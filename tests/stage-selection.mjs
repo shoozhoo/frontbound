@@ -94,6 +94,60 @@ try {
     }
     assert.deepEqual(await scrollLayout(0), start);
   }
+  // A slow drag, a reversal and a return to the top must use the same
+  // projection. Moving the list must never re-lay out labels or tap targets.
+  const drag = await cards.evaluate(async (list) => {
+    const el = (s) => document.querySelector(".country.large " + s);
+    const box = (s) => el(s).getBoundingClientRect();
+    let changes = 0;
+    const observer = new MutationObserver(
+      (records) => (changes += records.length),
+    );
+    observer.observe(el(".geoPlane"), {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    });
+    const frames = [];
+    for (const y of [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 160, 64, 0]) {
+      list.scrollTop = y;
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      const pin = box(".site.current .pin");
+      const hit = box('.mapPoint[aria-current="true"]');
+      frames.push({
+        y: list.scrollTop,
+        row: list.querySelector(".stage").getBoundingClientRect().top,
+        height: box(".geoPlane").height,
+        toolbar: box(".geoControls").toJSON(),
+        compass: box(".compass").toJSON(),
+        error: Math.hypot(
+          pin.x + pin.width / 2 - hit.x - hit.width / 2,
+          pin.y + pin.height / 2 - hit.y - hit.height / 2,
+        ),
+      });
+    }
+    observer.disconnect();
+    return { changes, frames };
+  });
+  assert.equal(drag.changes, 0);
+  const first = drag.frames[0];
+  let previousStep = 32;
+  for (const [i, frame] of drag.frames.entries()) {
+    assert.ok(Math.abs(first.row - frame.row - frame.y) < 1);
+    assert.ok(frame.error < 1);
+    assert.deepEqual(frame.toolbar, first.toolbar);
+    assert.deepEqual(frame.compass, first.compass);
+    const same = drag.frames.find((f) => f.y === frame.y);
+    assert.ok(Math.abs(frame.height - same.height) < 0.1);
+    if (i > 0 && frame.y > drag.frames[i - 1].y) {
+      const step = drag.frames[i - 1].height - frame.height;
+      assert.ok(step >= 0 && step <= previousStep + 0.1);
+      previousStep = step;
+    }
+  }
+  assert.ok(first.height - drag.frames[9].height > 100 && previousStep < 1);
   await photo("expanded");
   const area = await cards.boundingBox();
   const session = await page.context().newCDPSession(page);
@@ -123,6 +177,21 @@ try {
       }),
     ),
   );
+  // Pinch/wheel anchors must stay under the pointer on the scaled map.
+  const anchor = map.locator(".mapPoint").nth(4);
+  const center = async () => {
+    const box = await anchor.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const [x, y] = await center();
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -140);
+  await page.waitForFunction(
+    () => document.querySelector(".country.large").camera.zoom > 1.2,
+  );
+  await scrollLayout(await cards.evaluate((list) => list.scrollTop));
+  const [u, v] = await center();
+  assert.ok(Math.hypot(x - u, y - v) < 2);
   await map.locator('[data-map="plus"]').tap();
   const zoom = await map.evaluate((el) => el.camera.zoom);
   assert.ok(zoom > 1);
