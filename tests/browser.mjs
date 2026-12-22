@@ -54,6 +54,11 @@ try {
     "08",
     "09",
     "10",
+    "11A",
+    "12A",
+    "13A",
+    "14A",
+    "15A",
   ]);
   assert.deepEqual(
     await page.locator(".site .mapText").allTextContents(),
@@ -93,7 +98,7 @@ try {
       .evaluateAll((items) =>
         items.map((el) => el.querySelectorAll(".gold").length),
       ),
-    [0, 2, 1, 3, 0, 0, 0, 0, 0, 0],
+    [0, 2, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   );
   assert.doesNotMatch(
     await page.textContent(".cards"),
@@ -120,6 +125,8 @@ try {
           (footer.top >= box(".dispatch").bottom &&
             footer.left >= box("[data-do=prepare]").right),
         stars: [...document.querySelectorAll(".stage")].every((card) => {
+          if (card.disabled)
+            return !!card.querySelector(".lucide-lock-keyhole");
           const stars = card.querySelectorAll(".stars svg");
           const rect = card.getBoundingClientRect();
           return (

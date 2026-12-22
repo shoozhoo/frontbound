@@ -55,6 +55,8 @@ try {
   for (const i of process.env.END_ONLY
     ? []
     : [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]) {
+    if (!(await page.locator('.stage[data-i="' + i + '"]').count()))
+      await click("course", i < 15 ? 10 : 15);
     await click("stage", i);
     const code = campaign[i].en;
     await page.waitForSelector('.stage.selected[data-i="' + i + '"]');

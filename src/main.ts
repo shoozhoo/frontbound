@@ -236,34 +236,110 @@ function endingPanel(id: Ending) {
     "</section>"
   );
 }
+const courses = { A: "最後の峠", B: "反転攻勢" };
+type Course = keyof typeof courses;
+const courseStart = (course: Course) => (course === "A" ? 10 : 15);
+const courseAt = (i: number): Course => (i < 15 ? "A" : "B");
+
+function stageRow(i: number) {
+  const code = stageCode(i),
+    playable = unlocked(i);
+  return `<button data-do="stage" data-i="${i}" class="stage storyStage" ${playable ? "" : "disabled"}>
+    <strong>${code}</strong><div><span class="stageName">${names[i]}${prefs.secondaryWins.includes(code) ? " ✓" : ""}</span><em>${stages[i].theme.split("・")[0]}</em></div>
+    ${playable ? stars(best(i)) : icon("lock-keyhole")}</button>`;
+}
+
+function coursePanels(front: Course) {
+  return (["A", "B"] as const)
+    .map((route) => {
+      const start = courseStart(route),
+        active = front === route;
+      const progress = unlocked(start)
+        ? `副任務 ${completed(route, prefs)} / 4`
+        : icon("lock-keyhole") + "未解放";
+      return `<div class="coursePanel ${active ? "front" : "back"}" data-course="${route}">
+      <button class="courseHandle" data-do="course" data-i="${start}" aria-pressed="${active}">
+        <strong>${route}</strong> ${courses[route]}<span>${progress}</span>
+        ${active ? "" : `<span class="courseRail" aria-hidden="true"><span>${route}${icon("chevron-right")}</span></span>`}
+      </button>
+      ${active ? `<div class="courseStages">${Array.from({ length: 5 }, (_, n) => stageRow(start + n)).join("")}</div>` : ""}
+    </div>`;
+    })
+    .join("");
+}
+
 function menu() {
-  const camera = main.querySelector<NationalMap>(".country.large")?.camera;
   $("#forecast")?.remove();
   setBattleMusic();
   screen = document.body.className = "menu";
-  stage = stages[index];
+  const front = index >= 10 ? courseAt(index) : unlocked(15) ? "B" : "A";
+  const chapters = ["国境の朝", "避難路の確保", "北部合同反撃"];
   main.innerHTML = `<header>${logo}${options.replace("<nav>", '<nav><button data-do="inspect" data-i="1" aria-label="機体図鑑">' + icon("box") + "<span>機体図鑑</span></button>")}</header>
  <section class="campaign">
- ${best(9) ? `<div class="routes"><button data-do="stage" data-i="9" aria-pressed="${index < 10}">第1〜10戦</button><button data-do="stage" data-i="10" aria-pressed="${index >= 10 && index < 15}">A 最後の峠</button><button data-do="stage" data-i="15" aria-pressed="${index >= 15}" ${unlocked(15) ? "" : "disabled"}>${unlocked(15) ? "B 反転攻勢" : "B 🔒"}</button></div>` : `<small>最後の峠　/　${index < 3 ? "第1章　国境の朝" : index < 6 ? "第2章　避難路の確保" : "第3章　北部合同反撃"}</small><h1>ステージ選択</h1>`}
- ${index >= 10 ? `<p class="routeHint">第11〜14戦の副任務　${completed(index < 15 ? "A" : "B", prefs)} / 4</p>` : ""}
- <div class="cards">${stages
-   .map((s, i) =>
-     (index < 10 ? i < 10 : index < 15 ? i >= 10 && i < 15 : i >= 15)
-       ? `<button data-do="stage" data-i="${i}" class="stage storyStage ${index === i ? "selected" : ""}" ${unlocked(i) ? "" : "disabled"}>
- <strong>${stageCode(i)}</strong><div><span class="stageName">${s.name}${prefs.secondaryWins.includes(stageCode(i)) ? " ✓" : ""}</span><em>${s.theme.split("・")[0]}</em></div>${unlocked(i) ? stars(best(i)) : icon("lock-keyhole")}</button>`
-       : "",
-   )
-   .join("")}</div>
- ${best(9) && index < 10 && !unlocked(15) ? '<div class="routeHint">B解放　7〜9戦か8〜10戦をすべて大勝</div>' : ""}
- ${prefs.seenEndings.length && index >= 10 ? `<button class="archive" data-do="endings">停戦の記録　${prefs.seenEndings.length} / 4</button>` : ""}
- <div class="stats"><div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div></div>
- <button class="primary" data-do="prepare">ブリーフィングへ${icon("arrow-right")}</button></section>
- <aside class="theatre"><div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
+ <h1>ステージ選択</h1>
+ <div class="cards" role="region" aria-label="ステージ一覧" tabindex="0">
+ ${Array.from({ length: 10 }, (_, i) => (i % 3 === 0 && i < 9 ? `<h2>第${i / 3 + 1}章　${chapters[i / 3]}</h2>` : "") + stageRow(i)).join("")}
+ <div class="courseHeading"><h2>終章　<span>第11〜15戦</span></h2>
+ ${prefs.seenEndings.length ? `<button class="archive" data-do="endings">${icon("book-open")}停戦の記録　${prefs.seenEndings.length} / 4</button>` : ""}</div>
+ <div class="courseDeck">${coursePanels(front)}</div>
+ </div>
+ <div class="stats"></div>
+ <button class="primary" data-do="prepare"></button></section>
+ <aside class="theatre"></aside>
+ <footer>${best(9) ? '<span class="route"></span>' : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
+  selectStage(index);
+}
+
+function selectStage(i: number, panelTap = false) {
+  const camera = main.querySelector<NationalMap>(".country.large")?.camera;
+  const cards = $(".cards");
+  const deck = $(".courseDeck");
+  const front = $(".coursePanel.front").dataset.course;
+  if (i >= 10 && front !== courseAt(i)) {
+    deck.innerHTML = coursePanels(courseAt(i));
+    if (panelTap)
+      deck
+        .querySelector<HTMLButtonElement>(".front .courseHandle")!
+        .focus({ preventScroll: true });
+  }
+  index = i;
+  stage = stages[index];
+  const selected = $<HTMLButtonElement>(`.cards .stage[data-i="${i}"]`);
+  const previous = cards.querySelector(".selected");
+  previous?.classList.remove("selected");
+  previous?.removeAttribute("aria-current");
+  selected.classList.add("selected");
+  selected.setAttribute("aria-current", "step");
+  const action = $<HTMLButtonElement>('[data-do="prepare"]');
+  action.disabled = !unlocked(index);
+  action.innerHTML = action.disabled
+    ? icon("lock-keyhole") +
+      (index < 15 ? "第10戦クリアで解放" : "第10戦クリア＋第7〜10戦で3連続大勝")
+    : `<span>${stageCode(i)}　${stage.name}</span>ブリーフィングへ${icon("arrow-right")}`;
+  $(".stats").innerHTML =
+    `<div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div>`;
+  $(".theatre").innerHTML =
+    `<div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
  ${atlas(index, names, "menu")}
- <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div></aside>
- <footer>${best(9) ? `<span class="route">進路　${(index >= 10 ? index >= 15 : frontRoute(prefs.campaignStars) === "B") ? "B 反転攻勢" : "A 最後の峠"}</span>` : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
+ <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div>`;
+  if (best(9)) {
+    const route =
+      index >= 10 ? courseAt(index) : frontRoute(prefs.campaignStars);
+    $("footer .route").textContent =
+      `${unlocked(courseStart(route)) ? "進路" : "未解放"}　${route} ${courses[route]}`;
+  }
   paint();
   main.querySelector<NationalMap>(".country.large")?.restore(camera, true);
+  // Only scroll the stage list. Never move the page or the map controls.
+  const viewport = cards.getBoundingClientRect(),
+    row = selected.getBoundingClientRect();
+  if (row.top < viewport.top || row.bottom > viewport.bottom) {
+    if (i >= 10 && deck.offsetHeight <= cards.clientHeight)
+      cards.scrollTop = cards.scrollHeight;
+    else
+      cards.scrollTop +=
+        row.top - viewport.top - (viewport.height - row.height) / 2;
+  }
 }
 // Give the browser a paint opportunity before each synchronous WebGL/terrain task.
 function afterPaint() {
@@ -1643,11 +1719,14 @@ document.addEventListener("click", (e) => {
           .join(""),
       );
       break;
+    case "course": {
+      // Preserve the chapter position where possible. Locked panels are preview-only.
+      const corresponding = i + (index < 10 ? 0 : index % 5);
+      selectStage(unlocked(corresponding) ? corresponding : i, true);
+      break;
+    }
     case "stage":
-      if (unlocked(i)) {
-        index = i;
-        menu();
-      }
+      if (unlocked(i)) selectStage(i);
       break;
     case "menu":
       if (screen === "battle") clearBattle();
@@ -1661,7 +1740,7 @@ document.addEventListener("click", (e) => {
       prepare();
       break;
     case "prepare":
-      prepare();
+      if (unlocked(index)) prepare();
       break;
     case "retry":
       dialog.close();

@@ -10,20 +10,6 @@
   border-bottom: 1px solid #a2dbde24;
   height: clamp(60px, 10vh, 92px);
 }
-.menu .campaign {
-  top: 53%;
-  width: clamp(328px, 30vw, 484px);
-}
-.menu .stage {
-  min-height: clamp(65px, 10.4vh, 106px);
-}
-.menu .campaign small {
-  font-size: 11px;
-}
-.menu .stage em {
-  margin-top: 7px;
-  letter-spacing: 0.09em;
-}
 .theatre {
   position: absolute;
   inset: 12% 4.5% 5% max(39%, 375px);
@@ -69,36 +55,8 @@
   inset: auto 4.5% 1% auto;
 }
 @media (max-height: 650px) {
-  .menu .campaign {
-    top: 55%;
-  }
-  .menu .campaign small,
   .menu footer {
     display: none;
-  }
-  .menu .cards {
-    gap: 6px;
-  }
-  .menu .stats {
-    margin: 10px 0;
-  }
-  .menu h1 {
-    margin: 0 0 10px;
-    font-size: 24px;
-  }
-  .menu .stage {
-    min-height: clamp(43px, 13vh, 68px);
-  }
-  .menu .stage em {
-    font-size: 10px;
-    margin-top: 2px;
-  }
-  .menu .stage div {
-    font-size: 15px;
-  }
-  .menu .primary {
-    min-height: 42px;
-    font-size: 15px;
   }
   .theatre {
     inset: 15% 3% 3% max(42%, 365px);
@@ -112,59 +70,18 @@
   }
 }
 @media (max-width: 770px) and (orientation: landscape) {
-  .menu .campaign {
-    left: 3vw;
-    width: 43vw;
-  }
   .theatre {
     left: 49%;
   }
-  .menu .stats svg {
-    display: none;
-  }
-  .menu .stats div {
-    gap: 3px;
-    white-space: nowrap;
-  }
-  .menu .stage {
-    padding: 0 4%;
-    gap: 4%;
-  }
-  .menu .stage div {
-    padding-left: 4%;
-  }
 }
-@media (max-width: 770px) and (orientation: portrait) {
+@media (max-width: 1024px) and (orientation: portrait) {
   .menu header {
     height: 60px;
   }
-  .menu .campaign {
-    inset: auto 5% 3%;
-    width: auto;
-    transform: none;
-  }
-  .menu .campaign small,
   .menu footer,
   .menu .dispatch,
   .menu .mapHeading {
     display: none;
-  }
-  .menu .stage {
-    min-height: clamp(49px, 8.2vh, 82px);
-  }
-  .menu .cards {
-    gap: 6px;
-  }
-  .menu h1 {
-    font-size: 22px;
-    margin: 0 0 8px;
-  }
-  .menu .primary {
-    min-height: 46px;
-    font-size: 16px;
-  }
-  .menu .stats {
-    margin: 12px 0;
   }
   .theatre {
     inset: 65px 5% calc(28vh + 150px);
@@ -172,24 +89,8 @@
   .country.large {
     width: min(100%, 128cqh);
   }
-  .menu .stage em {
-    font-size: 10px;
-    margin-top: 3px;
-  }
 }
 @media (max-height: 360px) {
-  .menu h1 {
-    display: none;
-  }
-  .menu .campaign {
-    top: 58%;
-  }
-  .menu .stage {
-    min-height: 40px;
-  }
-  .menu .stats {
-    margin: 7px 0;
-  }
   .menu header,
   .prep header {
     height: 50px;
@@ -555,22 +456,6 @@ dialog.debrief {
   }
 }
 @media (max-width: 370px) {
-  .menu .stats div {
-    gap: 2px;
-  }
-  .menu .stage {
-    padding: 0 3%;
-    gap: 3%;
-  }
-  .menu .stage div {
-    padding-left: 4%;
-  }
-  .menu .stats {
-    font-size: 11px;
-  }
-  .menu .stage div {
-    font-size: 14px;
-  }
   .debrief .actions button {
     font-size: 12px;
     padding: 0 6px;
@@ -603,17 +488,6 @@ dialog.debrief {
   }
 }
 
-.menu .stage {
-  min-height: clamp(40px, 7.3vh, 80px);
-  padding: 0 4%;
-  gap: 4%;
-}
-.menu .stage em {
-  margin-top: 3px;
-}
-.menu .storyStage strong {
-  color: #ffdc93;
-}
 .epilogue,
 .campaignReport {
   margin: 16px 0;
@@ -705,9 +579,6 @@ dialog.debrief {
   }
 }
 @media (orientation: portrait) and (max-width: 770px) {
-  .menu .stage {
-    min-height: clamp(44px, 6.35vh, 73px);
-  }
 
   .battle:has(#radioGuide):has(#objectives):has(#planning) #notice {
     bottom: 168px;
@@ -716,19 +587,6 @@ dialog.debrief {
   }
 }
 @media (max-height: 520px) {
-  .menu .stage {
-    min-height: 34px;
-    height: clamp(30px, 9.5dvh, 47px);
-  }
-  .menu .campaign {
-    top: 57%;
-  }
-  .menu .stage em {
-    display: none;
-  }
-  .menu h1 {
-    display: none;
-  }
   #radioGuide {
     font-size: 11px;
     max-width: 246px;
@@ -776,32 +634,6 @@ dialog.debrief {
   #radioGuide.railGuide button {
     padding-inline: 3px;
   }
-  .menu .cards {
-    gap: 4px;
-  }
-  .menu .stage {
-    min-height: 0;
-    height: clamp(26px, calc((100dvh - 165px) / 7), 60px);
-  }
-  .menu .stats {
-    margin: 6px 0;
-  }
-  .menu .primary {
-    min-height: 38px;
-  }
-}
-@media (orientation: landscape) and (max-height: 355px) {
-  .menu .campaign {
-    top: 54px;
-    transform: none;
-  }
-  .menu .stage {
-    height: calc((100dvh - 150px) / 7);
-    min-height: 22px;
-  }
-  .menu .stage div {
-    font-size: 13px;
-  }
 }
 #income {
   justify-content: space-between;
@@ -832,11 +664,6 @@ dialog.debrief {
   .battle:has(.wheatGuide) #objectives button {
     padding-inline: 3px;
     font-size: 11px;
-  }
-}
-@media (orientation: portrait) and (max-width: 770px) and (max-height: 700px) {
-  .menu .stage em {
-    display: none;
   }
 }
 
@@ -884,17 +711,14 @@ dialog.debrief {
   #radioGuide.evacGuide { max-width: 270px; }
   #radioGuide.evacGuide button { padding-inline: 3px; }
 }
-@media (orientation: portrait) and (max-width: 770px) {
-  .menu .stage { min-height: clamp(30px,4.35dvh,52px); }
+@media (orientation: portrait) and (max-width: 1024px) {
   .menu main {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 9px;
-    padding: 65px 5% 2dvh;
+    grid-template-rows: minmax(0, 39fr) minmax(0, 61fr);
+    gap: 10px;
+    padding: 65px 4% 2dvh;
   }
   .menu .theatre { position: static; grid-row: 1; }
-  .menu .campaign { position: static; grid-row: 2; }
-  .menu h1 { display: none; }
 }
 
 #radioGuide.broadcastGuide { width: 324px; }
@@ -921,13 +745,6 @@ dialog.debrief {
   #radioGuide.polderGuide { width: 247px; }
 }
 
-/* Ten operations: keep the map and sortie action on screen together. */
-.menu .cards { gap: clamp(4px,.67dvh,9px); }
-.menu .stage { min-height: clamp(36px,5.4dvh,65px); }
-.menu .stage .stars { line-height: 0; }
-.menu .campaign h1 { margin: 3px 0 10px; font-size: clamp(23px,3.6dvh,40px); }
-.menu .stage em { font-size:11px; margin-top:1px; }
-.menu .stats { margin: 1.6dvh 0; }
 .menu .route { color: var(--mint); letter-spacing: .02em; margin-right: 10px; }
 .landing {
   display:flex; justify-content:space-between; align-items:center;
@@ -940,46 +757,11 @@ dialog.debrief {
 .frontOrder strong {color:#ffdc93;}
 .frontOrder p { white-space:pre-line; margin:5px 0; }
 .frontOrder small {letter-spacing:0;}
-@media (max-height:700px) {
-  .menu .stage em {display:none}
-  .menu .stage { min-height:clamp(29px,5.3dvh,38px); }
-}
-@media (orientation: portrait) and (max-width:770px), (max-height:520px) {
-  .menu .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
-  .menu .stage { min-height:clamp(34px,6dvh,58px); height:auto; padding: 0 4%; gap:4%; }
-  .menu .stage strong { font-size:16px; }
-  .menu .stage div { font-size:clamp(11px,3.1vw,13px);padding:0;letter-spacing:0; }
-  .menu .stage em { font-size:9px;letter-spacing:0; }
-}
-@media (orientation:landscape) and (max-height:520px) {
-  .menu .campaign {top:calc(50% + 26px);transform:translateY(-50%);}
-  .menu .stage {min-height:clamp(28px,calc((100dvh - 173px)/5),54px);}
-  .menu .stage div {font-size:clamp(10px,1.85vw,13px);}
-  .menu .stage em { display:none; }
-}
-@media (orientation: portrait) and (max-width: 520px), (max-height: 520px) {
-  .menu .stage {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-content: center;
-    gap: 2px 4%;
-  }
-  .menu .stage strong { grid-row: 1 / 3; }
-  .menu .stage div { display: contents; line-height: 1.1; }
-  .menu .stageName { grid-column: 2 / -1; }
-  .menu .stage em { margin: 0; }
-  .menu .stage .stars { gap: 2px; }
-  .menu .stage .stars .lucide { width: 12px; height: 12px; }
-}
-@media (max-height: 355px) {
-  .menu .stage { row-gap: 1px; }
-  .menu .stage .stars .lucide { width: 10px; height: 10px; }
-}
 @media (max-width:430px){
   .battle:has(.northGuide) #objectives {max-width:calc(100vw - 10px);flex-wrap:wrap;}
   .battle:has(.northGuide) #objectives button {padding-inline:3px;font-size:10px;}
 }
-.menu footer .route { width:auto; height:auto; background:none; }
+.menu footer .route { position:static; width:auto; height:auto; background:none; }
 @media (orientation:portrait) and (max-height:620px) {
   .battle:has(.northGuide) #map { width:92px; height:92px; }
   .battle:has(#planning:not([hidden])) #radioGuide.northGuide p { display:none; }
@@ -1301,16 +1083,232 @@ dialog:has(.detailMap) .actions {
     display: none;
   }
 }
-.menu .routes {display:flex;gap:4px;margin-bottom:8px}
-.menu .routes button,.menu .archive {flex:1; min-height:36px; padding:4px; font-size:clamp(11px,1.6dvh,14px);white-space:nowrap}
-.menu .routes [aria-pressed=true] {background:#174341;color:var(--mint);border-color:var(--mint)}
-.menu .archive {width:100%;margin-top:8px;color:#ffdc93}
-.menu .routeHint {font-size:12px;margin:5px 0;color:var(--mint)}
-.menu .campaign:has(.routes) .cards {max-height:calc(84dvh - 185px);overflow-y:auto;touch-action:pan-y}
 .ending p {line-height:1.85;margin:12px 0}
 .ending strong {font-size:20px}
 #radioGuide #convoyOrders:empty {display:none}
 #radioGuide [data-do=convoy] {color:#ffe3a3;background:#393125}
-@media (orientation:portrait) and (max-width:770px) {
- .menu .campaign:has(.routes) .cards {max-height:30dvh}
+
+/* Keep the atlas and sortie action stationary while the campaign scrolls. */
+.menu .campaign {
+  inset: calc(clamp(60px, 10vh, 92px) + 2dvh) auto 3.5dvh var(--pad);
+  width: clamp(328px, 31vw, 484px);
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+}
+.menu .campaign h1 {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 3.3dvh, 36px);
+}
+.menu .cards {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #50787e #081822;
+  container-type: size;
+  overflow-anchor: none;
+  padding: 1px 7px 8px 1px;
+}
+.cards h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a2c7ca;
+  font-size: 13px;
+  letter-spacing: .09em;
+  margin: 13px 0 3px;
+}
+.cards h2:first-child { margin-top: 0; }
+.cards h2::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.menu .stage {
+  backdrop-filter: none;
+  min-height: clamp(54px, 6.9dvh, 74px);
+  gap: 4%;
+  padding: 4px 4%;
+}
+.menu .stage strong {
+  font-size: clamp(19px, 6.7cqw, 30px);
+  color: #ffdc93;
+}
+.menu .stage div {
+  font-size: clamp(14px, 4.6cqw, 20px);
+  padding-left: 4%;
+  letter-spacing: .025em;
+}
+.menu .stage em { margin-top: 1px; font-size: 11px; }
+.menu .stars { line-height: 0; gap: 3px; }
+.menu .stars .lucide { width: clamp(12px, 4cqw, 17px); height: auto; }
+.menu .stats {
+  margin: clamp(7px, 1.5dvh, 16px) 0;
+  flex: none;
+}
+.menu .primary {
+  font-size: clamp(13px, 4cqw, 17px);
+  letter-spacing: 0;
+  padding: 0 4%;
+  min-height: clamp(46px, 6.7dvh, 64px);
+  gap: 5px;
+  flex: none;
+}
+.menu .primary span {
+  flex: 1;
+  text-align: left;
+  font-size: .95em;
+  white-space: nowrap;
+}
+.menu .primary svg { position: static; width: 19px; height: 19px; }
+.menu .primary:disabled { background: #223946; color: #d0dee5; }
+.courseHeading { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.courseHeading h2 { flex: 1; margin: 0; }
+.menu .archive { font-size: 12px; color: #ffdc93; padding: 0 9px; gap: 5px; }
+.menu .archive svg { width: 16px; }
+.menu .dispatch strong { white-space: nowrap; }
+
+/* The rear sheet has an exposed title and a full-height, tappable edge. */
+.courseDeck {
+  --edge: 44px;
+  --handle: clamp(44px, 11cqh, 48px);
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--handle) 0;
+}
+.coursePanel {
+  --accent: #72f1d9;
+  --ink: #174140;
+  --rim: #428980;
+  width: calc(100% - var(--edge));
+  background: var(--ink);
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+}
+.coursePanel[data-course="B"] {
+  --accent: #ffda92;
+  --ink: #483922;
+  --rim: #a17b42;
+  margin-left: auto;
+}
+.coursePanel.front {
+  z-index: 1;
+  position: relative;
+  box-shadow: 0 3px 18px #0009;
+  background: linear-gradient(165deg, var(--ink), #0b1e2a 75%);
+}
+.coursePanel.back {
+  position: absolute;
+  inset: 0 0 12px;
+  background: repeating-linear-gradient(135deg, #0001 0 6px, transparent 6px 9px), var(--ink);
+}
+.menu .courseHandle {
+  width: 100%;
+  min-height: var(--handle);
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  padding: 0 12px;
+  font-size: clamp(14px, 4.4cqw, 19px);
+}
+.courseHandle strong {
+  font: 900 italic 23px Arial, sans-serif;
+}
+.courseHandle > span {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: 12px;
+  gap: 5px;
+}
+.courseHandle svg { width: 15px; height: 15px; }
+.menu .courseHandle:active { transform: none; }
+.coursePanel.back .courseHandle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.coursePanel.back:hover { border-color: var(--accent); }
+.courseHandle .courseRail {
+  position: absolute;
+  width: var(--edge);
+  bottom: 0;
+  top: var(--handle);
+  left: 0;
+  flex-direction: column;
+  justify-content: center;
+  font: italic 800 21px Arial, sans-serif;
+}
+.courseRail > span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: sticky;
+  top: 10px;
+  bottom: 10px;
+  gap: 4px;
+}
+[data-course="B"] .courseRail { left: auto; right: 0; }
+[data-course="B"] .courseRail svg { transform: rotate(180deg); }
+.courseStages { display: grid; padding: 0 7px 8px; gap: 5px; }
+.menu .courseStages .stage {
+  min-height: clamp(44px, calc((100cqh - 140px) / 5), 65px);
+  padding-inline: 3%;
+  gap: 3%;
+}
+.menu .courseStages .stage strong {
+  font-size: clamp(15px, 5cqw, 22px);
+  color: var(--accent);
+}
+.menu .courseStages .stage div { font-size: clamp(13px, 4.1cqw, 18px); line-height: 1.18; }
+.menu .courseStages .stage:disabled strong { color: #91a8af; }
+.menu .courseStages .stage.selected { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
+[data-course="B"] .stage.selected { background: #47391d; }
+@media (prefers-reduced-motion: no-preference) {
+  .courseDeck .front { animation: raiseCourse .2s ease-out; }
+  @keyframes raiseCourse { from { transform: translateY(-8px); opacity: .7; } }
+}
+@media (max-width: 1000px) and (orientation: landscape) {
+  .menu .campaign { left: 3%; width: 43%; }
+  .menu .theatre { left: 49%; }
+}
+@media (max-width: 1024px) and (orientation: portrait) {
+  .menu .campaign { position: static; grid-row: 2; width: auto; }
+  .menu .campaign h1 { display: none; }
+}
+@media (max-height: 570px) {
+  .menu .campaign { top: 64px; bottom: 7px; }
+  .menu .campaign h1, .menu .stage em { display: none; }
+  .menu .stage, .menu .courseStages .stage { min-height: 44px; }
+  .menu .dispatch { gap: 6px; }
+  .menu .dispatch b { font-size: 10px; letter-spacing: 0; }
+  .menu .dispatch strong { padding-left: 6px; font-size: 11px; }
+  .menu .stats { margin: 6px 0; }
+  .menu .theatre { top: 64px; }
+}
+@media (max-height: 360px) {
+  .menu .campaign, .menu .theatre { top: 54px; }
+}
+@container (max-width: 350px) {
+  .menu .stats { font-size: 11px; }
+  .menu .stats div { padding-left: 0; gap: 3px; border: 0; }
+  .menu .stats b { font-size: 15px; }
+  .menu .primary { padding: 0 8px; font-size: 12px; }
+  .menu .courseStages .stars { gap: 1px; }
+  .courseHeading h2 span { display: none; }
+  .menu .courseStages .stage div { padding-left: 2%; letter-spacing: 0; }
+}
+@container (max-width: 280px) {
+  .menu .stage em, .menu .stats svg, .menu .primary svg { display: none; }
+  .menu .courseStages .stage div { font-size: 12px; }
 }
