@@ -42,6 +42,7 @@ try {
   const size = (width, height) => p.setViewportSize({ width, height });
   await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
   await p.waitForSelector(".storyStage.selected");
+  assert.equal(await p.locator(".stage").count(), 1);
   await photo("home");
   await size(390, 844);
   await photo("home-mobile");
@@ -205,6 +206,8 @@ try {
   await p.reload();
   await p.waitForSelector(".storyStage.selected");
   assert.ok((await p.locator(".storyStage.selected .stars .gold").count()) > 0);
+  assert.equal(await p.locator(".stage").count(), 2);
+  assert.equal(await p.locator(".mapPoint").count(), 2);
   assert.equal(await p.locator(".stage[data-i='1'] .stars .gold").count(), 0);
   assert.deepEqual(errors, []);
 } finally {

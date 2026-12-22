@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -17,7 +18,7 @@ try {
       .first()
       .click();
   const wait = (ms) => page.waitForTimeout(ms);
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(page, 2);
   // The camera centres on the terrain surface. Use the flat fields, since
   // the high ridge on stage 1 shifts the minimap outline toward the north.
   await page.click('.stage[data-i="2"]');

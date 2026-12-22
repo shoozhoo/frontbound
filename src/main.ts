@@ -244,11 +244,24 @@ const courseStart = (course: Course) => (course === "A" ? 10 : 15);
 const courseAt = (i: number): Course => (i < 15 ? "A" : "B");
 
 function stageRow(i: number) {
-  const code = stageCode(i),
-    playable = unlocked(i);
-  return `<button data-do="stage" data-i="${i}" class="stage storyStage" ${playable ? "" : "disabled"}>
+  if (!unlocked(i)) return "";
+  const code = stageCode(i);
+  return `<button data-do="stage" data-i="${i}" class="stage storyStage">
     <strong>${code}</strong><div><span class="stageName">${names[i]}${prefs.secondaryWins.includes(code) ? " ✓" : ""}</span><em>${stages[i].theme.split("・")[0]}</em></div>
-    ${playable ? stars(best(i)) : icon("lock-keyhole")}</button>`;
+    ${stars(best(i))}</button>`;
+}
+
+function chapterRows() {
+  return ["国境の朝", "避難路の確保", "北部合同反撃"]
+    .map((title, chapter) => {
+      const start = chapter * 3;
+      if (!unlocked(start)) return "";
+      const rows = Array.from({ length: chapter === 2 ? 4 : 3 }, (_, n) =>
+        stageRow(start + n),
+      );
+      return `<h2>第${chapter + 1}章　${title}</h2>${rows.join("")}`;
+    })
+    .join("");
 }
 
 function coursePanels(front: Course) {
@@ -256,9 +269,11 @@ function coursePanels(front: Course) {
     .map((route) => {
       const start = courseStart(route),
         active = front === route;
-      const progress = unlocked(start)
-        ? `副任務 ${completed(route, prefs)} / 4`
-        : icon("lock-keyhole") + "未解放";
+      if (!unlocked(start))
+        return `<div class="coursePanel back" data-course="${route}">
+          <div class="courseHandle lockedCourse"><strong>${route}</strong>${icon("lock-keyhole")}<span>第7〜10戦で3連続大勝すると解放</span><span class="courseRail" aria-hidden="true"><span>${route}${icon("lock-keyhole")}</span></span></div>
+        </div>`;
+      const progress = `副任務 ${completed(route, prefs)} / 4`;
       return `<div class="coursePanel ${active ? "front" : "back"}" data-course="${route}">
       <button class="courseHandle" data-do="course" data-i="${start}" aria-pressed="${active}">
         <strong>${route}</strong> ${courses[route]}<span>${progress}</span>
@@ -270,21 +285,27 @@ function coursePanels(front: Course) {
     .join("");
 }
 
+function finalChapter() {
+  if (!best(9)) return "";
+  const front = index >= 10 ? courseAt(index) : frontRoute(prefs.campaignStars);
+  return `<div class="courseHeading"><h2>終章</h2>
+    ${prefs.seenEndings.length ? `<button class="archive" data-do="endings">${icon("book-open")}停戦の記録　${prefs.seenEndings.length} / 4</button>` : ""}</div>
+    <div class="courseDeck">${coursePanels(front)}</div>`;
+}
+
 function menu() {
   mountBriefMap(false);
   $("#forecast")?.remove();
   setMusic("menu");
   screen = document.body.className = "menu";
-  const front = index >= 10 ? courseAt(index) : unlocked(15) ? "B" : "A";
-  const chapters = ["国境の朝", "避難路の確保", "北部合同反撃"];
+  // A battle restored from a pre-progression save may precede its unlock.
+  if (!unlocked(index)) index = 0;
   main.innerHTML = `<header>${logo}${options.replace("<nav>", '<nav><button data-do="inspect" data-i="1" aria-label="機体図鑑">' + icon("box") + "<span>機体図鑑</span></button>")}</header>
  <section class="campaign">
  <h1>ステージ選択</h1>
  <div class="cards" role="region" aria-label="ステージ一覧" tabindex="0">
- ${Array.from({ length: 10 }, (_, i) => (i % 3 === 0 && i < 9 ? `<h2>第${i / 3 + 1}章　${chapters[i / 3]}</h2>` : "") + stageRow(i)).join("")}
- <div class="courseHeading"><h2>終章　<span>第11〜15戦</span></h2>
- ${prefs.seenEndings.length ? `<button class="archive" data-do="endings">${icon("book-open")}停戦の記録　${prefs.seenEndings.length} / 4</button>` : ""}</div>
- <div class="courseDeck">${coursePanels(front)}</div>
+ ${chapterRows()}
+ ${finalChapter()}
  </div>
  <div class="stats"></div>
  <button class="primary" data-do="prepare"></button></section>
@@ -297,8 +318,7 @@ function selectStage(i: number, panelTap = false) {
   const camera = main.querySelector<NationalMap>(".country.large")?.camera;
   const cards = $(".cards");
   const deck = $(".courseDeck");
-  const front = $(".coursePanel.front").dataset.course;
-  if (i >= 10 && front !== courseAt(i)) {
+  if (i >= 10 && $(".coursePanel.front").dataset.course !== courseAt(i)) {
     deck.innerHTML = coursePanels(courseAt(i));
     if (panelTap)
       deck
@@ -314,29 +334,29 @@ function selectStage(i: number, panelTap = false) {
   selected.classList.add("selected");
   selected.setAttribute("aria-current", "step");
   const action = $<HTMLButtonElement>('[data-do="prepare"]');
-  action.disabled = !unlocked(index);
-  action.innerHTML = action.disabled
-    ? icon("lock-keyhole") +
-      (index < 15 ? "第10戦クリアで解放" : "第10戦クリア＋第7〜10戦で3連続大勝")
-    : `<span>${stageCode(i)}　${stage.name}</span>ブリーフィングへ${icon("arrow-right")}`;
+  action.innerHTML = `<span>${stageCode(i)}　${stage.name}</span>ブリーフィングへ${icon("arrow-right")}`;
   $(".stats").innerHTML =
     `<div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div>`;
   $(".theatre").innerHTML =
     `<div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
- ${atlas(index, names, "menu")}
+ ${atlas(index, names, "menu", unlocked)}
  <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div>`;
   if (best(9)) {
     const route =
       index >= 10 ? courseAt(index) : frontRoute(prefs.campaignStars);
-    $("footer .route").textContent =
-      `${unlocked(courseStart(route)) ? "進路" : "未解放"}　${route} ${courses[route]}`;
+    $("footer .route").textContent = `進路　${route} ${courses[route]}`;
   }
   paint();
   main.querySelector<NationalMap>(".country.large")?.restore(camera, true);
   // Only scroll the stage list. Never move the page or the map controls.
   const viewport = cards.getBoundingClientRect(),
     row = selected.getBoundingClientRect();
-  if (row.top < viewport.top || row.bottom > viewport.bottom) {
+  if (i === 9 && best(9)) {
+    cards.scrollTop += Math.min(
+      row.top - viewport.top,
+      Math.max(0, deck.getBoundingClientRect().bottom - viewport.bottom),
+    );
+  } else if (row.top < viewport.top || row.bottom > viewport.bottom) {
     if (i >= 10 && deck.offsetHeight <= cards.clientHeight)
       cards.scrollTop = cards.scrollHeight;
     else
@@ -1780,7 +1800,8 @@ document.addEventListener("click", (e) => {
       playEnding(b.dataset.ending as Ending, screen === "menu");
       break;
     case "course": {
-      // Preserve the chapter position where possible. Locked panels are preview-only.
+      if (!unlocked(i)) break;
+      // Preserve the chapter position when both routes have reached it.
       const corresponding = i + (index < 10 ? 0 : index % 5);
       selectStage(unlocked(corresponding) ? corresponding : i, true);
       break;
@@ -1809,7 +1830,7 @@ document.addEventListener("click", (e) => {
     case "atlas":
       modal(
         "エルディア共和国　全域図",
-        atlas(index, names, "detail") +
+        atlas(index, names, "detail", unlocked) +
           '<p class="geoHelp">ドラッグで移動、ホイールで拡大・縮小、右ドラッグで回転。2本指で広げたり、ひねったりできます。</p>',
       );
       dialog

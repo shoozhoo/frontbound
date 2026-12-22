@@ -1,3 +1,4 @@
+import { loadProgress } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -42,6 +43,7 @@ try {
       .click();
   for (const [i, locations] of shots.entries()) {
     await p.goto(url + "?stage=" + i);
+    if (i === 0) await loadProgress(p, [2, 2]);
     await p.click('.stage[data-i="' + i + '"]');
     await click("prepare");
     await p.waitForSelector(".setup");

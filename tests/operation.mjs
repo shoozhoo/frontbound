@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -34,7 +35,7 @@ try {
     console.log(name);
   };
   const size = (width, height) => p.setViewportSize({ width, height });
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p);
   await p.waitForSelector(".stage");
   await photo("home");
   await p.locator(".mapPoint").nth(1).tap();

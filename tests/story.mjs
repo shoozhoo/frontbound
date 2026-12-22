@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { operations } from "../src/operation.ts";
@@ -93,7 +94,7 @@ try {
       line = await p.locator("#message").boundingBox();
     assert.ok(title.y + title.height < line.y, "text overlap");
   };
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p);
   await go("help");
   await p.waitForSelector("dialog .missionSummary");
   await go("close");

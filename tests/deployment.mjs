@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -27,7 +28,7 @@ try {
         path: `/tmp/ridge-deploy-${stage}-${name}.jpg`,
         quality: 90,
       });
-    await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+    await openCampaign(p, stage - 1);
     await tap("stage", stage - 1);
     await tap("prepare");
     await p.waitForSelector(".inStory");

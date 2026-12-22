@@ -115,7 +115,9 @@ export type Progress = {
 };
 export function unlocked(i: number, stars: number[]) {
   if (!Number.isInteger(i) || i < 0 || i >= 20) return false;
-  if (i < 10) return true;
+  // Older saves allowed winning the common stages out of order. Keep the
+  // route through the furthest victory open without awarding skipped stars.
+  if (i < 10) return i === 0 || stars.slice(i - 1, 10).some(Boolean);
   const start = i < 15 ? 10 : 15;
   return (
     !!stars[9] &&

@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -45,7 +46,7 @@ try {
     await p.screenshot({ path: "/tmp/tide06/" + n + ".jpg", quality: 94 });
   };
   const size = (width, height) => p.setViewportSize({ width, height });
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p, 5);
   await p.waitForSelector(".storyStage.selected");
   await p.locator(".mapPoint[data-i='5']").click();
   assert.match(await p.innerText(".storyStage.selected"), /潮が満ちる前に/);

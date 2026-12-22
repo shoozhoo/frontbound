@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -66,7 +67,7 @@ try {
     await page.mouse.move(850 + dx, 360 + dy, { steps: 3 });
     await page.mouse.up({ button });
   };
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(page, 8);
   await click("stage", 8);
   await click("prepare");
   await page.waitForSelector(".inStory");

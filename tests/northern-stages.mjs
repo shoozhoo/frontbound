@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { sortie } from "./fixtures/north.mjs";
 import { battleKey, encodeBattle } from "../src/autosave.ts";
 import { mkdir } from "node:fs/promises";
@@ -49,7 +50,7 @@ try {
       await p.screenshot({ path: "/tmp/north/" + n + ".jpg", quality: 94 });
     };
     const size = (width, height) => p.setViewportSize({ width, height });
-    await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+    await openCampaign(p, stage - 1);
     await click("stage", stage - 1);
     await click("prepare");
     await p.waitForSelector(".inStory");

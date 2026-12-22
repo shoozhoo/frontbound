@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
@@ -35,7 +36,7 @@ try {
     );
     assert.ok(await page.locator(".turntable canvas").isVisible());
   };
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(page);
   const battles = [
     [0, 7],
     [0, 2, 7],

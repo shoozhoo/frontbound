@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
@@ -43,7 +44,7 @@ try {
     await p.screenshot({ path: "/tmp/relay05/" + n + ".jpg", quality: 94 });
   };
   const size = (width, height) => p.setViewportSize({ width, height });
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p, 4);
   await p.waitForSelector(".storyStage.selected");
   await p.locator(".mapPoint[data-i='4']").click();
   assert.match(await p.innerText(".storyStage.selected"), /灯の消えた夜/);

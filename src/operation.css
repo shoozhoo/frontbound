@@ -1414,6 +1414,13 @@ dialog:has(.detailMap) .actions {
   padding: 0 12px;
   font-size: clamp(14px, 4.4cqw, 19px);
 }
+.menu .lockedCourse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+.lockedCourse > span { text-align: right; }
 .courseHandle strong {
   font: 900 italic 23px Arial, sans-serif;
 }
@@ -1432,7 +1439,7 @@ dialog:has(.detailMap) .actions {
   inset: 0;
   border-radius: 10px;
 }
-.coursePanel.back:hover { border-color: var(--accent); }
+.coursePanel.back:has(button):hover { border-color: var(--accent); }
 .courseHandle .courseRail {
   position: absolute;
   width: var(--edge);
@@ -1453,7 +1460,7 @@ dialog:has(.detailMap) .actions {
   gap: 4px;
 }
 [data-course="B"] .courseRail { left: auto; right: 0; }
-[data-course="B"] .courseRail svg { transform: rotate(180deg); }
+[data-course="B"] .courseRail .lucide-chevron-right { transform: rotate(180deg); }
 .courseStages { display: grid; padding: 0 7px 8px; gap: 5px; }
 .menu .courseStages .stage {
   min-height: clamp(44px, calc((100cqh - 140px) / 5), 65px);
@@ -1465,7 +1472,6 @@ dialog:has(.detailMap) .actions {
   color: var(--accent);
 }
 .menu .courseStages .stage div { font-size: clamp(13px, 4.1cqw, 18px); line-height: 1.18; }
-.menu .courseStages .stage:disabled strong { color: #91a8af; }
 .menu .courseStages .stage.selected { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
 [data-course="B"] .stage.selected { background: #47391d; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1499,7 +1505,6 @@ dialog:has(.detailMap) .actions {
   .menu .stats b { font-size: 15px; }
   .menu .primary { padding: 0 8px; font-size: 12px; }
   .menu .courseStages .stars { gap: 1px; }
-  .courseHeading h2 span { display: none; }
   .menu .courseStages .stage div { padding-left: 2%; letter-spacing: 0; }
 }
 @container (max-width: 280px) {

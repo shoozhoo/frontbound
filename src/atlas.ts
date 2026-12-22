@@ -38,9 +38,11 @@ export interface NationalMap extends HTMLElement {
 export function atlas(
   index: number,
   names: string[],
-  mode: "menu" | "detail" | "preview" = "preview",
+  mode: "menu" | "detail",
+  unlocked: (i: number) => boolean,
 ) {
   const points = sites.flatMap((xy, i) => {
+    if (!unlocked(i)) return [];
     if (
       i >= 10 &&
       (index < 10 || stageCode(i).at(-1) !== stageCode(index).at(-1))
@@ -59,5 +61,5 @@ export function atlas(
       },
     ];
   });
-  return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : mode === "preview" ? "inset" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
+  return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
 }

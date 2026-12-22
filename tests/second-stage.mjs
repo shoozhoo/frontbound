@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
@@ -40,7 +41,7 @@ try {
     await p.screenshot({ path: "/tmp/rail/" + n + ".jpg", quality: 94 });
   };
   const size = (width, height) => p.setViewportSize({ width, height });
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p, 1);
   await p.waitForSelector(".storyStage.selected");
   await p.locator(".mapPoint[data-i='1']").click();
   assert.match(await p.innerText(".storyStage.selected"), /二度鳴る汽笛/);
@@ -152,7 +153,7 @@ try {
   await p.reload();
   await p.waitForSelector(".storyStage.selected");
   assert.ok((await p.locator(".stage[data-i='1'] .stars .gold").count()) > 0);
-  assert.equal(await p.locator(".stage[data-i='0'] .stars .gold").count(), 0);
+  assert.equal(await p.locator(".stage[data-i='0'] .stars .gold").count(), 2);
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

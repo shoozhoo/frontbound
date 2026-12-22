@@ -1,3 +1,4 @@
+import { loadProgress } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const browser = await chromium.launch({
@@ -25,8 +26,34 @@ try {
     page.screenshot({ path: "/tmp/stagelist-" + name + ".png" });
   await selected.waitFor();
   assert.equal(await page.locator(".routes").count(), 0);
-  assert.equal(await cards.locator(".stage").count(), 15);
+  const codes = () => cards.locator(".stage strong").allTextContents();
+  assert.deepEqual(await codes(), ["01"]);
+  assert.equal(await cards.locator("h2").count(), 1);
+  assert.equal(await cards.locator(".courseDeck").count(), 0);
+  assert.equal(await page.locator(".mapPoint").count(), 1);
+  assert.doesNotMatch(
+    await page.textContent("main"),
+    /二度鳴る汽笛|ベルナ|ミル支谷|反転攻勢|鉄道引込線/,
+  );
   await photo("start");
+  await page.locator('.country.large [data-map="expand"]').tap();
+  assert.equal(
+    await page.locator("dialog[open] .detailMap .mapPoint").count(),
+    1,
+  );
+  assert.doesNotMatch(
+    await page.textContent("dialog"),
+    /ベルナ|ミル支谷|鉄道引込線/,
+  );
+  await page.locator('dialog[open] [data-do="close"]').tap();
+  await loadProgress(page, [1, 2]);
+  assert.deepEqual(await codes(), ["01", "02", "03"]);
+  assert.equal(await cards.locator("h2").count(), 1);
+  assert.equal(await page.locator(".mapPoint").count(), 3);
+  await loadProgress(page, Array(9).fill(2));
+  assert.equal(await cards.locator(".stage").count(), 10);
+  assert.equal(await cards.locator("h2").count(), 3);
+  assert.equal(await cards.locator(".coursePanel").count(), 0);
   const area = await cards.boundingBox();
   const session = await page.context().newCDPSession(page);
   const touch = (type, f) =>
@@ -41,49 +68,37 @@ try {
     () => document.querySelector(".cards").scrollTop > 50,
   );
   assert.equal(await page.evaluate(() => scrollY), 0);
-  await atEnd();
-  await photo("locked");
-  await header.tap();
-  assert.equal(await front.getAttribute("data-course"), "B");
-  assert.ok(await action.isDisabled());
-  assert.equal(await cards.locator(".stage:enabled").count(), 10);
-  await photo("lockedB");
+  await loadProgress(page, Array(10).fill(2));
   await page.locator('.stage[data-i="9"]').tap();
-  assert.ok(await action.isEnabled());
-
-  async function profile(stars) {
-    await page.evaluate(
-      (campaignStars) =>
-        new Promise((resolve, reject) => {
-          const q = indexedDB.open("ridgeline");
-          q.onsuccess = () => {
-            const tx = q.result.transaction("data", "readwrite");
-            tx.objectStore("data").put(
-              {
-                campaignStars,
-                secondaryWins: ["11A", "12A", "13A", "13B", "14B"],
-                seenEndings: ["A1", "B1"],
-              },
-              "profile",
-            );
-            tx.oncomplete = () => resolve(true);
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-      stars,
-    );
-    await page.reload();
-    await selected.waitFor();
-  }
-  await profile(Array(10).fill(2));
-  await atEnd();
+  await photo("locked");
+  assert.equal(await cards.locator(".coursePanel").count(), 2);
   assert.equal(await front.getAttribute("data-course"), "A");
-  assert.equal(await front.locator(".stage:enabled").count(), 1);
+  assert.deepEqual((await codes()).slice(10), ["11A"]);
+  assert.match(await header.textContent(), /3連続大勝/);
+  assert.doesNotMatch(await cards.textContent(), /反転攻勢/);
+  assert.equal(await cards.locator(".back [data-do=course]").count(), 0);
+  await front.locator(".stage").tap();
+  assert.equal(await page.locator(".mapPoint").count(), 11);
+  assert.doesNotMatch(
+    await page.textContent(".theatre"),
+    /フェル峡谷|グレン尾根/,
+  );
+  assert.ok(await action.isEnabled());
+  await loadProgress(page, [...Array(10).fill(3), 2]);
+  await atEnd();
+  assert.deepEqual((await codes()).slice(10), ["11B"]);
+  await front.locator(".stage").tap();
   await header.tap();
-  assert.ok(await action.isDisabled());
+  assert.deepEqual((await codes()).slice(10), ["11A", "12A"]);
+  await page.locator('.stage[data-i="11"]').tap();
+  assert.equal(await page.locator(".mapPoint").count(), 12);
   await header.tap();
-  assert.equal(await selected.getAttribute("data-i"), "10");
-  await profile(Array(20).fill(3));
+  assert.equal(await selected.getAttribute("data-i"), "15");
+  assert.equal(await page.locator(".mapPoint").count(), 11);
+  await loadProgress(page, Array(20).fill(3), {
+    secondaryWins: ["11A", "12A", "13A", "13B", "14B"],
+    seenEndings: ["A1", "B1"],
+  });
   await atEnd();
   assert.equal(await front.getAttribute("data-course"), "B");
   await page.locator('.stage[data-i="17"]').tap();

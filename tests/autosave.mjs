@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -32,7 +33,7 @@ try {
       .click();
   const read = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem("ridgeline.battle")));
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p, 2);
   await click("stage", 2);
   await click("prepare");
   await click("brief", 0);

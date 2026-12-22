@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -43,7 +44,7 @@ try {
       if (img.naturalWidth < 2000) throw Error("Missing relief");
     });
   }
-  await open("dist/Ridgeline.html");
+  await openCampaign(page);
   await relief(map);
   assert.ok((await labels(map)).includes("ノルン山脈"));
   const initial = await pose();
@@ -107,7 +108,10 @@ try {
   await button(detail, "right").click();
   await button(detail, "plus").click();
   await button(detail, "plus").click();
+  assert.doesNotMatch(await detail.textContent(), /ミル支谷|グレン尾根/);
+  await button(detail, "plus").click();
   assert.ok(await detail.locator(".geoText.detail:visible").count());
+  await button(detail, "minus").click();
   await button(detail, "minus").click();
   assert.ok(Math.abs((await pose(detail)).zoom - 1.4) < 0.01);
   await page.click('[data-do="close"]');

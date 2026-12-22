@@ -16,6 +16,18 @@ import {
   restoreBattle,
 } from "../src/autosave.ts";
 
+test("common stages reveal only the next battle and preserve older saves", () => {
+  const stars: number[] = [];
+  for (let cleared = 0; cleared < 10; cleared++) {
+    for (let i = 0; i < 20; i++)
+      assert.equal(unlocked(i, stars), i <= cleared);
+    stars.push(1);
+  }
+  const legacy = [0, 2, 1, 3];
+  for (let i = 0; i < 20; i++) assert.equal(unlocked(i, legacy), i <= 4);
+  assert.deepEqual(legacy, [0, 2, 1, 3]);
+});
+
 test("chapter IV unlocks, repeat victories, route isolation and all four endings", () => {
   const profile: Progress = {
     campaignStars: Array(10).fill(0),

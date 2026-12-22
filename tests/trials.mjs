@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -30,7 +31,7 @@ try {
   };
   const size = (width, height) => p.setViewportSize({ width, height });
   p.setDefaultTimeout(14000);
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(p);
   await p.waitForSelector(".stage");
   assert.equal(await p.locator(".stage:enabled").count(), campaign.length);
   await shot("home");

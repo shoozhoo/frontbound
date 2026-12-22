@@ -1,3 +1,4 @@
+import { openCampaign } from "./fixtures/campaign.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -16,7 +17,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await openCampaign(page);
   await page.waitForSelector(".stage");
   const click = (key) =>
     page
