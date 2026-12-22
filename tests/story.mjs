@@ -121,6 +121,7 @@ try {
     const summary = p.locator("#message .missionSummary");
     const orders = await summary.innerText();
     const summaryText = await summary.textContent();
+    const conditions = await summary.locator(".conditions p").allTextContents();
     if (i === 0) assert.match(summaryText, /ドラヴェン国.*武装解除/);
     for (const label of [
       "戦況",
@@ -186,9 +187,13 @@ try {
     await go("nextLine");
     await p.waitForSelector("#situation:visible");
     assert.ok((await p.innerText(".operationTitle")).includes(location));
-    assert.equal(
-      await p.locator("#situation .missionSummary").textContent(),
-      summaryText,
+    assert.deepEqual(
+      await p.locator(".mapConditions dd").allTextContents(),
+      conditions,
+    );
+    assert.equal(await p.innerText(".orderLead"), operations[i].order);
+    assert.ok(
+      (await p.textContent("#situation")).includes(operations[i].situation),
     );
     await shot("orders" + i);
     if (i === 3) {

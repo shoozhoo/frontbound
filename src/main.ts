@@ -269,6 +269,7 @@ function coursePanels(front: Course) {
 }
 
 function menu() {
+  mountBriefMap(false);
   $("#forecast")?.remove();
   setMusic("menu");
   screen = document.body.className = "menu";
@@ -373,6 +374,49 @@ async function prepare(reset = true, saved?: RestoredBattle) {
     main.inert = false;
   }
 }
+function endingProgress() {
+  return index === 14 || index === 19
+    ? `<p>第11〜14戦の副任務　${completed(index === 14 ? "A" : "B", prefs)} / 4。3戦以上と今回の副任務を達成すると停戦条件が変わります。</p>`
+    : "";
+}
+// Keep terrain, projected arrows and labels in the same scrolling coordinate system.
+// Return the shared canvases before changing screens or replacing main's contents.
+function mountBriefMap(inReport: boolean) {
+  document.body.classList.toggle("mapBrief", inReport);
+  const scene = $("#scene"),
+    hud = $("#overlay");
+  if (inReport) $("#briefTerrain").append(scene, hud);
+  else if (hud.parentElement !== document.body) main.before(scene, hud);
+}
+
+function mapOrders() {
+  const op = operations[index];
+  const { title, victory, defeat, rules, secondary } = game.mission.brief;
+  const points = (text: string) =>
+    text
+      .split(/(?<=。)/)
+      .map((line) => `<li>${line}</li>`)
+      .join("");
+  return `<div class="mapOrders">
+    <div class="orderHeading"><h2>${icon("target")}${title}</h2>
+      <span>${icon("clock-3")}制限時間 ${time(stage.time)}</span></div>
+    <p class="orderLead">${op.order}</p>
+    <dl class="mapConditions">
+      <dt>勝利条件</dt><dd>${victory}</dd>
+      <dt>敗北条件</dt><dd>${defeat}</dd>
+    </dl>
+    <details open><summary>敵の動きと地形</summary><ul>${points(op.intel)}</ul></details>
+    <details><summary>任務の詳しいルール</summary><ul>${points(rules)}</ul></details>
+    <details class="optionalOrders"><summary>副任務と評価条件</summary>
+      <p>${secondary}</p>${endingProgress()}
+      <p class="grading">${grading()}</p></details>
+    <details><summary>ここまでの戦況</summary><p>${op.situation}</p></details>
+    <div class="briefLinks">
+      <button data-do="replay">${icon("radio")}無線を読む</button>
+      <button data-do="atlas">${icon("map")}全域図を開く</button>
+    </div>
+  </div>`;
+}
 function missionSummary(overview = false) {
   const op = operations[index];
   const { victory, defeat, secondary } = briefing(stage.mission, stage.map);
@@ -385,7 +429,7 @@ function missionSummary(overview = false) {
       <h3>勝利条件 <span>制限時間 ${time(stage.time)}</span></h3><p>${victory}</p>
       <h3>敗北条件</h3><p>${defeat}</p>
  ${overview && index >= 10 ? `<h3>副任務</h3><p>${secondary}</p>` : ""}
- ${index === 14 || index === 19 ? `<p>第11〜14戦の副任務　${completed(index === 14 ? "A" : "B", prefs)} / 4。3戦以上と今回の副任務を達成すると停戦条件が変わります。</p>` : ""}
+ ${endingProgress()}
     </div>
   </div>`;
 }
@@ -455,13 +499,9 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
  <div class="briefSteps">${["作戦地図", "部隊編成", "初期配置"].map((title, i) => `<button data-do="brief" data-i="${i}" aria-pressed="${i === 0}">${title}</button>`).join("")}</div>
  <div class="rows">
  <div id="situation">
- ${missionSummary()}
- <p class="intel"><b>${game.mission.title}の要点</b><br>${game.mission.brief.rules}</p>
- <div class="orders"><strong>☆ 副任務</strong><p>${game.mission.secondary}</p></div>
- <p class="intel"><b>敵情と地形</b><span class="forecastKey">${forecastKey}</span><br>${op.intel}</p>
- <button class="replay" data-do="replay">${icon("radio")}無線を読む</button>
- <button class="openMap" data-do="atlas" aria-label="エルディア共和国全図を拡大">${atlas(index, names)}${icon("maximize")}</button>
- <p class="grading">${grading()}</p>
+   <div id="briefTerrain" role="group" aria-label="作戦地図"></div>
+   <div class="mapLegend"><span>${forecastKey}</span>${game.mission.rescue ? '<span class="roadKey">━ 街道</span><span class="pathKey">┄ 小道</span>' : ""}</div>
+   ${mapOrders()}
  </div>
  <div id="formation">
  <div class="summary" aria-live="polite"><span>固定 <b>${cost(stage.preset)}</b></span><span>使用 <b id="cost"></b> / ${stage.budget}</span><span class="remainder">残り <b id="remaining"></b></span></div>
@@ -483,11 +523,19 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
      <button data-do="previousLine" aria-label="前の通信">${icon("arrow-left")}</button>
      <div id="lineNumber"></div>
    </div>
+   <button data-do="jumpBrief" aria-controls="situation">任務を見る ↓</button>
    <button data-do="advance">編成へ${icon("arrow-right")}</button><button class="primary" data-do="start">戦闘開始${icon("play")}</button>
    <button class="nextLine" data-do="nextLine"><span>次へ</span>${icon("chevron-right")}</button>
  </div></section>
  <div id="deployGrid" hidden></div><div id="deployDock" hidden></div>
  <div class="mapname">${game.mission.rescue ? '<span class="roadKey">━ 街道</span>　<span class="pathKey">┄ 小道</span>' : `<span>${game.mission.title}　/　${time(stage.time)}</span>`}　<b>${forecastKey}</b></div>`;
+  const rows = $(".rows"),
+    jump = $("[data-do=jumpBrief]");
+  rows.onscroll = () => {
+    if (briefingTab !== 0) return;
+    const label = rows.scrollTop > 48 ? "地図に戻る ↑" : "任務を見る ↓";
+    if (jump.textContent !== label) jump.textContent = label;
+  };
   counts();
   if (reset) showLine(-1);
   else switchBrief(0);
@@ -505,6 +553,7 @@ function showLine(n: number) {
   }
   if (n < -1) return;
   const overview = n === -1;
+  mountBriefMap(false);
   briefingTab = -1;
   input.stop();
   $(".briefCamera").hidden = true;
@@ -559,6 +608,7 @@ function switchBrief(tab: number) {
   $(".briefCamera").hidden = tab === 2;
   document.body.classList.remove("inStory", "overview");
   highlightTab(tab);
+  mountBriefMap(tab === 0);
   $("#situation").hidden = tab !== 0;
   $("#formation").hidden = tab !== 1;
   view.deploying = tab === 2;
@@ -574,6 +624,7 @@ function switchBrief(tab: number) {
   if (!view.deploying) {
     const rows = $(".rows");
     rows.scrollTop = 0;
+    $("[data-do=jumpBrief]").textContent = "任務を見る ↓";
   }
   resize();
 }
@@ -708,17 +759,22 @@ function resize() {
       storyFrame(performance.now(), true);
       return;
     }
+    const embedded = briefingTab === 0;
     const r = $(".setup").getBoundingClientRect();
     const W = view.hud.width,
       H = view.hud.height,
       portrait = r.width > W * 0.75;
-    const top = $("header").getBoundingClientRect().bottom;
-    const left = portrait ? 0 : r.right;
+    const top = embedded ? 0 : $("header").getBoundingClientRect().bottom;
+    const left = embedded || portrait ? 0 : r.right;
     const w = W - left,
-      h = Math.max(
-        80,
-        (portrait ? r.top : H) - top - (view.deploying || portrait ? 0 : 42),
-      );
+      h = embedded
+        ? H
+        : Math.max(
+            80,
+            (portrait ? r.top : H) -
+              top -
+              (view.deploying || portrait ? 0 : 42),
+          );
     if (view.deploying) {
       deployment.draw(view, left, top, w, h);
       return;
@@ -813,6 +869,7 @@ function initialCamera() {
   }
 }
 function enterBattle(saved?: RestoredBattle) {
+  mountBriefMap(false);
   $("#forecast")?.remove();
   screen = document.body.className = "battle";
   setMusic(index, game.paused);
@@ -1645,6 +1702,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (!b || b.disabled || main.inert) return;
+  if (briefingTab === 0 && b.closest(".briefCamera")) $(".rows").scrollTop = 0;
   const i = Number(b.dataset.i),
     action = b.dataset.do;
   switch (action) {
@@ -1767,6 +1825,14 @@ document.addEventListener("click", (e) => {
     case "replay":
       showLine(0);
       break;
+    case "jumpBrief": {
+      const rows = $(".rows");
+      rows.scrollTo({
+        top: rows.scrollTop > 48 ? 0 : $(".mapOrders").offsetTop,
+        behavior: stills.matches ? "instant" : "smooth",
+      });
+      break;
+    }
     case "briefFit":
       if (onBriefMap()) {
         briefPose = view.briefFrame = undefined;

@@ -42,7 +42,10 @@ try {
         const m = document.querySelector("#origin-" + i).getCTM();
         const p = document.querySelector("#approach-" + i).getPointAtLength(0);
         if (Math.hypot(m.e - p.x, m.f - p.y) > 0.1)
-          throw Error("route and marker separated");
+          throw Error(
+            "route and marker separated " +
+              JSON.stringify([innerWidth, innerHeight, m.e, m.f, p.x, p.y]),
+          );
         return [m.e, m.f];
       });
       return {
@@ -70,6 +73,51 @@ try {
   assert.ok(await page.locator(".briefCamera").isHidden());
   await click("brief", 0);
   const initial = await pose();
+  await photo("overview");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const checkLayout = async () => {
+    const layout = await page.evaluate(() => {
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      const map = rect("#briefTerrain"),
+        text = rect(".mapOrders");
+      const rows = document.querySelector(".rows");
+      return {
+        stacked:
+          text.top >= map.bottom &&
+          map.width >= innerWidth - 20 &&
+          text.width >= Math.min(innerWidth * 0.9, 960),
+        fits: rows.scrollWidth === rows.clientWidth && window.scrollY === 0,
+        aligned: ["#overlay", "#forecast", "#scene"].every(
+          (s) =>
+            Math.abs(rect(s).height - map.height) < 1 &&
+            rect(s).top === map.top,
+        ),
+        actions:
+          rect("[data-do=jumpBrief]").bottom <= innerHeight &&
+          rect("[data-do=start]").right <= innerWidth,
+      };
+    });
+    assert.ok(Object.values(layout).every(Boolean), JSON.stringify(layout));
+    await click("jumpBrief");
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#briefTerrain").getBoundingClientRect()
+          .bottom <=
+        document.querySelector(".rows").getBoundingClientRect().top + 1,
+      null,
+      { timeout: 3000 },
+    );
+    await page.getByText("地図に戻る ↑").waitFor();
+    await click("jumpBrief");
+    await page.waitForFunction(
+      () => document.querySelector(".rows").scrollTop === 0,
+    );
+  };
+  await checkLayout();
+  await click("brief", 1);
+  const formationInitial = await pose();
+  await click("brief", 0);
+  same(initial, await pose());
   await page.mouse.move(850, 360);
   await page.mouse.wheel(0, -500);
   await page.waitForTimeout(300);
@@ -85,9 +133,17 @@ try {
   assert.ok(turn.angle - pan.angle > 0.4);
   await photo("turned");
   await click("brief", 1);
-  same(turn, await pose());
+  // The two tabs have different-sized viewports. Compare rotation and relative zoom.
+  const formation = await pose();
+  assert.ok(Math.abs(formation.angle - turn.angle) < 0.001);
+  assert.ok(
+    Math.abs(
+      formation.distance / formationInitial.distance -
+        turn.distance / initial.distance,
+    ) < 0.001,
+  );
   await click("plus", 7);
-  same(turn, await pose());
+  same(formation, await pose());
   await click("brief", 2);
   assert.ok(await page.locator(".briefCamera").isHidden());
   assert.equal(await page.locator("#forecast").count(), 0);
@@ -118,6 +174,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     await pose();
+    await checkLayout();
     const boxes = await page
       .locator("header button:visible")
       .evaluateAll((items) =>
@@ -140,6 +197,21 @@ try {
       type,
       touchPoints: pts.map(([x, y], id) => ({ x, y, id })),
     });
+  await photo("mobile");
+  await touch("touchStart", [[155, 703]]);
+  for (let y = 680; y > 220; y -= 32) await touch("touchMove", [[155, y]]);
+  await touch("touchEnd", []);
+  await page.waitForFunction(
+    () => document.querySelector(".rows").scrollTop > 300,
+  );
+  await page.locator(".optionalOrders summary").tap();
+  assert.ok(await page.locator("#situation .grading").isVisible());
+  await photo("orders");
+  await page.locator("[data-do=jumpBrief]").tap();
+  await page.waitForFunction(
+    () => document.querySelector(".rows").scrollTop === 0,
+  );
+  same(mobile, await pose());
   await touch("touchStart", [
     [145, 200],
     [245, 200],
@@ -184,6 +256,13 @@ try {
   await click("start");
   await page.waitForSelector("#pauseToggle");
   assert.equal(await page.locator("#forecast,.briefCamera").count(), 0);
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.querySelector("body > #overlay")?.clientHeight ===
+          innerHeight && !!document.querySelector("body > #scene"),
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Briefing camera, tabs, deployment, resizing, mouse and touch OK",

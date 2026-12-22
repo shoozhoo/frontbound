@@ -277,14 +277,6 @@
     transform: translateX(-16px);
   }
 }
-#situation .replay {
-  color: var(--mint);
-  width: 100%;
-  margin-bottom: 12px;
-}
-#situation .orders {
-  border-color: #e6c582;
-}
 @media (max-width: 900px), (max-height: 600px) {
   .inStory {
     --bar: 70px;
@@ -530,22 +522,8 @@
   font-weight: 700;
   font-size: 1.1em;
 }
-.missionSummary p:last-child,
-#situation .conditions p:last-child {
+.missionSummary p:last-child {
   margin-bottom: 0;
-}
-#situation .missionSummary {
-  display: flex;
-  flex-direction: column;
-}
-#situation .conditions {
-  order: -1;
-}
-#situation .ordersText {
-  margin-bottom: 0.85em;
-}
-#situation .missionSummary p {
-  margin-top: 2px;
 }
 .overview main {
   background:
