@@ -1,4 +1,4 @@
-import { BattleMusic } from "./battle-music.ts";
+import { BattleMusic, type MusicCue } from "./battle-music.ts";
 import { WeaponAudio } from "./weapon-audio.ts";
 import type { Ending } from "./ending.ts";
 export const prefs = {
@@ -48,80 +48,60 @@ export function save() {
 }
 let weaponAudio: WeaponAudio | undefined;
 export function playWeapon(effect: string, pan: number, distanceGain: number) {
-  if (effect !== "impact" && effect !== "contact") battleMusic?.contact();
+  if (effect !== "impact" && effect !== "contact") score?.contact();
   weaponAudio?.play(
     effect,
     pan,
     (distanceGain * prefs.volume[0] * prefs.volume[1]) / 10000,
   );
 }
-let battleMusic: BattleMusic | undefined;
-let battleStage: number | undefined;
+let score: BattleMusic | undefined;
+let cue: MusicCue | undefined = "menu";
 let planning = false;
-let menuBus: GainNode;
 const musicLevel = () =>
   document.hidden ? 0 : (prefs.volume[0] * prefs.volume[2]) / 10000;
 
 export function updateMusicVolume() {
   if (!audio) return;
   const level = musicLevel();
-  menuBus.gain.setTargetAtTime(
-    battleStage === undefined ? level : 0,
-    audio.currentTime,
-    level ? 0.16 : 0.018,
-  );
-  battleMusic?.setVolume(level, planning);
+  score?.setVolume(level, planning);
 }
 
-export function setBattleMusic(stage?: number, paused = false) {
-  if (battleStage !== stage) {
-    battleMusic?.end();
-    battleMusic = undefined;
-    battleStage = stage;
+export function setMusic(next?: MusicCue, paused = false) {
+  if (cue !== next) {
+    score?.end();
+    score = undefined;
+    cue = next;
   }
   planning = paused;
   updateMusicVolume();
 }
 
-function queueBattleMusic() {
-  if (battleStage === undefined || !musicLevel() || audio.state !== "running")
-    return;
-  if (!battleMusic) {
-    battleMusic = new BattleMusic(audio, battleStage);
+function queueMusic() {
+  if (cue === undefined || !musicLevel() || audio.state !== "running") return;
+  if (!score) {
+    score = new BattleMusic(audio, cue);
     updateMusicVolume();
   }
-  battleMusic.schedule();
+  score.schedule();
 }
 document.addEventListener("visibilitychange", updateMusicVolume);
 
 let audio: AudioContext,
-  n = 0,
-  beat = 0;
-export function sound(
-  freq: number,
-  duration = 0.09,
-  pan = 0,
-  volume = 0.12,
-  music = false,
-) {
+  n = 0;
+export function sound(freq: number, duration = 0.09, pan = 0, volume = 0.12) {
   if (!audio || n >= 16) return;
   const osc = audio.createOscillator(),
     gain = audio.createGain(),
     stereo = audio.createStereoPanner(),
     t = audio.currentTime;
   stereo.pan.value = Math.min(1, Math.max(-1, pan));
-  osc.type = music ? "sine" : "triangle";
+  osc.type = "triangle";
   osc.frequency.value = freq;
-  if (!music)
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.35, t + duration);
-  gain.gain.value = music
-    ? volume
-    : (volume * prefs.volume[0] * prefs.volume[1]) / 10000;
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.35, t + duration);
+  gain.gain.value = (volume * prefs.volume[0] * prefs.volume[1]) / 10000;
   gain.gain.linearRampToValueAtTime(0, t + duration);
-  osc
-    .connect(gain)
-    .connect(stereo)
-    .connect(music ? menuBus : audio.destination);
+  osc.connect(gain).connect(stereo).connect(audio.destination);
   n++;
   osc.onended = () => n--;
   osc.start();
@@ -154,28 +134,7 @@ document.addEventListener(
     if (!audio) {
       audio = new AudioContext();
       weaponAudio = new WeaponAudio(audio);
-      menuBus = audio.createGain();
-      menuBus.gain.value = 0;
-      menuBus.connect(audio.destination);
-      updateMusicVolume();
-      setInterval(queueBattleMusic, 100);
-      setInterval(() => {
-        if (battleStage === undefined && musicLevel()) {
-          const bar = Math.floor(beat / 8) % 4,
-            base = [110, 98, 82.407, 92.499][bar];
-          if (beat % 4 === 0) {
-            sound(base / 2, 2.92, -0.15, 0.14, true);
-            sound(base * 1.5, 2.88, 0.18, 0.07, true);
-          }
-          sound(
-            base * [1, 1.5, 2, 2.25, 2.667, 2, 1.5, 1.334][beat++ % 8],
-            1.5,
-            0,
-            0.13,
-            true,
-          );
-        }
-      }, 750);
+      setInterval(queueMusic, 100);
     }
     if (audio.state === "suspended") void audio.resume();
   },

@@ -82,7 +82,7 @@ import {
   sound,
   whistle,
   playWeapon,
-  setBattleMusic,
+  setMusic,
   updateMusicVolume,
 } from "./profile";
 import {
@@ -270,7 +270,7 @@ function coursePanels(front: Course) {
 
 function menu() {
   $("#forecast")?.remove();
-  setBattleMusic();
+  setMusic("menu");
   screen = document.body.className = "menu";
   const front = index >= 10 ? courseAt(index) : unlocked(15) ? "B" : "A";
   const chapters = ["国境の朝", "避難路の確保", "北部合同反撃"];
@@ -431,6 +431,7 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
   view.load(game);
   $("#loadingStep").textContent = "戦場を描画しています";
   await afterPaint();
+  setMusic("menu");
   screen = document.body.className = "prep";
   const forecastKey = "◆ 敵の予想位置　➜ 予想進路";
   const chapter = "第" + (index < 10 ? index + 1 : stageCode(index)) + "戦";
@@ -814,7 +815,7 @@ function initialCamera() {
 function enterBattle(saved?: RestoredBattle) {
   $("#forecast")?.remove();
   screen = document.body.className = "battle";
-  setBattleMusic(index, game.paused);
+  setMusic(index, game.paused);
   syncBattleViewport();
   input.reset();
   view.briefFrame = undefined;
@@ -1442,7 +1443,7 @@ function setPaused(paused: boolean) {
   )
     return;
   game.paused = paused;
-  setBattleMusic(index, paused);
+  setMusic(index, paused);
   input.stop();
   view.area = undefined;
   const button = $(paused ? '[data-do="pause"]' : '[data-do="resume"]');
@@ -1560,6 +1561,7 @@ function finish() {
     retained,
     requiredPercent,
   } = report(game);
+  setMusic(!win ? "defeat" : n === 3 ? "triumph" : "victory");
   const [ours, theirs] = sides;
   const mission = game.mission;
   const epilogue =
@@ -2173,7 +2175,7 @@ function frame(now: number) {
     view.draw();
     if (updateUI) view.mini($("#map"));
     if (game.result) {
-      setBattleMusic();
+      setMusic();
       clearBattle();
       if (
         (game.mission.railway || game.mission.crossroads) &&

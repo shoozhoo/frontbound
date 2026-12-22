@@ -16,9 +16,9 @@ try {
     );
     const rate = 24000,
       length = 32;
-    async function render(battle) {
+    async function render(battle, cue = 6, controls = true) {
       const ctx = new OfflineAudioContext(2, rate * length, rate);
-      const score = new BattleMusic(ctx, 6);
+      const score = new BattleMusic(ctx, cue);
       score.setVolume(1, false);
       score.schedule();
       const ticks = [];
@@ -26,8 +26,8 @@ try {
         ticks.push(
           ctx.suspend(i / 4).then(() => {
             if (battle && (i === 20 || i === 36)) score.contact();
-            if (i === 100) score.setVolume(1, true);
-            if (i === 116) score.setVolume(0, false);
+            if (controls && i === 100) score.setVolume(1, true);
+            if (controls && i === 116) score.setVolume(0, false);
             score.schedule();
             return ctx.resume();
           }),
@@ -50,7 +50,39 @@ try {
         total += (left[i] - (ref ? ref[i] : 0)) ** 2;
       return Math.sqrt(total / ((end - start) * rate));
     }
+    const cues = [];
+    for (const cue of [
+      "menu",
+      0,
+      3,
+      6,
+      10,
+      15,
+      "defeat",
+      "victory",
+      "triumph",
+    ]) {
+      const track = await render(typeof cue === "number", cue, false);
+      let max = 0;
+      const data = track.getChannelData(0);
+      for (const channel of [data, track.getChannelData(1)]) {
+        for (const x of channel) max = Math.max(max, Math.abs(x));
+      }
+      const power = (a, b) =>
+        Math.sqrt(
+          data.subarray(a * rate, b * rate).reduce((sum, x) => sum + x * x, 0) /
+            ((b - a) * rate),
+        );
+      cues.push({
+        cue,
+        peak: max,
+        first: power(0, 4),
+        middle: power(12, 15),
+        tail: power(28, 32),
+      });
+    }
     return {
+      cues,
       peak,
       stereo: rms(0, 5, right),
       opening: rms(1, 5),
@@ -62,6 +94,14 @@ try {
     };
   }, source);
   console.log(result);
+  for (const { cue, peak, first, middle, tail } of result.cues) {
+    assert.ok(peak < 1 && first > 0.01, String(cue));
+    if (typeof cue === "number" || cue === "menu") assert.ok(tail > 0.01);
+    else {
+      assert.ok(tail < 1e-6);
+      assert.equal(middle > 0.01, cue === "triumph");
+    }
+  }
   assert.ok(result.peak > 0.1 && result.peak < 1);
   assert.ok(result.stereo > 0.001 && result.opening > 0.01);
   assert.ok(result.before < 1e-5 && result.combat > 0.01);

@@ -243,6 +243,8 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 
 | 確認 | コマンド |
 | --- | --- |
+| メニューと章別の戦闘曲、交戦時の音の変化、戦果別の終止、一時停止と消音 | `node tests/battle-music.mjs` |
+| ボタンの無音、発射音と着弾音、戦闘の再開と選択画面への復帰 | `node tests/weapon-audio.mjs` |
 | 終章の勝敗、帰還時の戦力、分岐、四つの結末 | `node tests/finale.ts` |
 | 終章10戦の出撃・一時停止・最終戦再開・結末の再読 | `node tests/finale.mjs` |
 | 第3章全4戦の直進と役割分担を各8回比較（戦場と試行数を指定する例は `node tests/chapter-three-balance.mjs 7 4`） | `node tests/chapter-three-balance.mjs` |

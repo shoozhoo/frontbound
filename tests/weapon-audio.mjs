@@ -16,10 +16,10 @@ try {
   await page.addInitScript(() => {
     window.tones = [];
     window.shots = [];
-    window.scoreNotes = 0;
+    window.scoreNotes = [];
     const tone = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
-      if (this.type === "custom") window.scoreNotes++;
+      if (this.type === "custom") window.scoreNotes.push(this.frequency.value);
       else if (this.type !== "sine") window.tones.push(this.frequency.value);
       return tone.apply(this, args);
     };
@@ -49,7 +49,9 @@ try {
     [],
   ]);
 
-  assert.equal(await page.evaluate(() => window.scoreNotes), 0);
+  // Menu music now uses the same instruments as the battle score.
+  await page.waitForFunction(() => window.scoreNotes.length >= 8);
+  const menuChord = await page.evaluate(() => window.scoreNotes.slice(0, 8));
 
   // In 15A the first shot from a stationary force is a mortar round.
   const stage = campaign[14],
@@ -82,15 +84,22 @@ try {
   // The battle score must also start on a restored, initially paused game.
   await page.waitForFunction(
     () =>
-      window.scoreNotes > 0 &&
+      window.scoreNotes.length > 0 &&
       window.shots.some((n) => Math.abs(n - 0.85) < 0.001),
   );
   await click("pause");
   await click("menu");
   await page.waitForSelector(".stage.selected");
-  const count = await page.evaluate(() => window.scoreNotes);
+  await page.waitForFunction(
+    (chord) =>
+      window.scoreNotes.some((_, i, notes) =>
+        chord.every((v, j) => notes[i + j] === v),
+      ),
+    menuChord,
+  );
+  const count = await page.evaluate(() => window.shots.length);
   await page.waitForTimeout(1300);
-  assert.equal(await page.evaluate(() => window.scoreNotes), count);
+  assert.equal(await page.evaluate(() => window.shots.length), count);
   assert.deepEqual(errors, []);
   console.log(
     "Silent menu, briefing and radio buttons; mortar fire and impact played.",

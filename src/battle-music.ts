@@ -1,6 +1,12 @@
-// Original score in D minor. One chord per bar, melody on an eighth-note grid.
+// Original themes in D major and minor. One chord per bar, melody on an eighth-note grid.
 // Upper voices move independently of the bass, including the A pedal at cadences.
 const chords = {
+  Dmaj: [38, 50, 57, 66],
+  DoverF: [42, 50, 57, 62],
+  G: [31, 50, 59, 67],
+  Em: [40, 52, 59, 67],
+  Bm: [35, 50, 59, 66],
+  A: [33, 52, 61, 69],
   d: [38, 50, 57, 65],
   b: [34, 50, 57, 65],
   f: [33, 48, 57, 65],
@@ -14,7 +20,7 @@ const chords = {
   D: [38, 53, 57, 64],
 };
 type Bar = [keyof typeof chords, ...[number, number][]];
-const score: Bar[] = [
+const minor: Bar[] = [
   ["d", [0, 69], [3, 74], [6, 76]],
   ["b", [0, 77], [5, 72]],
   ["f", [1, 69], [4, 67], [6, 65]],
@@ -52,13 +58,138 @@ const score: Bar[] = [
   ["a", [0, 61], [6, 64]],
 ];
 
-// The same theme has a slower, low register in the evacuation chapter and a
-// more urgent tempo on the northern offensive. The clock is always real time.
-function arrangement(stage: number) {
-  if (stage < 3) return { bpm: 84, transpose: 0 };
-  if (stage < 6) return { bpm: 80, transpose: -2 };
-  if (stage < 10) return { bpm: 96, transpose: 2 };
-  return stage < 15 ? { bpm: 90, transpose: -1 } : { bpm: 100, transpose: 3 };
+// The rising fifth returns on the map, during the advance and at the verdict.
+// A phrase carries its own articulation, so a quiet bridge can interrupt a march.
+type Style = "reflective" | "open" | "march" | "drive" | "fanfare";
+type Phrase = { style: Style; bars: Bar[] };
+const horizon: Phrase = {
+  style: "open",
+  bars: [
+    ["Dmaj", [0, 62], [3, 69], [6, 73]],
+    ["G", [0, 74], [5, 71]],
+    ["DoverF", [0, 69], [4, 66], [7, 69]],
+    ["A", [0, 76], [4, 73]],
+    ["Bm", [1, 74], [3, 69], [6, 66]],
+    ["G", [0, 67], [4, 71], [6, 74]],
+    ["s", [0, 69], [5, 64]],
+    ["A", [2, 61], [4, 64], [7, 69]],
+  ],
+};
+const advance: Phrase = {
+  style: "march",
+  bars: [
+    ["Dmaj", [0, 62], [2, 69], [3, 69], [4, 74], [7, 73]],
+    ["G", [0, 71], [3, 67], [6, 71]],
+    ["DoverF", [0, 69], [3, 66], [4, 62], [6, 66]],
+    ["A", [0, 64], [4, 69], [6, 73]],
+    ["Bm", [0, 74], [3, 73], [4, 71], [6, 69]],
+    ["G", [0, 67], [2, 69], [3, 71], [6, 74]],
+    ["Em", [0, 76], [4, 71], [6, 67]],
+    ["A", [0, 69], [6, 64], [7, 61]],
+  ],
+};
+const drive: Phrase = {
+  style: "drive",
+  bars: [
+    ["d", [0, 62], [3, 69], [4, 74], [6, 69]],
+    ["c", [0, 72], [3, 67], [6, 64]],
+    ["G", [0, 67], [2, 71], [3, 74], [6, 79]],
+    ["d", [0, 77], [3, 76], [4, 74]],
+    ["B", [0, 70], [3, 74], [6, 77]],
+    ["c", [0, 76], [3, 72], [4, 67], [7, 72]],
+    ["s", [0, 74], [2, 69], [3, 74], [6, 76]],
+    ["A", [0, 73], [4, 69], [6, 64], [7, 69]],
+  ],
+};
+const rally: Phrase = {
+  style: "fanfare",
+  bars: [
+    ["Dmaj", [0, 74], [3, 69], [4, 74], [6, 78]],
+    ["c", [0, 79], [3, 76], [6, 72]],
+    ["G", [0, 71], [3, 74], [4, 79], [7, 78]],
+    ["Dmaj", [0, 78], [4, 74], [7, 69]],
+    ["Bm", [0, 71], [2, 74], [3, 78], [6, 81]],
+    ["G", [0, 79], [3, 78], [4, 76], [6, 74]],
+    ["s", [0, 76], [3, 74], [6, 69]],
+    ["A", [0, 73], [4, 69]],
+  ],
+};
+const relief: Phrase = {
+  style: "open",
+  bars: [
+    ["F", [0, 65], [3, 72], [6, 76]],
+    ["B", [0, 77], [4, 74]],
+    ["c", [0, 76], [2, 72], [6, 67]],
+    ["f", [0, 69], [5, 72]],
+    ["B", [0, 74], [5, 70]],
+    ["c", [0, 72], [4, 76], [7, 72]],
+    ["s", [0, 69], [4, 62]],
+    ["a", [0, 64]],
+  ],
+};
+const victory: Phrase = {
+  style: "open",
+  bars: [
+    ["Dmaj", [0, 62], [2, 69], [4, 74], [6, 78]],
+    ["G", [0, 79], [4, 74], [6, 71]],
+    ["A", [0, 73], [3, 76], [6, 69]],
+    ["Dmaj", [0, 74]],
+  ],
+};
+const salute: Phrase = {
+  style: "fanfare",
+  bars: [
+    ["Dmaj", [0, 69], [1, 69], [2, 74], [5, 78], [6, 81]],
+    ["G", [0, 79], [3, 74], [4, 71], [6, 74]],
+    ["c", [0, 76], [2, 76], [3, 79], [6, 84]],
+    ["A", [0, 81], [4, 76], [6, 73]],
+    ["DoverF", [0, 74], [3, 69], [4, 74], [6, 78]],
+    ["G", [0, 79], [3, 78], [4, 76], [6, 74]],
+    ["A", [0, 76], [3, 73], [4, 69], [7, 73]],
+    ["Dmaj", [0, 74]],
+  ],
+};
+const loss: Phrase = {
+  style: "reflective",
+  bars: [
+    ["g", [0, 70], [5, 69]],
+    ["s", [0, 64], [4, 62]],
+    ["d", [0, 57]],
+  ],
+};
+
+export type MusicCue = number | "menu" | "victory" | "triumph" | "defeat";
+function arrangement(cue: MusicCue) {
+  const piece = (bpm: number, transpose: number, ...phrases: Phrase[]) => ({
+    bpm,
+    transpose,
+    loop: typeof cue === "number" || cue === "menu",
+    score: phrases.flatMap(({ style, bars }) =>
+      bars.map((bar) => ({ style, bar })),
+    ),
+  });
+  if (cue === "menu") return piece(88, 0, horizon, relief, horizon, victory);
+  if (cue === "triumph") return piece(116, 0, salute);
+  if (cue === "victory") return piece(96, 0, victory);
+  if (cue === "defeat") return piece(76, -2, loss);
+  const quiet = (start: number): Phrase => ({
+    style: "reflective",
+    bars: minor.slice(start, start + 8),
+  });
+  // Let the train mission open quietly, and the two bridge assault open in full.
+  if (cue === 1) return piece(94, 0, horizon, drive, relief, advance);
+  if (cue < 3) return piece(104, 0, advance, horizon, drive, rally);
+  if (cue === 4) return piece(86, -2, quiet(8), drive, quiet(0), relief);
+  if (cue < 6) return piece(80, -2, quiet(0), quiet(8), relief, quiet(24));
+  if (cue === 7) return piece(110, 2, advance, drive, quiet(16), rally);
+  if (cue === 9) return piece(120, 2, rally, drive, advance, horizon);
+  if (cue < 10) return piece(116, 2, drive, rally, quiet(16), advance);
+  if (cue === 11 || cue === 13)
+    return piece(106, -1, drive, advance, quiet(24), rally);
+  if (cue < 15) return piece(98, -1, quiet(24), drive, relief, rally);
+  if (cue === 16 || cue === 18)
+    return piece(114, 0, advance, drive, rally, horizon);
+  return piece(120, 0, rally, drive, horizon, advance);
 }
 
 function drum(ctx: BaseAudioContext, kind: "deep" | "rim" | "snare") {
@@ -114,6 +245,7 @@ function room(ctx: BaseAudioContext) {
 
 export class BattleMusic {
   private ctx: BaseAudioContext;
+  private piece: ReturnType<typeof arrangement>;
   private step: number;
   private transpose: number;
   private next: number;
@@ -125,12 +257,16 @@ export class BattleMusic {
   private bed: GainNode;
   private pulse: GainNode;
   private percussion: GainNode;
-  private drums: Record<"deep" | "rim" | "snare", AudioBuffer>;
-  private waves: Record<"strings" | "piano" | "bass" | "bow", PeriodicWave>;
+  private drums: Partial<Record<"deep" | "rim" | "snare", AudioBuffer>> = {};
+  private waves: Record<
+    "strings" | "piano" | "bass" | "bow" | "horn" | "pluck",
+    PeriodicWave
+  >;
 
-  constructor(ctx: BaseAudioContext, stage: number) {
+  constructor(ctx: BaseAudioContext, cue: MusicCue) {
     this.ctx = ctx;
-    const { bpm, transpose } = arrangement(stage);
+    this.piece = arrangement(cue);
+    const { bpm, transpose } = this.piece;
     this.step = 30 / bpm;
     this.transpose = transpose;
     this.output = ctx.createGain();
@@ -157,13 +293,10 @@ export class BattleMusic {
         1, 0.57, 0.35, 0.14, 0.2, 0.07, 0.11, 0.04, 0.03, 0.05, 0.02,
       ]),
       piano: wave([1, 0.42, 0.13, 0.07, 0.025, 0.035]),
+      horn: wave([1, 0.88, 0.51, 0.31, 0.17, 0.09, 0.043, 0.021]),
+      pluck: wave([1, 0.37, 0.4, 0.095, 0.063, 0.033]),
       bass: wave([1, 0.48, 0.24, 0.11, 0.08]),
       bow: wave([1, 0.76, 0.49, 0.32, 0.22, 0.16, 0.07, 0.04]),
-    };
-    this.drums = {
-      deep: drum(ctx, "deep"),
-      rim: drum(ctx, "rim"),
-      snare: drum(ctx, "snare"),
     };
     this.next = ctx.currentTime + 0.04;
   }
@@ -202,6 +335,7 @@ export class BattleMusic {
     }
     if (this.next < now) this.next = now + 0.025;
     while (this.next < now + 0.55) {
+      if (!this.piece.loop && this.count >= this.piece.score.length * 8) return;
       this.playStep(this.next, this.count++);
       this.next += this.step;
     }
@@ -214,18 +348,38 @@ export class BattleMusic {
     level: number,
     pan: number,
     cents = 0,
+    beats = 2,
   ) {
     const ctx = this.ctx,
       osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       pos = ctx.createStereoPanner();
     const sustain = instrument === "strings" || instrument === "bass";
-    const end =
-      time +
-      (sustain ? this.step * 8 + 0.55 : instrument === "bow" ? 0.32 : 1.85);
-    const attack = sustain ? 0.42 : instrument === "bow" ? 0.038 : 0.009;
+    const horn = instrument === "horn";
+    const duration = sustain
+      ? this.step * 8 + 0.55
+      : horn
+        ? this.step * beats + 0.12
+        : instrument === "bow"
+          ? 0.32
+          : instrument === "pluck"
+            ? 0.64
+            : 1.85;
+    const end = time + duration;
+    const attack = sustain
+      ? 0.42
+      : horn
+        ? 0.085
+        : instrument === "bow"
+          ? 0.038
+          : 0.009;
     osc.setPeriodicWave(this.waves[instrument]);
     osc.frequency.value = 440 * 2 ** ((midi + this.transpose - 69) / 12);
+    if (horn) {
+      osc.detune.setValueAtTime(-13, time);
+      osc.detune.linearRampToValueAtTime(2, time + 0.095);
+      osc.detune.linearRampToValueAtTime(-3, end);
+    }
     if (instrument === "strings") {
       // Independent, shallow vibrato across the two sides of the section.
       const rate = cents < 0 ? 4.8 : 5.25;
@@ -244,6 +398,9 @@ export class BattleMusic {
     if (sustain) {
       gain.gain.linearRampToValueAtTime(level * 0.76, end - 0.82);
       gain.gain.linearRampToValueAtTime(0, end);
+    } else if (horn) {
+      gain.gain.linearRampToValueAtTime(level * 0.68, end - 0.19);
+      gain.gain.linearRampToValueAtTime(0, end);
     } else gain.gain.exponentialRampToValueAtTime(0.0001, end);
     osc
       .connect(gain)
@@ -261,27 +418,36 @@ export class BattleMusic {
   ) {
     const sample = this.ctx.createBufferSource(),
       gain = this.ctx.createGain();
-    sample.buffer = this.drums[key];
+    sample.buffer = this.drums[key] ??= drum(this.ctx, key);
     sample.playbackRate.value = rate;
     gain.gain.value = volume;
-    sample.connect(gain).connect(this.percussion);
+    sample.connect(gain).connect(this.piece.loop ? this.percussion : this.bed);
     sample.start(time);
   }
 
   private playStep(time: number, index: number) {
+    const { score, loop } = this.piece;
     const bar = Math.floor(index / 8) % score.length,
       i = index % 8;
-    const [name, ...melody] = score[bar];
+    const {
+      style,
+      bar: [name, ...melody],
+    } = score[bar];
+    const finalBar = !loop && bar === score.length - 1;
+    const bright = style === "march" || style === "fanfare";
+    const driving = style === "drive";
     const [root, low, mid, high] = chords[name];
     const reprise = Math.floor(index / (8 * score.length)) % 2 === 1;
     if (!i) {
-      this.note("bass", root, time, 0.21, 0);
+      const weight =
+        style === "open" ? 0.72 : style === "reflective" ? 0.84 : 1;
+      this.note("bass", root, time, 0.21 * weight, 0);
       for (const [j, pitch] of [low, mid, high].entries()) {
         this.note(
           "strings",
           pitch,
           time + 0.023 * j,
-          0.055,
+          0.055 * weight,
           -0.62 + 0.16 * j,
           -6,
         );
@@ -289,22 +455,70 @@ export class BattleMusic {
           "strings",
           pitch,
           time + 0.051 - 0.015 * j,
-          0.05,
+          0.05 * weight,
           0.37 + 0.14 * j,
           7,
         );
       }
     }
-    const key = melody.find(([beat]) => beat === i);
-    if (key) {
+    const noteIndex = melody.findIndex(([beat]) => beat === i);
+    if (noteIndex !== -1) {
+      const pitch = melody[noteIndex][1];
       const accent = i === 0 ? 0.17 : i % 2 ? 0.116 : 0.14;
-      this.note("piano", key[1], time + 0.012, accent, -0.21);
-      if (bar >= 16 !== reprise)
-        this.note("piano", key[1] - 12, time + 0.035, 0.068, 0.26);
+      // Leave a little breath between horn calls. The piano supplies the attack.
+      if (bright || driving) {
+        const gap = (melody[noteIndex + 1]?.[0] ?? 8) - i;
+        const length = finalBar ? 7 : Math.min(gap, driving ? 1.5 : 3.5);
+        this.note(
+          "horn",
+          pitch - 12,
+          time,
+          accent * (driving ? 0.7 : 0.96),
+          0.18,
+          0,
+          length,
+        );
+      }
+      this.note(
+        "piano",
+        pitch,
+        time + 0.012,
+        bright ? accent * 0.76 : accent,
+        -0.21,
+      );
+      if (!bright && !driving && (bar < 16 ? reprise : !reprise))
+        this.note("piano", pitch - 12, time + 0.035, 0.068, 0.26);
     }
-    if (reprise && bar % 8 < 6 && (i === 2 || i === 5))
-      this.note("piano", i === 2 ? mid : high, time, 0.058, 0.46);
+    if (!finalBar && !this.paused) {
+      if (driving || bright) {
+        // 3+3+2 against the straight march. Drop the pickup at phrase ends.
+        const pulse = driving ? [0, 3, 6] : [0, 4];
+        if (pulse.includes(i))
+          this.note("pluck", i === 0 ? root + 12 : low, time, 0.14, -0.32);
+        if (
+          (driving ? i === 2 || i === 5 : i === 2 || i === 6) &&
+          bar % 8 !== 7
+        )
+          this.note("pluck", mid, time, 0.084, 0.35);
+      } else if (
+        (style === "open" || reprise) &&
+        bar % 8 < 6 &&
+        (i === 2 || i === 5)
+      )
+        this.note("piano", i === 2 ? mid : high, time, 0.058, 0.46);
+    }
 
+    // The salute has its own downbeats and a short roll into the last chord.
+    if (!loop) {
+      if (style === "fanfare") {
+        if (i === 0) this.hit("deep", time, finalBar ? 0.39 : 0.27);
+        if (bar === score.length - 2 && i >= 6) {
+          this.hit("snare", time, 0.07);
+          this.hit("snare", time + this.step * 0.5, 0.11, 1.05);
+        }
+      }
+      return;
+    }
     // Do not allocate silent percussion sources during reconnaissance.
     if (this.paused || time - this.lastShot > 14 || (bar % 8 === 7 && i > 3))
       return;
@@ -322,12 +536,17 @@ export class BattleMusic {
     );
     if (i === 0 || (i === 3 && bar % 2 === 0))
       this.hit("deep", time, i ? 0.24 : 0.39, i ? 1.23 : 1);
+    if (driving && (i === 2 || i === 6)) this.hit("snare", time, 0.118, 1.08);
+    if (bright && i === 7 && bar % 2 === 0) {
+      this.hit("snare", time, 0.068, 0.92);
+      this.hit("snare", time + this.step * 0.5, 0.092);
+    }
     if (i === 4) {
       this.hit("rim", time, 0.21);
       this.hit("snare", time + 0.012, 0.12);
     }
     if (i === 6 && bar % 2 === 1) this.hit("rim", time, 0.16, 0.82);
-    if (i === 7 && bar % 4 === 2) {
+    if (!bright && i === 7 && bar % 4 === 2) {
       this.hit("snare", time, 0.065);
       this.hit("snare", time + this.step * 0.5, 0.095, 1.08);
     }
