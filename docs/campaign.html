@@ -4846,7 +4846,7 @@
           const camera = by("nation").firstElementChild?.camera;
           const map = document.createElement("ridgeline-atlas");
           map.dataset.mode = "guide";
-          map.dataset.selected = current.id;
+          map.dataset.selected = list.find((s) => s.id.slice(0, 2) === current.id.slice(0, 2)).id;
           map.dataset.stages = encodeURIComponent(JSON.stringify(list.map((s) => ({
             id: s.id, name: s.title, place: s.place.split("・")[0],
             origin: s.i >= 18 ? s.xy : undefined,

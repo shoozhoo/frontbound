@@ -1,4 +1,4 @@
-import { openCampaign } from "./fixtures/campaign.mjs";
+import { loadProgress, openCampaign } from "./fixtures/campaign.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -36,6 +36,30 @@ try {
         ),
     );
   const labels = (m) => m.locator(".geoText:visible").allTextContents();
+  const fronts = new Map();
+  async function checkFront(m, code) {
+    const enemy = m.locator(".terrain .enemyArea");
+    const path = await enemy.getAttribute("d");
+    assert.match(path, /^M/, code);
+    assert.equal(
+      await m.locator(".frontDate").textContent(),
+      `第${code.replace(/^0/, "")}戦 開始時`,
+    );
+    if (fronts.has(code)) assert.equal(path, fronts.get(code));
+    fronts.set(code, path);
+    // The capital stays free. The approaches to the pass are occupied
+    // in the final defence but open again in the counteroffensive.
+    const [capital, pass, border] = await enemy.evaluate((el) =>
+      [
+        [377, 449],
+        [354, 380],
+        [295, 91],
+      ].map(([x, y]) => el.isPointInFill(new DOMPoint(x, y))),
+    );
+    assert.equal(capital, false, code);
+    if (code === "15A" || code === "15B") assert.equal(pass, code === "15A");
+    assert.equal(border, true, code);
+  }
   async function relief(m) {
     await m.locator("image").evaluate(async (el) => {
       const img = new Image();
@@ -52,6 +76,7 @@ try {
   assert.equal(await markers.count(), 10);
   for (let i = 0; i < 10; i++) {
     await markers.nth(i).tap();
+    await checkFront(map, String(i + 1).padStart(2, "0"));
     assert.equal(
       await page.locator(".stage.selected").getAttribute("data-i"),
       String(i),
@@ -98,6 +123,7 @@ try {
   assert.notEqual(turned.x, before.x);
   assert.notEqual(turned.angle, 0);
   await button(map, "expand").click();
+  await checkFront(detail, "05");
   assert.deepEqual(await pose(detail), turned);
   await button(detail, "labels").click();
   assert.equal((await labels(detail)).length, 0);
@@ -159,6 +185,7 @@ try {
     );
     await button(map, "expand").tap();
     await detail.locator(".mapPoint").nth(3).tap();
+    await checkFront(detail, "04");
     assert.equal((await pose(detail)).zoom, 2);
     assert.ok((await labels(detail)).includes("ローデ渓谷"));
     await button(detail, "plus").tap();
@@ -178,18 +205,36 @@ try {
   await page.click('[data-do="prepare"]');
   await page.click('.storyNav [data-do="atlas"]', { timeout: 60000 });
   await relief(detail);
+  await checkFront(detail, "01");
   await button(detail, "right").click();
   assert.ok((await pose(detail)).angle > 0);
   await page.click('dialog[open] [data-do="close"]');
+  await page.reload();
+  await loadProgress(page, Array(20).fill(3));
+  for (const route of ["A", "B"]) {
+    if (
+      !(await page
+        .locator(`.coursePanel.front[data-course="${route}"]`)
+        .count())
+    )
+      await page.locator(".coursePanel.back button").first().tap();
+    for (let i = 0; i < 5; i++) {
+      await page.locator(".coursePanel.front .stage").nth(i).tap();
+      await checkFront(map, 11 + i + route);
+    }
+  }
+  assert.equal(new Set(fronts.values()).size, 20);
   for (const file of ["docs/campaign.html", "dist/Campaign.html"]) {
     await open(file + "#12B");
     await page.click("#country");
     await relief(guide);
+    await checkFront(guide, "12B");
     assert.equal(await guide.locator("a.mapPoint").count(), 15);
     const names = await labels(guide);
     assert.equal(new Set(names).size, names.length);
     await button(guide, "plus").click();
     await page.click("#A");
+    await checkFront(guide, "12A");
     assert.ok((await pose(guide)).zoom > 1);
     await page.click("#B");
     await button(guide, "reset").click();

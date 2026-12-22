@@ -3,6 +3,35 @@
 (() => {
   const frontier =
     "M100 163 124 144 148 146 170 112 207 111 246 76 272 81 300 55 341 77 365 66 397 86 448 71 474 93 502 85 537 111 570 118 605 146";
+  // Approximate front at the start of each battle, in the relief's coordinates.
+  // Both ends lie north of the border. Closing the path and clipping it to
+  // Eldoria also allows the three initial advances to stay disconnected.
+  const fronts = {
+    "01": "M265 0L274 84 285 91 291 108 304 103 309 89 321 81 323 0",
+    "02": "M172 0L177 122 192 133 213 129 223 93 251 53 270 107 291 124 306 120 325 139 342 128 352 107 368 98 381 56 408 53 419 107 441 123 461 112 475 0",
+    "03": "M158 0L169 131 199 146 213 143 232 123 249 144 266 151 272 178 288 184 302 162 324 155 348 160 366 131 389 113 401 126 416 134 436 132 455 146 474 121 492 0",
+    "04": "M134 0L156 150 180 166 194 184 228 183 248 198 267 191 286 202 311 189 337 191 360 211 375 206 391 184 405 158 425 148 449 167 464 157 483 165 510 136 530 0",
+    "05": "M125 0L143 156 171 172 199 209 228 204 245 224 265 220 285 233 304 229 329 215 346 224 364 214 379 222 397 200 414 196 435 179 454 187 479 181 501 193 521 175 549 0",
+    "06": "M104 0L140 181 165 195 185 227 211 224 233 246 263 237 290 257 310 246 334 243 356 260 383 253 406 224 431 216 454 226 471 238 494 227 522 250 552 238 577 196 591 0",
+    // The eastern front folds back around the lake as the central force
+    // counterattacks. The pins trace the company's journey, not the front.
+    "07": "M130 0L138 153 122 166 129 182 123 193 159 226 186 237 209 269 237 255 259 278 281 273 301 287 334 285 358 308 384 293 411 301 441 277 464 269 486 282 511 266 529 270 554 227 573 207 586 185 569 166 583 141 598 0",
+    "08": "M130 0L138 153 122 166 129 182 118 199 122 208 145 219 175 256 199 263 221 290 247 279 270 302 299 294 326 313 348 306 374 325 394 308 412 285 432 304 451 297 466 257 497 244 528 251 559 224 580 212 574 194 590 179 575 148 599 0",
+    "09": "M115 0L132 153 112 172 122 190 113 205 124 219 150 231 178 270 204 279 224 306 253 294 275 315 296 306 316 332 339 320 354 308 372 299 389 280 408 262 428 273 452 253 472 259 502 237 531 241 563 216 576 193 565 176 581 157 572 136 599 0",
+    "10": "M115 0L132 153 112 172 122 190 106 211 118 223 162 259 179 290 213 286 234 310 262 302 283 329 306 324 328 342 346 333 359 297 378 263 404 248 428 257 455 244 472 255 503 245 530 274 565 258 571 233 598 220 581 190 589 164 578 139 611 0",
+    // A: the flanks give way, then two columns close on the southern tunnel.
+    "11A": "M119 0L125 151 102 168 112 190 94 206 98 230 107 243 147 269 161 308 191 322 223 307 248 334 265 341 285 323 307 312 328 295 357 304 388 288 413 308 448 291 479 318 504 298 535 311 565 264 576 234 608 221 583 193 593 159 582 140 612 0",
+    "12A": "M119 0L125 151 102 168 112 190 94 206 98 230 120 249 107 269 140 289 156 325 178 326 202 357 226 355 242 372 261 353 285 340 307 317 343 320 370 302 393 322 422 314 446 343 472 330 503 344 536 321 565 270 592 232 615 213 583 193 593 159 582 140 612 0",
+    "13A": "M119 0L125 151 102 168 112 190 94 206 98 230 120 249 105 275 142 304 165 337 195 350 219 327 239 346 264 356 280 382 298 391 315 368 322 339 348 349 375 319 407 344 438 340 461 367 491 356 516 366 544 316 580 260 592 232 615 213 583 193 593 159 582 140 612 0",
+    "14A": "M119 0L125 151 102 168 112 190 94 206 98 230 120 249 106 283 143 307 161 337 199 354 222 335 251 353 278 347 302 368 324 357 343 377 357 370 381 361 397 379 423 365 446 380 479 363 517 372 546 324 582 259 592 232 615 213 583 193 593 159 582 140 612 0",
+    "15A": "M119 0L125 151 102 168 112 190 94 206 98 230 120 249 104 290 138 316 164 345 193 362 230 339 263 363 295 358 323 379 351 389 377 414 387 395 406 409 423 392 446 388 465 368 514 376 549 328 584 259 592 232 615 213 583 193 593 159 582 140 612 0",
+    // B: the relief columns reopen the railway and road to the border.
+    "11B": "M104 0L138 198 174 234 202 246 228 269 254 263 273 282 294 290 316 278 335 285 356 253 381 247 400 233 431 246 449 227 479 234 501 219 531 227 576 170 601 0",
+    "12B": "M115 0L154 182 177 221 206 218 223 246 249 235 269 248 298 237 326 256 351 236 374 241 397 213 426 223 449 203 478 218 502 198 533 195 577 0",
+    "13B": "M127 0L160 161 196 194 217 186 240 204 259 197 280 216 303 213 329 224 352 216 370 229 390 207 416 202 431 183 456 185 485 166 514 177 555 0",
+    "14B": "M144 0L173 145 198 162 224 155 244 172 277 161 297 180 315 171 335 190 350 187 366 208 384 185 406 177 417 157 442 162 462 135 489 143 521 0",
+    "15B": "M202 0L229 98 253 105 266 90 284 112 297 108 313 121 332 104 350 111 366 92 394 106 417 93 437 101 454 0",
+  };
   const border =
     frontier +
     " 598 167 625 188 637 176 671 204 696 204 679 221 632 222 601 240 567 240 535 255 584 253 610 268 638 265 655 279 633 297 655 310 650 329 618 357 592 351 562 373 551 393 566 403 555 431 537 426 504 459 501 478 471 488 451 515 416 516 394 536 360 521 332 532 311 513 281 508 251 487 202 473 186 439 158 434 142 408 116 389 121 356 94 328 102 295 79 278 95 254 65 228 80 211 77 177Z";
@@ -78,6 +107,10 @@
   <clipPath id="${id}"><path d="${border}"/></clipPath>
   <pattern id="${id}grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#b0daed" stroke-opacity=".16" stroke-width=".65"/></pattern>
   <pattern id="${id}hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#fdb39c" opacity=".21"/></pattern>
+  <pattern id="${id}control" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="10" height="10" fill="#bc302f" fill-opacity=".53"/>
+    <path d="M-1 1L1 -1M0 10L10 0M9 11L11 9" stroke="#ffb39d" stroke-opacity=".34" stroke-width="1.25"/>
+  </pattern>
  </defs>
  <g class="terrain">
   <path d="${border}" fill="#538b91" stroke="#2a7384" stroke-opacity=".32" stroke-width="28"/>
@@ -87,6 +120,7 @@
   <image width="760" height="590" clip-path="url(#${id})"/>
   <path d="${border}" fill="none" stroke="#b8dbbd" stroke-width="1.45"/>
   <g clip-path="url(#${id})">
+    <path class="enemyArea" fill="url(#${id}control)" stroke="#ff8473" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <path d="${rivers.join(" ")}" stroke="#295b6b" stroke-width="2.8" fill="none"/>
     <path d="${rivers.join(" ")}" stroke="#71c5d9" stroke-width="1.6" fill="none"/>
     <path d="${lakes}" fill="#16627a" stroke="#97d2ca" stroke-width="1.1"/>
@@ -94,7 +128,7 @@
     <path d="${roads}" fill="none" stroke="#f1d197" stroke-width="1.1" opacity=".95"/>
     ${towns.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#f4e6c8" stroke="#503f32" stroke-width=".8"/>`).join("")}
   </g>
-  <path d="${frontier}" fill="none" stroke="#ff9981" stroke-width="2.8" stroke-dasharray="6 4"/>
+  <path d="${frontier}" fill="none" stroke="#ffe2ce" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
   <rect x="-500" y="-500" width="1760" height="1590" fill="url(#${id}grid)"/>
   ${sites
     .filter((s) => s.origin)
@@ -134,7 +168,6 @@
       const { mode, stages, selected } = this.dataset;
       this.mode = mode;
       this.sites = JSON.parse(decodeURIComponent(stages));
-      this.selected = selected;
       this.preview = mode === "preview";
       if (this.preview && this.sites.length === 2) {
         const [from, to] = this.sites;
@@ -174,6 +207,14 @@
         );
       }
       this.terrain = this.querySelector(".terrain");
+      if (!this.preview) {
+        this.insertAdjacentHTML(
+          "beforeend",
+          `<div class="frontKey"><span class="frontDate"></span><span class="frontArea">敵勢力圏</span><span class="frontBorder">国境</span></div>`,
+        );
+        this.frontKey = this.querySelector(".frontKey");
+      }
+      this.showFront(selected);
       this.terrain
         .querySelector("image")
         .setAttribute("href", NationalMap.texture);
@@ -233,7 +274,7 @@
           else if (mode === "menu") hit.dataset.do = "stage";
           else
             hit.onclick = () => {
-              this.selected = id;
+              this.showFront(id);
               this.camera.zoom = Math.max(this.camera.zoom, 2);
               this.focusSite(xy);
             };
@@ -273,6 +314,16 @@
         this.bindGestures();
       }
       this.observer = new ResizeObserver(() => this.draw());
+    }
+    showFront(id) {
+      this.selected = id;
+      this.terrain.querySelector(".enemyArea").setAttribute("d", fronts[id]);
+      const date = `第${id.replace(/^0/, "")}戦 開始時`;
+      if (this.frontKey) this.frontKey.querySelector(".frontDate").textContent = date;
+      this.scene.setAttribute(
+        "aria-label",
+        `エルディア共和国全図　${date}。赤い斜線はドラヴェン軍の勢力圏、赤い実線は前線、白い破線は国境。`,
+      );
     }
     restore(camera, follow = false) {
       if (!camera) return;
@@ -339,9 +390,13 @@
         folding
           ? [w - ctrlWidth - 9, 0, w, ctrlHeight + 10]
           : [w - ctrlWidth - 15, h - ctrlHeight - 14, w, h],
-        [0, h - 38, 100, h],
+        [0, h - (folding ? 75 : 38), 100, h],
         folding ? [0, 0, 60, 60] : [w - 67, 0, w, 66],
       ];
+      if (this.frontKey && !folding) {
+        const key = this.frontKey;
+        taken.push([0, 0, key.offsetLeft + key.offsetWidth, key.offsetTop + key.offsetHeight]);
+      }
       this.capital.setAttribute(
         "transform",
         `translate(${this.project(377, 449)}) scale(${compact ? 0.7 : 1})`,

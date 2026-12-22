@@ -931,10 +931,18 @@ body:not(.mapBrief) [data-do="jumpBrief"],
     opacity: clamp(0, (var(--map-scale, 1) * var(--map-zoom, 1) - .64) * 6, 1);
   }
   .menu .country .scaleBar path { transform: scaleX(var(--map-scale, 1)); }
-  .menu .country .compass { transform: translate(30px, 30px); }
-  .menu .country .scaleBar { transform: translate(13px, calc(100% - 12px)); }
+  .menu .country.large .compass { transform: translate(30px, 30px); }
+  .menu .country.large .scaleBar { transform: translate(13px, calc(100% - 45px)); }
+  .menu .country.large .frontKey {
+    top: auto;
+    bottom: 5px;
+    left: 5px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .menu .country.large .frontKey :is(.frontDate, .frontBorder) { display: none; }
   /* Use the same controls at both ends of the scroll. */
-  .menu .country .geoControls {
+  .menu .country.large .geoControls {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     right: 4px;
@@ -943,8 +951,8 @@ body:not(.mapBrief) [data-do="jumpBrief"],
     gap: 0;
     padding: 2px;
   }
-  .menu .country .geoControls button { width: 32px; height: 31px; }
-  .menu .country .geoControls [data-map="labels"] { grid-column: span 2; width: 100%; }
+  .menu .country.large .geoControls button { width: 32px; height: 31px; }
+  .menu .country.large .geoControls [data-map="labels"] { grid-column: span 2; width: 100%; }
 }
 
 #radioGuide.broadcastGuide { width: 324px; }

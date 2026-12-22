@@ -38,6 +38,58 @@ ridgeline-atlas.geoMap {
   height: 100%;
   pointer-events: none;
 }
+.geoMap .frontKey {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: 10px;
+  left: 10px;
+  gap: 12px;
+  padding: 7px 10px;
+  border: 1px solid #abc5c750;
+  border-radius: 5px;
+  background: #071924e8;
+  pointer-events: none;
+  color: #eff7fa;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.geoMap .frontDate {
+  color: #b8d6de;
+}
+.geoMap .frontArea,
+.geoMap .frontBorder {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.geoMap .frontArea::before,
+.geoMap .frontBorder::before {
+  content: "";
+  width: 19px;
+}
+.geoMap .frontArea::before {
+  height: 10px;
+  background: repeating-linear-gradient(135deg, #a9423c 0 4px, #e99180 4px 5px);
+  border-bottom: 2px solid #ff8473;
+}
+.geoMap .frontBorder::before {
+  border-top: 2px dashed #ffe2ce;
+}
+@container (max-width: 500px) {
+  .geoMap .frontKey {
+    top: 5px;
+    left: 5px;
+    padding: 5px 6px;
+    gap: 8px;
+    font-size: 11px;
+  }
+}
+@container (max-width: 300px) {
+  .geoMap .frontBorder {
+    display: none;
+  }
+}
 .geoMap .geoText,
 .geoMap .scaleBar text {
   font-weight: 650;
