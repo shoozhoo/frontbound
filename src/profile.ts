@@ -1,3 +1,4 @@
+import { BattleMusic } from "./battle-music.ts";
 import { WeaponAudio } from "./weapon-audio.ts";
 import type { Ending } from "./ending.ts";
 export const prefs = {
@@ -47,12 +48,52 @@ export function save() {
 }
 let weaponAudio: WeaponAudio | undefined;
 export function playWeapon(effect: string, pan: number, distanceGain: number) {
+  if (effect !== "impact" && effect !== "contact") battleMusic?.contact();
   weaponAudio?.play(
     effect,
     pan,
     (distanceGain * prefs.volume[0] * prefs.volume[1]) / 10000,
   );
 }
+let battleMusic: BattleMusic | undefined;
+let battleStage: number | undefined;
+let planning = false;
+let menuBus: GainNode;
+const musicLevel = () =>
+  document.hidden ? 0 : (prefs.volume[0] * prefs.volume[2]) / 10000;
+
+export function updateMusicVolume() {
+  if (!audio) return;
+  const level = musicLevel();
+  menuBus.gain.setTargetAtTime(
+    battleStage === undefined ? level : 0,
+    audio.currentTime,
+    level ? 0.16 : 0.018,
+  );
+  battleMusic?.setVolume(level, planning);
+}
+
+export function setBattleMusic(stage?: number, paused = false) {
+  if (battleStage !== stage) {
+    battleMusic?.end();
+    battleMusic = undefined;
+    battleStage = stage;
+  }
+  planning = paused;
+  updateMusicVolume();
+}
+
+function queueBattleMusic() {
+  if (battleStage === undefined || !musicLevel() || audio.state !== "running")
+    return;
+  if (!battleMusic) {
+    battleMusic = new BattleMusic(audio, battleStage);
+    updateMusicVolume();
+  }
+  battleMusic.schedule();
+}
+document.addEventListener("visibilitychange", updateMusicVolume);
+
 let audio: AudioContext,
   n = 0,
   beat = 0;
@@ -73,10 +114,14 @@ export function sound(
   osc.frequency.value = freq;
   if (!music)
     osc.frequency.exponentialRampToValueAtTime(freq * 0.35, t + duration);
-  gain.gain.value =
-    (volume * prefs.volume[0] * prefs.volume[music ? 2 : 1]) / 10000;
+  gain.gain.value = music
+    ? volume
+    : (volume * prefs.volume[0] * prefs.volume[1]) / 10000;
   gain.gain.linearRampToValueAtTime(0, t + duration);
-  osc.connect(gain).connect(stereo).connect(audio.destination);
+  osc
+    .connect(gain)
+    .connect(stereo)
+    .connect(music ? menuBus : audio.destination);
   n++;
   osc.onended = () => n--;
   osc.start();
@@ -109,8 +154,13 @@ document.addEventListener(
     if (!audio) {
       audio = new AudioContext();
       weaponAudio = new WeaponAudio(audio);
+      menuBus = audio.createGain();
+      menuBus.gain.value = 0;
+      menuBus.connect(audio.destination);
+      updateMusicVolume();
+      setInterval(queueBattleMusic, 100);
       setInterval(() => {
-        if (!document.hidden) {
+        if (battleStage === undefined && musicLevel()) {
           const bar = Math.floor(beat / 8) % 4,
             base = [110, 98, 82.407, 92.499][bar];
           if (beat % 4 === 0) {

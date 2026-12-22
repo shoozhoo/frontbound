@@ -16,9 +16,11 @@ try {
   await page.addInitScript(() => {
     window.tones = [];
     window.shots = [];
+    window.scoreNotes = 0;
     const tone = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
-      if (this.type !== "sine") window.tones.push(this.frequency.value);
+      if (this.type === "custom") window.scoreNotes++;
+      else if (this.type !== "sine") window.tones.push(this.frequency.value);
       return tone.apply(this, args);
     };
     const play = AudioBufferSourceNode.prototype.start;
@@ -46,6 +48,8 @@ try {
     [],
     [],
   ]);
+
+  assert.equal(await page.evaluate(() => window.scoreNotes), 0);
 
   // In 15A the first shot from a stationary force is a mortar round.
   const stage = campaign[14],
@@ -75,6 +79,18 @@ try {
   await page.waitForFunction(() =>
     window.shots.some((n) => Math.abs(n - 0.19) < 0.001),
   );
+  // The battle score must also start on a restored, initially paused game.
+  await page.waitForFunction(
+    () =>
+      window.scoreNotes > 0 &&
+      window.shots.some((n) => Math.abs(n - 0.85) < 0.001),
+  );
+  await click("pause");
+  await click("menu");
+  await page.waitForSelector(".stage.selected");
+  const count = await page.evaluate(() => window.scoreNotes);
+  await page.waitForTimeout(1300);
+  assert.equal(await page.evaluate(() => window.scoreNotes), count);
   assert.deepEqual(errors, []);
   console.log(
     "Silent menu, briefing and radio buttons; mortar fire and impact played.",

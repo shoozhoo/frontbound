@@ -75,7 +75,16 @@ import {
 } from "lucide";
 import { airtime } from "./broadcast";
 import { departureDuration } from "./railway";
-import { prefs, save, ready, sound, whistle, playWeapon } from "./profile";
+import {
+  prefs,
+  save,
+  ready,
+  sound,
+  whistle,
+  playWeapon,
+  setBattleMusic,
+  updateMusicVolume,
+} from "./profile";
 import {
   campaign as stages,
   center,
@@ -230,6 +239,7 @@ function endingPanel(id: Ending) {
 function menu() {
   const camera = main.querySelector<NationalMap>(".country.large")?.camera;
   $("#forecast")?.remove();
+  setBattleMusic();
   screen = document.body.className = "menu";
   stage = stages[index];
   main.innerHTML = `<header>${logo}${options.replace("<nav>", '<nav><button data-do="inspect" data-i="1" aria-label="機体図鑑">' + icon("box") + "<span>機体図鑑</span></button>")}</header>
@@ -728,6 +738,7 @@ function initialCamera() {
 function enterBattle(saved?: RestoredBattle) {
   $("#forecast")?.remove();
   screen = document.body.className = "battle";
+  setBattleMusic(index, game.paused);
   syncBattleViewport();
   input.reset();
   view.briefFrame = undefined;
@@ -748,7 +759,8 @@ function enterBattle(saved?: RestoredBattle) {
     const [x, y] = view.project(p),
       pan = (x / view.hud.width) * 2 - 1;
     if (msg === "着弾" || msg === "発射") {
-      const distanceGain = 1 / (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2);
+      const distanceGain =
+        1 / (1 + pan ** 2 + (y / view.hud.height - 0.5) ** 2);
       if (msg === "着弾") playWeapon("impact", pan, distanceGain);
       else if (effect) playWeapon(effect, pan, distanceGain);
       return;
@@ -1354,6 +1366,7 @@ function setPaused(paused: boolean) {
   )
     return;
   game.paused = paused;
+  setBattleMusic(index, paused);
   input.stop();
   view.area = undefined;
   const button = $(paused ? '[data-do="pause"]' : '[data-do="resume"]');
@@ -1778,6 +1791,7 @@ document.addEventListener("click", (e) => {
           (el, i) =>
             (el.oninput = () => {
               prefs.volume[i] = +el.value;
+              updateMusicVolume();
               save();
             }),
         );
@@ -2080,6 +2094,7 @@ function frame(now: number) {
     view.draw();
     if (updateUI) view.mini($("#map"));
     if (game.result) {
+      setBattleMusic();
       clearBattle();
       if (
         (game.mission.railway || game.mission.crossroads) &&
