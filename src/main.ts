@@ -121,6 +121,7 @@ import {
 import { DeploymentPanel } from "./deployment-panel";
 import { View } from "./view";
 import { Controls, preventPageZoom } from "./input";
+import { battleShortcut, bindBattleShortcuts } from "./battle-shortcuts";
 const icons = {
   Settings,
   BookOpen,
@@ -1133,27 +1134,28 @@ function enterBattle(saved?: RestoredBattle) {
  <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span><button data-do="inspect" aria-label="機体図鑑">図鑑</button>${options}<button data-do="menu">撤退</button></div>
  <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
  <div id="probe" hidden><span></span></div>
- <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false" title="標高と等高線を表示">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
+ <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
  <div class="timeControls">
  <button id="pauseToggle" data-do="pause" aria-label="一時停止">${icon("pause")}一時停止</button>
- <button id="fastToggle" data-do="fast" aria-pressed="false" title="敵を見つけたときや拠点に敵が入ったときは元の速さに戻ります">${icon("fast-forward")}<span>4倍速</span></button>
+ <button id="fastToggle" data-do="fast" aria-pressed="false">${icon("fast-forward")}<span>4倍速</span></button>
  </div>
  <div class="commands">
  <div class="orderPanel" role="group" aria-label="部隊操作">
  <div id="chosen"></div>
  <div class="tools">
  <button data-do="all">${icon("users")}全選択</button><button data-do="box">${icon("scan")}範囲</button><button data-do="clear">${icon("x")}解除</button>
- <button data-do="stop" aria-keyshortcuts="H" title="選択した部隊を停止（H）">${icon("square")}停止</button>
- <button data-do="range" title="攻撃できる範囲 → 敵を見つけられる範囲 → 表示OFF"></button>
+ <button data-do="stop">${icon("square")}停止</button>
+ <button data-do="range"></button>
  </div></div>
  <div class="groupPanel" role="group" aria-label="グループ">
  <div class="groupLabel">${icon("layers")}グループ</div>
  <div class="groupKeys">
- <button data-do="register" title="選択した部隊を番号に登録">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}" aria-label="グループ${i}">${i}</button>`).join("")}
+ <button data-do="register">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}" aria-label="グループ${i}">${i}</button>`).join("")}
  </div></div></div>`;
   const map = $<HTMLCanvasElement>("#map");
   map.style.aspectRatio = game.world.width + "/" + game.world.depth;
   input.bindMinimap(map, view, active);
+  bindBattleShortcuts(main);
   if (saved) {
     map.hidden = saved.view.mapHidden;
     $("[data-do=elevation]").setAttribute(
@@ -1691,10 +1693,7 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (!active() || e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey)
-    return;
-  e.preventDefault();
-  if (!e.repeat) setPaused(!game.paused);
+  if (active()) battleShortcut(e, main);
 });
 // A small synchronous write can finish during pagehide, even if the browser
 // suspends the tab before an asynchronous database transaction can commit.

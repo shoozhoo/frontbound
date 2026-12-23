@@ -1396,6 +1396,43 @@ svg.insignia,
   left: var(--dock-left);
   bottom: var(--dock-bottom);
 }
+.commandTip {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  padding: 8px 11px;
+  border: 1px solid #84cec987;
+  border-radius: 7px;
+  color: #f3fbff;
+  background: #081b26fa;
+  box-shadow: 0 3px 12px #0008;
+  font-size: 13px;
+  font-weight: 600;
+}
+.commandTip > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.commandTip kbd {
+  padding: 3px 6px;
+  border: 1px solid #71caba88;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--mint);
+  background: #163b3e;
+  font: bold 13px monospace;
+}
+.commandTip > span {
+  display: block;
+  margin-top: 5px;
+  color: #b4cad6;
+  font-size: 12px;
+  font-weight: 400;
+}
 .timeControls button {
   transition: none;
   width: var(--time-width);

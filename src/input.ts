@@ -287,37 +287,25 @@ export class Controls {
       change();
     };
     window.addEventListener("keydown", (e) => {
-      if (!active()) return;
+      if (!active() || e.defaultPrevented || e.isComposing) return;
       if (e.code.startsWith("Arrow") || /^Key[WASD]$/.test(e.code)) {
         if (e.altKey || e.metaKey || e.ctrlKey) return;
         e.preventDefault();
         this.keys.add(e.code);
         return;
       }
-      if (
-        e.code === "KeyH" &&
-        !e.altKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.isComposing
-      ) {
-        if (e.repeat) return;
-        v.game.stop(v.selected);
-      }
       if (e.code === "Home" && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         v.angle = 0;
         v.focus({ x: v.game.world.width / 2, z: v.game.world.depth / 2 });
         v.fit();
+        change();
       }
-      if (e.code === "Escape") v.selected.clear();
-      if (/^[123]$/.test(e.key)) {
+      if (e.ctrlKey && !e.altKey && !e.metaKey && /^[123]$/.test(e.key)) {
         e.preventDefault();
-        const i = +e.key - 1;
-        if (e.ctrlKey) this.groups[i] = [...v.selected];
-        else v.selected = new Set(this.groups[i].filter((t) => t.hp));
+        this.groups[+e.key - 1] = [...v.selected];
+        change();
       }
-      change();
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
     window.addEventListener("blur", () => {

@@ -29,11 +29,87 @@ try {
   assert.equal(await page.locator("[data-do=fit]").count(), 0);
   assert.equal(await page.locator("#roster .on").count(), 0);
   assert.equal(await page.innerText("#chosen"), "自軍の機体を選択");
+  const tip = page.getByRole("tooltip");
+  const keys = {
+    resume: "Space",
+    fast: "F",
+    all: "Ctrl+A",
+    box: "B",
+    clear: "Esc",
+    stop: "H",
+    range: "R",
+    register: "G",
+    elevation: "E",
+    map: "M",
+  };
+  for (const [action, key] of Object.entries(keys)) {
+    const button = page.locator(`[data-do="${action}"]`).first();
+    await button.hover();
+    assert.equal(await tip.locator("kbd").innerText(), key);
+    const box = await tip.boundingBox();
+    assert.ok(
+      box.x >= 0 &&
+        box.x + box.width <= 1366 &&
+        box.y >= 0 &&
+        box.y + box.height <
+          (await page.locator(".commands").boundingBox()).y &&
+        box.y + box.height < (await button.boundingBox()).y,
+    );
+    if (action === "fast")
+      await page.screenshot({ path: "/tmp/rl-speed-tip.png" });
+  }
+  for (const n of [1, 2, 3]) {
+    await page
+      .locator("[data-do=group]")
+      .nth(n - 1)
+      .hover();
+    assert.deepEqual(await tip.locator("kbd").allInnerTexts(), [
+      String(n),
+      "Ctrl+" + n,
+    ]);
+  }
+  await page.mouse.move(650, 450);
+  assert.ok(await tip.isHidden());
+  const press = (key) => page.keyboard.press(key);
+  await press("Control+a");
+  assert.equal(await page.locator("#roster .on").count(), 4);
+  await press("g");
+  await press("2");
+  await press("Escape");
+  assert.equal(await page.locator("#roster .on").count(), 0);
+  await press("2");
+  assert.equal(await page.locator("#roster .on").count(), 4);
+  await press("Control+3");
+  await press("Escape");
+  await press("3");
+  assert.equal(await page.locator("#roster .on").count(), 4);
+  await press("b");
+  assert.equal(await page.locator(".tools [data-do=box].on").count(), 1);
+  await press("Escape");
+  assert.equal(await page.locator(".tools [data-do=box].on").count(), 0);
+  for (const label of ["索敵圏", "表示OFF", "攻撃圏"]) {
+    await press("r");
+    assert.equal(await page.innerText("[data-do=range]"), label);
+  }
+  await press("e");
+  assert.equal(
+    await page.getAttribute("[data-do=elevation]", "aria-pressed"),
+    "true",
+  );
+  await press("e");
+  await press("m");
+  assert.ok(await page.locator("#map").isHidden());
+  await press("m");
+  assert.ok(await page.locator("#map").isVisible());
   const time = () => page.locator("#timer").innerText();
   const before = await time();
   const speed = page.locator("[data-do=fast]");
   assert.equal(await speed.count(), 1);
+  await press("f");
+  assert.equal(await speed.innerText(), "等速へ");
+  await press("f");
   await speed.tap();
+  assert.ok(await tip.isHidden());
   assert.equal(await speed.getAttribute("aria-pressed"), "true");
   assert.equal(await speed.innerText(), "等速へ");
   const stop = page.locator('.tools [data-do="stop"]');
