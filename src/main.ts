@@ -1639,9 +1639,15 @@ function refresh() {
   }
 }
 function modal(title: string, body: string, buttons = "") {
-  dialog.innerHTML = `<h2>${title}</h2>${body}<div class="actions">${buttons || '<button data-do="close">閉じる</button>'}</div>`;
+  // Otherwise showModal focuses the first action below the battle report
+  // and scrolls the verdict out of view on short screens.
+  const focus = dialog.classList.contains("debrief")
+    ? ' tabindex="-1" autofocus'
+    : "";
+  dialog.innerHTML = `<h2${focus}>${title}</h2>${body}<div class="actions">${buttons || '<button data-do="close">閉じる</button>'}</div>`;
   paint();
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function setPaused(paused: boolean) {
   if (

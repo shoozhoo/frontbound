@@ -41,6 +41,27 @@ try {
     await p.screenshot({ path: "/tmp/rail/" + n + ".jpg", quality: 94 });
   };
   const size = (width, height) => p.setViewportSize({ width, height });
+  const checkResult = async () => {
+    const result = p.locator("dialog.debrief[open]");
+    await result.waitFor();
+    await p.clock.fastForward(200);
+    const state = await result.evaluate((el) => {
+      const panel = el.getBoundingClientRect();
+      const grade = el.querySelector(".verdict").getBoundingClientRect();
+      return {
+        scrollable: el.scrollHeight > el.clientHeight,
+        top: el.scrollTop,
+        visible: grade.top >= panel.top && grade.bottom <= panel.bottom,
+        focus: document.activeElement === el.querySelector("h2"),
+      };
+    });
+    assert.deepEqual(state, {
+      scrollable: true,
+      top: 0,
+      visible: true,
+      focus: true,
+    });
+  };
   await openCampaign(p, 1);
   await p.waitForSelector(".storyStage.selected");
   await p.locator(".mapPoint[data-i='1']").click();
@@ -134,8 +155,9 @@ try {
   assert.match(await p.innerText("#departure"), /ベルナ駅/);
   await skip(3);
   await photo("departure");
+  await size(844, 390);
   await skip(7);
-  await p.waitForSelector(".debrief[open]");
+  await checkResult();
   await photo("result");
   assert.match(
     await p.innerText(".epilogue"),
@@ -143,6 +165,7 @@ try {
   );
   assert.match(await p.innerText(".epilogue"), /北部病院.*救急車/);
   await click("next");
+  await size(1366, 820);
   assert.equal(await p.innerText(".chronicle h1"), "列車の去った駅");
   await p.click(".leaveEnding");
   await p.waitForSelector(".setup");
@@ -158,8 +181,9 @@ try {
   await skip(43);
   await photo("intrusion");
   assert.match(await p.innerText("#missionStatus"), /侵入 [1-9]/);
+  await size(844, 390);
   await skip(27);
-  await p.waitForSelector(".debrief[open]");
+  await checkResult();
   assert.match(await p.innerText(".verdict"), /敗北/);
   await click("menu");
   await p.reload();
