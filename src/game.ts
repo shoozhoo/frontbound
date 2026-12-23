@@ -194,6 +194,10 @@ export class Game {
       ...(this.mission.broadcast?.landmarks.map((p) => p.cell) ?? []),
       ...(this.mission.rescue?.landmarks.map((p) => p.cell) ?? []),
     ]);
+    // Both visits to the valley use the same hillside clinic foundations.
+    if (this.mission.evacuation || this.mission.finale?.code === "14B")
+      for (const z of this.mission.zones.slice(0, 2))
+        if (z.post) this.world.levelSite(z.post);
     const starts = this.deploymentAreas.map((bounds) =>
       this.spawnSlots(bounds),
     );

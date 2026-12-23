@@ -275,6 +275,20 @@ export class World {
           }
       }
   }
+  // Level only the mesh corners under a foundation. The adjoining ground
+  // slopes into it without changing the road grades used for pathfinding.
+  levelSite(cells: number[]) {
+    const corners = new Set<number>();
+    for (const i of cells) {
+      const { x, z } = this.tiles[i];
+      const a = z * (this.grid + 1) + x;
+      for (const j of [a, a + 1, a + this.grid + 1, a + this.grid + 2])
+        corners.add(j);
+    }
+    const height =
+      [...corners].reduce((h, j) => h + this.elevations[j], 0) / corners.size;
+    for (const j of corners) this.elevations[j] = height;
+  }
   // Interpolate the highest adjacent cliff at each corner so helicopters
   // climb before reaching a cliff edge and descend again on the far side.
 

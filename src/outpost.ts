@@ -28,8 +28,12 @@ export function accessRoads(w: World, zones: Zone[]) {
       y = (a.z + b.z) / 2;
     const dx = a.x === b.x ? Math.sign(z.x - x) : 0;
     const dy = a.z === b.z ? Math.sign(z.z - y) : 0;
-    const endX = w.map.estuary ? x + dx * 17 : z.x;
-    const endY = w.map.estuary ? y + dy * 17 : z.z;
+    // Only the checkpoint at the bridge needs a short apron.
+    const checkpoint =
+      w.map.estuary &&
+      w.map.bridges.some((row) => row === w.tiles[w.cell(z)].z);
+    const endX = checkpoint ? x + dx * 17 : z.x;
+    const endY = checkpoint ? y + dy * 17 : z.z;
     const path = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12,

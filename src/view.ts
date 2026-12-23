@@ -1782,7 +1782,7 @@ export class View {
               : z === m.broadcast.east
                 ? "B　東中継所"
                 : "送信所"
-            : m.evacuation && z.post
+            : m.evacuation?.cars.some((car) => car.ambulance === z.label)
               ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
               : m.crossroads
                 ? ({ A: "A　丘の農場", B: "B　風車", C: "C　倉庫" }[z.label] ??

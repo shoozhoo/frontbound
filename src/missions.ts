@@ -251,16 +251,16 @@ export class Mission {
     }
     if (mission === "evacuation") {
       this.zones = [
-        zone("A", 9, 16, station(8, 14, 1, 0)),
-        zone("B", 50, 18, station(50, 16, 1, 0)),
+        zone("A", 9, 16, station(7, 14, 1, 0)),
+        zone("B", 50, 18, station(51, 16, 1, 0)),
         zone("中央橋", 33, 29),
-        zone("南口", 28, 56),
+        zone("南口", 28, 56, station(28, 54, 1, 0)),
       ];
       this.zones[3].owner = 0;
       this.evacuation = new Evacuation(this.zones);
     }
     if (mission === "timber") {
-      const yard = zone("貯木場", 46, 92, post(43, 93)),
+      const yard = zone("貯木場", 46, 92, post(43, 90)),
         office = zone("林務所", 45, 51, post(47, 49));
       yard.owner = 0;
       office.owner = 1;
@@ -283,7 +283,7 @@ export class Mission {
         );
       this.zones = [
         zone("北詰所", 99, 29, post(100, 27)),
-        zone("南詰所", 98, 99, post(99, 97)),
+        zone("南詰所", 98, 99, post(99, 95)),
         zone("敵司令部", 109, 62, compound(110, 63), true),
         zone("自軍本部", 49, 66, compound(45, 67), true),
       ];
@@ -313,7 +313,7 @@ export class Mission {
     if (mission === "escort" && map === 8) {
       this.zones = [
         zone("検問所", 38, 32, station(36, 30, 1, 0)),
-        zone("集合所", 12, 14, station(11, 12, 1, 0)),
+        zone("集合所", 12, 14, station(13, 12, 1, 0)),
       ];
       this.zones[1].owner = 0;
       this.estuary = new Estuary(this.zones);

@@ -7,7 +7,7 @@ const indexFor = (id: number) => (x: number, z: number) =>
   z * dimensions(id).columns + x;
 export const point = tilePoint;
 export const timberStacks = [
-  [43, 92],
+  [42, 94],
   [43, 94],
   [44, 94],
   [43, 95],
@@ -17,7 +17,7 @@ export const timberStacks = [
   [25, 54],
   [68, 66],
   [69, 67],
-  [39, 79],
+  [38, 80],
 ];
 const secure = (z: Zone) => z.owner === 0 && !z.contested && z.claim !== 1;
 const entered = (z: Zone) => z.claim === 0 || z.contested || z.owner === 0;

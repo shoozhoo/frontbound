@@ -4,6 +4,11 @@ import type { Game, Unit } from "./game.ts";
 
 const at = (x: number, z: number) => z * grid + x;
 const point = (x: number, z: number) => center(at(x, z));
+export const valleySites = {
+  shelter: at(12, 38),
+  sawmill: [at(44, 47), at(43, 47)],
+  booth: at(28, 28),
+};
 const turnout = point(16, 37),
   bay = point(12, 39);
 const corridors = [
@@ -35,14 +40,7 @@ export class Evacuation {
     at(59, 30),
     at(61, 28),
   ];
-  stations = [
-    at(12, 38),
-    at(44, 47),
-    at(43, 47),
-    at(27, 55),
-    at(26, 55),
-    at(28, 28),
-  ];
+  stations = [valleySites.shelter, ...valleySites.sawmill, valleySites.booth];
   cars: Unit[] = [];
   zones: Mission["zones"];
   started = false;
@@ -79,6 +77,8 @@ export class Evacuation {
     };
   }
   setup(g: Game) {
+    g.world.levelSite([valleySites.shelter]);
+    g.world.levelSite(valleySites.sawmill);
     // Stable IDs survive a save even before the second driver joins the convoy.
     for (const z of this.zones.slice(0, 2)) {
       const car: Unit = {

@@ -8,7 +8,7 @@ import {
 import { report as sortieReport } from "../src/operation.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { crossings, traceStreets } from "../src/pavement.ts";
+import { crossings, streets, traceStreets } from "../src/pavement.ts";
 import { footpathCurve, footpathField } from "../src/roadbed.ts";
 import { Game, score, rating, maxRange, shotAccuracy } from "../src/game.ts";
 import {
@@ -677,6 +677,45 @@ test("forest fringe permits ambush at short range and slows vehicles", () => {
   assert.ok(enemy.seen);
   g.drive(u, 1 / 60);
   assert.equal(u.v, u.d.speed * 0.55);
+});
+test("campaign buildings leave through roads and footpaths clear", () => {
+  for (const stage of campaign) {
+    const g = new Game(stage, stage.preset);
+    const w = g.world;
+    const paved = streets(w).flat();
+    const tracks = w.trails.flat();
+    const paths = w.footpaths.flatMap(footpathCurve);
+    const posts = new Set(g.mission.zones.flatMap((z) => z.post ?? []));
+    for (const k of w.stations) {
+      const t = w.tiles[k];
+      const label = `${stage.name} (${t.x}, ${t.z})`;
+      assert.ok(!t.water && !t.road && !t.bridge && !t.cliff, label);
+      assert.ok(!w.pass(k, "wheel") && !w.pass(k, "foot"), label);
+      // Measure to the edge of each reserved square, including at bends.
+      // The short driveways that end at the doors are not through roads.
+      const p = w.center(k);
+      const gap = (x: number, z: number) =>
+        Math.hypot(
+          Math.max(0, Math.abs(p.x - x) - step / 2),
+          Math.max(0, Math.abs(p.z - z) - step / 2),
+        );
+      assert.ok(
+        paved.every(([x, z]) => gap(x, z) >= 7),
+        label + " road",
+      );
+      const margin = posts.has(k) ? 5 : 3.5;
+      assert.ok(
+        tracks.every(
+          ([x, z]) => gap((x + 0.5) * step, (z + 0.5) * step) >= margin,
+        ),
+        label + " track",
+      );
+      assert.ok(
+        paths.every(({ x, z }) => gap(x, z) >= 2),
+        label + " path",
+      );
+    }
+  }
 });
 test("paved roads form one continuous surface through junctions and across bridge approaches", () => {
   let bridges = 0;
@@ -3098,6 +3137,29 @@ test("04 has two traversable crossings, separate clinics and four forecast route
   }
   for (const u of g.team(0))
     assert.ok(u.x < 512 && !g.world.tiles[cell(u)].water);
+});
+
+test("04 the south exit stays open and the valley buildings sit on level ground", () => {
+  const { g, r } = fourthStage();
+  const w = g.world;
+  const exit = r.zones[3];
+  assert.ok(exit.post?.length === 2);
+  for (const x of [26, 27]) {
+    const i = 55 * w.grid + x;
+    assert.ok(w.tiles[i].road && w.pass(i, "wheel"));
+  }
+  const revisit = campaign.find((s) => s.en === "14B")!;
+  const old = new Game(revisit, revisit.preset).mission.zones;
+  for (const i of [0, 1]) assert.deepEqual(r.zones[i].post, old[i].post);
+  for (const z of [r.zones[0], r.zones[1], exit]) {
+    const floor = w.surface(w.center(z.post![0]));
+    for (const k of z.post!) {
+      const p = w.center(k);
+      for (const dx of [-step / 2, step / 2])
+        for (const dz of [-step / 2, step / 2])
+          assert.equal(w.surface({ x: p.x + dx, z: p.z + dz }), floor);
+    }
+  }
 });
 
 test("04 each clinic needs contact even after elimination, and a parked ambulance can resume after a save", () => {

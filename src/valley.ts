@@ -1,5 +1,6 @@
 import * as T from "three";
-import { center, grid, type World } from "./world";
+import { center, type World } from "./world";
+import { valleySites } from "./evacuation";
 import type { Batch } from "./terrain";
 import type { Mission } from "./missions";
 import { siteFlag } from "./outpost";
@@ -12,12 +13,9 @@ export function valleySite(
   ctx: CanvasRenderingContext2D,
   b: Batch,
 ) {
-  const clinic = !!z.post;
   const gate = z.label === "南口";
-  const [a, c] = (
-    z.post ??
-    (gate ? [55 * grid + 26, 55 * grid + 27] : [28 * grid + 28, 28 * grid + 28])
-  ).map(center);
+  const clinic = !!z.post && !gate;
+  const [a, c = a] = (z.post ?? [valleySites.booth]).map(center);
   const x = (a.x + c.x) / 2,
     y = a.z,
     floor = w.surface({ x, z: y });
@@ -93,7 +91,7 @@ export function valleySite(
 }
 
 export function sawmill(w: World, b: Batch, ctx: CanvasRenderingContext2D) {
-  const yard = center(47 * grid + 44),
+  const yard = center(valleySites.sawmill[0]),
     h = w.surface(yard);
   const log = new T.CylinderGeometry(0.36, 0.4, 9, 8).rotateZ(Math.PI / 2);
   ctx.fillStyle = "#ab926ac9";
@@ -113,7 +111,7 @@ export function sawmill(w: World, b: Batch, ctx: CanvasRenderingContext2D) {
           k % 2 ? "#b1814b" : "#8b5d37",
           log,
         );
-  const bay = center(38 * grid + 12);
+  const bay = center(valleySites.shelter);
   ctx.fillStyle = "#a69b80bc";
   ctx.fillRect(bay.x - 9, bay.z - 6, 24, 25);
   for (const x of [-6, 6])
