@@ -66,6 +66,11 @@ try {
         [1024, 768],
       ]) {
         await page.setViewportSize({ width, height });
+        if (from === 0 && n === 0 && height > width) {
+          const frame = await image.boundingBox();
+          assert.ok(Math.abs(frame.width - width) < 1);
+          assert.ok(Math.abs(frame.height - (width * 9) / 16) < 1);
+        }
         const fit = await reader.evaluate((el) => {
           const elements = el.querySelectorAll(
             ".endingText, .endingTop, .endingNav, button, h1, p",

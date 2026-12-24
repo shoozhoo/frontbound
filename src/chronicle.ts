@@ -201,7 +201,7 @@ export const passages: Record<string, Passage> = {
 };
 
 export const illustrations: Record<string, string> = {
-  "01": "山あいの煙を見下ろす第7監視所",
+  "01": "岩場に片膝をつく兵士の視線の先で、第7監視所のすぐそばに上がる爆煙",
   "02": "避難列車とベルナ駅に集まる住民",
   "03": "麦畑の倉庫に開設された臨時病院と救急車",
   "04": "橋が途切れたローデ渓谷を進む車列",

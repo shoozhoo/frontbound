@@ -296,6 +296,7 @@ function readPassage(replay: boolean) {
         {
           src: picture(before, "chronicle"),
           alt: illustrations[before],
+          panorama: before === "01",
           label: `${point(from)}　戦闘後`,
           heading: story.title,
           text: story.aftermath,

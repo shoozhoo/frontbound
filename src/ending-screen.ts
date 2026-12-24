@@ -64,6 +64,7 @@ export function showEnding(
 type Frame = {
   src: string;
   alt: string;
+  panorama?: boolean;
   label: string;
   heading: string;
   text: string;
@@ -106,9 +107,10 @@ export function showSequence(
   const text = root.querySelector<HTMLElement>(".endingText")!;
   const folio = root.querySelector<HTMLElement>(".folio")!;
   const stills = root.querySelector(".stills")!;
-  const frames = scenes.map(({ src, alt }) => {
+  const frames = scenes.map(({ src, alt, panorama }) => {
     const img = new Image();
     img.alt = alt;
+    if (panorama) img.classList.add("panorama");
     img.draggable = false;
     img.src = src;
     stills.append(img);

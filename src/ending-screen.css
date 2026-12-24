@@ -73,6 +73,30 @@
 .stills img.current {
   opacity: 1;
 }
+/* Keep both the soldier at the left edge and the lookout on the right. */
+.stills img.panorama {
+  height: min(100%, 56.25vw);
+  mask-image: linear-gradient(black 86%, transparent);
+}
+@media (orientation: portrait) {
+  .stills img.panorama {
+    top: 50%;
+    transform: translateY(-50%);
+    mask-image: linear-gradient(transparent, black 12% 88%, transparent);
+  }
+  .chronicle .ending:has(.panorama.current) .endingText {
+    padding-top: min(40dvh, 28dvh + 25vw);
+  }
+  .chronicle .ending:has(.panorama.current) .endingCaption {
+    margin-block: auto;
+  }
+}
+@media (orientation: landscape) and (min-height: 600px) {
+  .chronicle .ending:has(.panorama.current) .endingCaption {
+    margin-inline: auto 0;
+    max-width: min(62vw, 38em);
+  }
+}
 .stills::after {
   content: "";
   background:
