@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { step, type World } from "./world.ts";
@@ -67,7 +68,7 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
   base.rotation.y = angle;
   const parts: T.BufferGeometry[] = [];
   // Keep the bridge equipment below the capture-ring label.
-  const lookout = zone.label === "監視所";
+  const lookout = zone.label === tr("監視所");
   const tiers = w.map.estuary || lookout ? 2 : 4,
     top = 0.9 + tiers * 4.8;
   const cos = Math.cos(angle),
@@ -583,7 +584,7 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
   );
   base.add(hardware);
   const flag = siteFlag(
-    zone.headquarters ? "HQ" : zone.label === "送信所" ? "FM" : zone.label,
+    zone.headquarters ? "HQ" : zone.label === tr("送信所") ? "FM" : zone.label,
   );
   flag.position.set(mast, lookout ? 6 + (top + 8.4) * 0.69 : top + 8.4, 0);
   flag.rotation.y = -angle + 0.16;

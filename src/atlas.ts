@@ -1,12 +1,16 @@
 /// <reference types="vite/client" />
+import { tr } from "./i18n.ts";
 import "../docs/atlas.js";
 import "../docs/atlas.css";
 import relief from "../docs/eldoria-relief.webp?inline";
-import finales from "./finale.json" with { type: "json" };
+import finales from "./scenarios.ts";
 import { operations } from "./operation.ts";
 
 // The standalone game embeds the same relief the guide loads from disk.
-Object.assign(customElements.get("frontbound-atlas")!, { texture: relief });
+Object.assign(customElements.get("frontbound-atlas")!, {
+  texture: relief,
+  translate: tr,
+});
 
 const sites = [
   [295, 103],
@@ -56,7 +60,7 @@ export function atlas(
         origin: offset ? xy : undefined,
         id: stageCode(i),
         name: names[i],
-        place: operations[i].location.split("・")[0],
+        place: operations[i].location.split(tr("・"))[0],
         xy: offset ? [xy[0] + 23, xy[1] - 22] : xy,
       },
     ];

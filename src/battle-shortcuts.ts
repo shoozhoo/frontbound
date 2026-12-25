@@ -1,15 +1,16 @@
+import { tr } from "./i18n.ts";
 // Each key activates its on-screen button, including its disabled state.
 const commands: Record<string, [string, string]> = {
-  pause: ["Space", "一時停止・再開"],
-  fast: ["F", "4倍速・等速の切り替え"],
-  all: ["Control+A", "全機を選択"],
-  box: ["B", "ドラッグで範囲選択"],
-  clear: ["Escape", "選択を解除"],
-  stop: ["H", "選択した部隊を停止"],
-  range: ["R", "攻撃圏 → 索敵圏 → 表示OFF"],
-  register: ["G", "登録の切り替え"],
-  elevation: ["E", "標高と等高線の表示切り替え"],
-  map: ["M", "ミニマップの表示切り替え"],
+  pause: ["Space", tr("一時停止・再開")],
+  fast: ["F", tr("4倍速・等速の切り替え")],
+  all: ["Control+A", tr("全機を選択")],
+  box: ["B", tr("ドラッグで範囲選択")],
+  clear: ["Escape", tr("選択を解除")],
+  stop: ["H", tr("選択した部隊を停止")],
+  range: ["R", tr("攻撃圏 → 索敵圏 → 表示OFF")],
+  register: ["G", tr("登録の切り替え")],
+  elevation: ["E", tr("標高と等高線の表示切り替え")],
+  map: ["M", tr("ミニマップの表示切り替え")],
 };
 
 export function bindBattleShortcuts(root: HTMLElement) {
@@ -26,7 +27,10 @@ export function bindBattleShortcuts(root: HTMLElement) {
     const action = button.dataset.do!;
     const [key, label] =
       action === "group"
-        ? [button.textContent!, button.getAttribute("aria-label") + "を選択"]
+        ? [
+            button.textContent!,
+            button.getAttribute("aria-label") + tr("を選択"),
+          ]
         : commands[action];
     button.setAttribute(
       "aria-keyshortcuts",
@@ -41,14 +45,14 @@ export function bindBattleShortcuts(root: HTMLElement) {
       if (action === "group") {
         const save = document.createElement("kbd");
         save.textContent = "Ctrl+" + key;
-        row.append("登録", save);
+        row.append(tr("登録"), save);
       }
       if (action === "register" || action === "fast") {
         const note = document.createElement("span");
         note.textContent =
           action === "register"
-            ? "続けて 1〜3 で選択中の部隊を登録"
-            : "敵の発見や拠点への侵入で等速に戻ります";
+            ? tr("続けて 1〜3 で選択中の部隊を登録")
+            : tr("敵の発見や拠点への侵入で等速に戻ります");
         tip.append(note);
       }
       tip.hidden = false;

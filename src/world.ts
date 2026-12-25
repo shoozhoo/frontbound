@@ -1,7 +1,13 @@
+import { tr } from "./i18n.ts";
 import { mountainPass } from "./pass.ts";
 import { sampleTrails, corridor } from "./trails.ts";
 import data from "./data.json" with { type: "json" };
-export const { units, stars } = data;
+export const { stars } = data;
+export const units = data.units.map((unit) => ({
+  ...unit,
+  name: tr(unit.name),
+  description: tr(unit.description),
+}));
 // Map IDs are independent of the order of missions in the campaign.
 type TerrainMap = Omit<(typeof data.maps)[number], "islands"> & {
   size?: number[];
@@ -13,7 +19,7 @@ export const maps: Record<number, TerrainMap> = Object.fromEntries(
 );
 export const transport = {
   ...units[0],
-  name: "輸送車",
+  name: tr("輸送車"),
   dimensions: [2.48, 2.87, 6.55],
   guns: [],
   hp: 240,
@@ -34,7 +40,7 @@ export const weapons = data.weapons.map(
     const profiles: Record<string, Attack | undefined> = targets;
     const values = Object.values(targets) as Attack[];
     return {
-      name,
+      name: tr(name),
       effect,
       delay,
       accuracy,
@@ -99,10 +105,13 @@ function missionKind(kind: string) {
     kind === "classic"
   )
     return kind;
-  throw Error("不明な作戦です");
+  throw Error(tr("不明な作戦です"));
 }
 export const campaign = data.campaign.map((s) => ({
   ...s,
+  // The original name is the save key. Translate it only for display.
+  theme: tr(s.theme),
+  tip: tr(s.tip),
   deployment: s.deployment,
   random: s.random as number[],
   mission: missionKind(s.mission),
@@ -161,7 +170,7 @@ export function validate(s: Stage) {
     cost(s.preset) > s.budget ||
     s.preset.some((i) => !s.available.includes(i))
   )
-    throw Error("ステージ設定が不正です");
+    throw Error(tr("ステージ設定が不正です"));
 }
 export const cost = (list: number[]) =>
   list.reduce((n, i) => n + units[i].cost, 0);

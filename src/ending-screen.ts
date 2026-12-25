@@ -1,3 +1,4 @@
+import { assetRoot, tr } from "./i18n.ts";
 import { endingArt, endings, type Ending } from "./ending.ts";
 import "./ending-screen.css";
 
@@ -10,7 +11,7 @@ export function picture(
 ) {
   return (
     document.getElementById(folder + "-" + key)?.textContent ??
-    "./" + folder + "/" + key + ".webp"
+    assetRoot + folder + "/" + key + ".webp"
   );
 }
 const covers: Record<Ending, Art> = {
@@ -39,15 +40,15 @@ export function showEnding(
   leave: () => void,
 ) {
   const { title, scenes } = endings[id];
-  const destination = archive ? "停戦の記録" : "ステージ選択";
+  const destination = archive ? tr("停戦の記録") : tr("ステージ選択");
   showSequence(
     main,
     logo,
     {
       label: "ENDING　" + id,
-      title: "エンディング　" + title,
+      title: tr("エンディング　") + title,
       exit: destination,
-      finish: destination + "へ",
+      finish: destination + tr("へ"),
       ending: true,
       frames: scenes.map(({ image, place, text }, i) => ({
         src: picture(image),
@@ -99,7 +100,7 @@ export function showSequence(
     <div class="endingText" aria-live="polite" aria-atomic="true"></div>
     <div class="endingNav">
       <div class="folio"></div>
-      <button class="previousEnding" aria-label="前の場面"><i data-lucide="arrow-left"></i></button>
+      <button class="previousEnding" aria-label="${tr("前の場面")}"><i data-lucide="arrow-left"></i></button>
       <button class="nextEnding"><span></span><i data-lucide="arrow-right"></i></button>
     </div>`;
   const previous = root.querySelector<HTMLButtonElement>(".previousEnding")!;
@@ -132,10 +133,12 @@ export function showSequence(
       <h1>${scene.heading}</h1>
       <p>${scene.text}</p></div>${scene.map ?? ""}`;
     text.scrollTop = 0;
-    folio.innerHTML = `0${n + 1}<span>${scenes.map((_, i) => `<i class="${i <= n ? "read" : ""}"></i>`).join("")}</span>0${scenes.length}${last && sequence.ending ? "<b>完</b>" : ""}`;
+    folio.innerHTML = `0${n + 1}<span>${scenes.map((_, i) => `<i class="${i <= n ? "read" : ""}"></i>`).join("")}</span>0${scenes.length}${last && sequence.ending ? `<b>${tr("完")}</b>` : ""}`;
     if (!n && document.activeElement === previous) root.focus();
     previous.disabled = !n;
-    next.querySelector("span")!.textContent = last ? sequence.finish : "次へ";
+    next.querySelector("span")!.textContent = last
+      ? sequence.finish
+      : tr("次へ");
   }
   previous.onclick = () => display(page - 1);
   next.onclick = () =>

@@ -1,3 +1,4 @@
+import { assetRoot, tr } from "./i18n.ts";
 import { streets } from "./pavement";
 import { bridges } from "./bridges";
 import { northernScenery } from "./northern-scenery";
@@ -30,7 +31,8 @@ function canvas(n: number, h = n) {
 async function atlas(id: "terrain" | "conifers") {
   const img = new Image();
   const data = document.getElementById(id + "-data")?.textContent;
-  img.src = data || (id === "terrain" ? "./terrain.jpg" : "./conifers.webp");
+  img.src =
+    data || assetRoot + (id === "terrain" ? "terrain.jpg" : "conifers.webp");
   await img.decode();
   const n = img.width / 2;
   return Array.from({ length: 4 }, (_, i) => {
@@ -408,7 +410,7 @@ export function terrain({ world: w, mission }: Game) {
   for (const { x, z, label } of facilities) {
     const h = w.surface({ x, z });
     shade(x + 1.5, z - 1, 7, 11);
-    if (label === "採石場") {
+    if (label === tr("採石場")) {
       // Cut blocks beside the quarry haul road.
       for (let row = -1; row <= 1; row++)
         for (let column = -1; column <= 1; column++) {
@@ -428,7 +430,7 @@ export function terrain({ world: w, mission }: Game) {
         }
       continue;
     }
-    const roof = label === "検問所" ? "#414d50" : "#615a4a";
+    const roof = label === tr("検問所") ? "#414d50" : "#615a4a";
     batch.put(x, h - 0.3, z, 11, 2, 9, "#736b5e");
     batch.put(x, h + 2.3, z, 8, 3.5, 6, "#b4a98e");
     batch.put(x, h + 4.2, z, 9, 0.48, 7, roof);
@@ -450,7 +452,7 @@ export function terrain({ world: w, mission }: Game) {
       batch.put(x + dx, h + 2.6, z + 3, 1.9, 1.25, 0.18, "#1a3641");
     batch.put(x, h + 1.9, z + 3, 0.99, 2.4, 0.24, "#45392c");
     batch.put(x + 3, h + 5.6, z - 2, 0.13, 6, 0.13, "#333e43");
-    if (label === "検問所") {
+    if (label === tr("検問所")) {
       // A raised barrier leaves the road open to passing vehicles.
       for (const sign of [-1, 1]) {
         const a = x - 32 + sign * 6.7,

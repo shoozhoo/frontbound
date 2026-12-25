@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { tilePoint, dimensions, dist, flying, type Point } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import type { Mission } from "./missions.ts";
@@ -30,16 +31,24 @@ export function frontRoute(stars: number[]) {
 export function frontOrders(stars: number[], major: boolean) {
   if (frontRoute(stars) === "B")
     return (
-      "B　反転攻勢\n" +
+      tr("B　反転攻勢\n") +
       (major
-        ? "西と東から味方が合流し、両側を守れるようになった。第7中隊はグレン尾根を越え、北へ進め。"
-        : "東の第6旅団に代わり、西の駅から列車で着いた部隊が街道を守る。第7中隊はグレン尾根を越え、北へ進め。")
+        ? tr(
+            "西と東から味方が合流し、両側を守れるようになった。第7中隊はグレン尾根を越え、北へ進め。",
+          )
+        : tr(
+            "東の第6旅団に代わり、西の駅から列車で着いた部隊が街道を守る。第7中隊はグレン尾根を越え、北へ進め。",
+          ))
     );
   return (
-    "A　最後の峠\n" +
+    tr("A　最後の峠\n") +
     (major
-      ? "東の街道は開いたが、両旅団とも損害が大きい。北進を中止する。フェル峡谷に残った部隊を集め、ノルン峠で敵を止めろ。"
-      : "敵が東の街道を抜けた。南部の平野に通じる道は一つ。フェル峡谷に残った部隊を集め、ノルン峠で敵を止めろ。")
+      ? tr(
+          "東の街道は開いたが、両旅団とも損害が大きい。北進を中止する。フェル峡谷に残った部隊を集め、ノルン峠で敵を止めろ。",
+        )
+      : tr(
+          "敵が東の街道を抜けた。南部の平野に通じる道は一つ。フェル峡谷に残った部隊を集め、ノルン峠で敵を止めろ。",
+        ))
   );
 }
 
@@ -165,28 +174,32 @@ export class Timber extends NorthernBattle {
     this.at(55, 31),
   ];
   base = this.zones[0];
-  names = ["西隊", "東隊", "歩兵"];
+  names = [tr("西隊"), tr("東隊"), tr("歩兵")];
   targets: [string, Point][] = [
-    ["集材所", point(41, 80)],
-    ["見晴らし台", point(57, 66)],
-    ["林務所", this.zones[1]],
+    [tr("集材所"), point(41, 80)],
+    [tr("見晴らし台"), point(57, 66)],
+    [tr("林務所"), this.zones[1]],
   ];
   get bonus() {
     return secure(this.zones[1]);
   }
   get status() {
-    return "戦車 " + this.state.kills + "/5両";
+    return tr("戦車 ") + this.state.kills + tr("/5両");
   }
   get guidance() {
     if (this.base.progress)
-      return "貯木場に敵が侵入。地上部隊を円内へ戻してください。";
+      return tr("貯木場に敵が侵入。地上部隊を円内へ戻してください。");
     if (this.bonus)
-      return "林務所を確保。最後の戦車を倒すまで旗を守りましょう。";
+      return tr("林務所を確保。最後の戦車を倒すまで旗を守りましょう。");
     if (this.state.reserves)
       return this.state.rear
-        ? "東の後続が南の林道から貯木場へ回り込みます。最後の戦車を倒す前に林務所を確保しましょう。"
-        : "北の部隊が動きました。東の後続車両は大岩の手前で待機中です。";
-    return "東の後続は南から回り込みます。貯木場にも守りを置き、歩兵は尾根を越えて林務所へ。";
+        ? tr(
+            "東の後続が南の林道から貯木場へ回り込みます。最後の戦車を倒す前に林務所を確保しましょう。",
+          )
+        : tr("北の部隊が動きました。東の後続車両は大岩の手前で待機中です。");
+    return tr(
+      "東の後続は南から回り込みます。貯木場にも守りを置き、歩兵は尾根を越えて林務所へ。",
+    );
   }
   private rearColumn(e: Unit[]) {
     return [...e.slice(15, 20), ...e.slice(30, 33)];
@@ -226,7 +239,7 @@ export class Timber extends NorthernBattle {
         (n, u) => n + Number(u.side === 1 && u.type === 1 && u.hp > 0),
         0,
       );
-    if (s.kills === 5) return "敵戦車5両を撃破";
+    if (s.kills === 5) return tr("敵戦車5両を撃破");
     if (!s.rear && (g.elapsed >= 95 || (s.kills >= 3 && g.elapsed >= 70))) {
       s.rear = true;
       this.send(
@@ -254,11 +267,15 @@ export class Timber extends NorthernBattle {
   }
   epilogue(major: boolean) {
     const radio = major
-      ? "「林務所で敵を阻止。最後の車も峠を越えた」"
-      : "「北から別の敵部隊が来た。峠道をふさがれたので、いったん山を下りる」";
+      ? tr("「林務所で敵を阻止。最後の車も峠を越えた」")
+      : tr(
+          "「北から別の敵部隊が来た。峠道をふさがれたので、いったん山を下りる」",
+        );
     return (
-      "敵戦車五両を撃破し、貯木場を確保した。西の鉄道と東の街道では、セラ双峰からの観測をもとに敵の砲撃が続いている。\n\n" +
-      "東の第6旅団から第7中隊へ\n" +
+      tr(
+        "敵戦車五両を撃破し、貯木場を確保した。西の鉄道と東の街道では、セラ双峰からの観測をもとに敵の砲撃が続いている。\n\n",
+      ) +
+      tr("東の第6旅団から第7中隊へ\n") +
       radio
     );
   }
@@ -309,28 +326,32 @@ export class Peaks extends NorthernBattle {
     this.at(62, 22),
     this.at(64, 22),
   ];
-  names = ["西隊", "東隊", "歩兵"];
+  names = [tr("西隊"), tr("東隊"), tr("歩兵")];
   targets: [string, Point][] = [
-    ["西峰", this.zones[0]],
-    ["橋の分岐", point(63, 48)],
-    ["東峰", this.zones[1]],
+    [tr("西峰"), this.zones[0]],
+    [tr("橋の分岐"), point(63, 48)],
+    [tr("東峰"), this.zones[1]],
   ];
   get bonus() {
     return !this.state.lost;
   }
   get status() {
-    return "両峰 " + Math.floor(this.state.seconds + 1e-8) + "/60秒";
+    return tr("両峰 ") + Math.floor(this.state.seconds + 1e-8) + tr("/60秒");
   }
   get guidance() {
     if (this.zones[2].claim === 1)
-      return "見張り所が攻撃されています。谷を下った敵が円内にいます。";
+      return tr("見張り所が攻撃されています。谷を下った敵が円内にいます。");
     if (this.zones[0].owner === 0 && this.zones[1].owner === 0)
       return this.zones.slice(0, 2).every(secure)
-        ? "両峰を確保。北の部隊が谷を下ります。南の見張り所にも守りを残しましょう。"
-        : "山頂に敵が侵入。計時停止中です。奪われる前に撃退しましょう。";
+        ? tr(
+            "両峰を確保。北の部隊が谷を下ります。南の見張り所にも守りを残しましょう。",
+          )
+        : tr("山頂に敵が侵入。計時停止中です。奪われる前に撃退しましょう。");
     return this.state.first < 0
-      ? "両峰を同時に60秒確保。歩兵は東の階段や峰を結ぶ歩道橋を使えます。"
-      : "谷の敵が動きました。山頂を奪い返されたら、再び60秒の確保が必要です。";
+      ? tr("両峰を同時に60秒確保。歩兵は東の階段や峰を結ぶ歩道橋を使えます。")
+      : tr(
+          "谷の敵が動きました。山頂を奪い返されたら、再び60秒の確保が必要です。",
+        );
   }
   opening(g: Game, e: Unit[]) {
     this.send(
@@ -382,7 +403,7 @@ export class Peaks extends NorthernBattle {
       if (secure(west) && secure(east)) s.seconds += dt;
       if (s.seconds + 1e-8 >= 60) {
         s.seconds = 60;
-        return "両峰を60秒間確保";
+        return tr("両峰を60秒間確保");
       }
     } else s.seconds = 0;
     for (const i of [0, 1]) {
@@ -402,11 +423,17 @@ export class Peaks extends NorthernBattle {
   }
   epilogue(major: boolean) {
     const radio = major
-      ? "「南の見張り所からの報告で、踏切で敵戦車を阻止。駅は無事だ。列車の運行を再開する」"
-      : "「線路への砲撃はやんだが、敵の戦車が駅に入ってきた。駅を離れて線路の南まで下がる」";
+      ? tr(
+          "「南の見張り所からの報告で、踏切で敵戦車を阻止。駅は無事だ。列車の運行を再開する」",
+        )
+      : tr(
+          "「線路への砲撃はやんだが、敵の戦車が駅に入ってきた。駅を離れて線路の南まで下がる」",
+        );
     return (
-      "両峰の観測所を押さえた一分間に、中央の部隊が谷を抜けた。ノルン高地で川を挟み、敵の北部軍司令部と向き合う。\n\n" +
-      "西の第2旅団から第7中隊へ\n" +
+      tr(
+        "両峰の観測所を押さえた一分間に、中央の部隊が谷を抜けた。ノルン高地で川を挟み、敵の北部軍司令部と向き合う。\n\n",
+      ) +
+      tr("西の第2旅団から第7中隊へ\n") +
       radio
     );
   }
@@ -464,11 +491,11 @@ export class Bridges extends NorthernBattle {
   ];
   base = this.zones[3];
   landing = [this.at(101, 109), this.at(103, 109)];
-  names = ["北隊", "南隊", "先発隊"];
+  names = [tr("北隊"), tr("南隊"), tr("先発隊")];
   targets: [string, Point][] = [
-    ["北詰所", this.zones[0]],
-    ["南詰所", this.zones[1]],
-    ["司令部", this.zones[2]],
+    [tr("北詰所"), this.zones[0]],
+    [tr("南詰所"), this.zones[1]],
+    [tr("司令部"), this.zones[2]],
   ];
   get bonus() {
     return this.zones.slice(0, 2).every(secure);
@@ -479,18 +506,20 @@ export class Bridges extends NorthernBattle {
     );
   }
   get status() {
-    return this.locked(this.zones[2]) ? "詰所を確保" : "司令部を制圧";
+    return this.locked(this.zones[2]) ? tr("詰所を確保") : tr("司令部を制圧");
   }
   get guidance() {
     if (this.base.progress)
-      return "自軍本部に侵入！　20秒以内に地上部隊を円内へ。";
+      return tr("自軍本部に侵入！　20秒以内に地上部隊を円内へ。");
     if (this.state.reserves)
       return this.locked(this.zones[2])
-        ? "詰所を取り戻すまで司令部の制圧は中断します。"
-        : "両橋に敵の増援が接近。詰所の守りを残して司令部へ。";
+        ? tr("詰所を取り戻すまで司令部の制圧は中断します。")
+        : tr("両橋に敵の増援が接近。詰所の守りを残して司令部へ。");
     if (this.state.recalled)
-      return "先発隊から連絡。南の歩兵が詰所へ引き返しています。";
-    return "北か南の詰所を取ってから司令部へ。西岸の保守道で二つの橋を行き来できます。";
+      return tr("先発隊から連絡。南の歩兵が詰所へ引き返しています。");
+    return tr(
+      "北か南の詰所を取ってから司令部へ。西岸の保守道で二つの橋を行き来できます。",
+    );
   }
   opening(g: Game, e: Unit[]) {
     this.send(g, e.slice(0, 9), this.base, point(72, 29), point(60, 49));
@@ -533,16 +562,22 @@ export class Bridges extends NorthernBattle {
       this.send(g, e.slice(39, 42), south);
       this.send(g, e.slice(42), this.zones[1 - s.first]);
     }
-    if (hq.owner === 0 && !this.locked(hq)) return "敵司令部を制圧";
+    if (hq.owner === 0 && !this.locked(hq)) return tr("敵司令部を制圧");
     return undefined;
   }
   epilogue(major: boolean) {
     const radio = major
-      ? "「両方の橋を押さえてくれたから、敵の増援は来なかった。東の街道を抜けてノルン高地に向かう」"
-      : "「北から回り込んだ敵に街道をふさがれた。東からの合流は無理だ。南へ退く」";
+      ? tr(
+          "「両方の橋を押さえてくれたから、敵の増援は来なかった。東の街道を抜けてノルン高地に向かう」",
+        )
+      : tr(
+          "「北から回り込んだ敵に街道をふさがれた。東からの合流は無理だ。南へ退く」",
+        );
     return (
-      "合同部隊が東岸の司令部を占領した。ドラヴェン軍の反撃命令が途絶え、各地の戦況が北部軍司令部に届き始めた。\n\n" +
-      "東の第6旅団から第7中隊へ\n" +
+      tr(
+        "合同部隊が東岸の司令部を占領した。ドラヴェン軍の反撃命令が途絶え、各地の戦況が北部軍司令部に届き始めた。\n\n",
+      ) +
+      tr("東の第6旅団から第7中隊へ\n") +
       radio
     );
   }

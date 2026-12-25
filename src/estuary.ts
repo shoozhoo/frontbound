@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { center, dist, grid, step, type Point } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import type { Mission } from "./missions.ts";
@@ -29,7 +30,9 @@ export class Estuary {
     return bridge.owner === 0 && bridge.claim !== 1 && !bridge.contested;
   }
   get epilogue() {
-    return "満潮前に輸送車が西岸に到着し、河口の住民の移送が始まった。南部からの増援がラウ湖湿原に集まり、第7中隊にも合流命令が出た。";
+    return tr(
+      "満潮前に輸送車が西岸に到着し、河口の住民の移送が始まった。南部からの増援がラウ湖湿原に集まり、第7中隊にも合流命令が出た。",
+    );
   }
   // Keep orders on the ordinary movement queue so stop, manual orders and saves work.
   send(g: Game, route: "coast" | "inland") {
@@ -45,20 +48,30 @@ export class Estuary {
   guidance(g: Game) {
     const truck = g.mission.transport!;
     if (truck.x < 26 * step && g.team(1).some((u) => u.x < 26 * step && u.seen))
-      return "輸送隊「西の林からも撃ってくる！」　護衛を西岸へ。丘を回れば川沿いの敵を避けられます。";
+      return tr(
+        "輸送隊「西の林からも撃ってくる！」　護衛を西岸へ。丘を回れば川沿いの敵を避けられます。",
+      );
     if (truck.x < 26 * step)
       return this.held
-        ? "輸送隊「渡橋完了。北の集合所へ向かいます」　到着まで検問所を守ってください。"
-        : "輸送車は西岸です。到着時に検問所を守っていれば副任務達成です。";
+        ? tr(
+            "輸送隊「渡橋完了。北の集合所へ向かいます」　到着まで検問所を守ってください。",
+          )
+        : tr("輸送車は西岸です。到着時に検問所を守っていれば副任務達成です。");
     if (this.crossing && g.team(1).some((u) => u.d.mode === "boat"))
-      return "輸送隊「北から敵艇がもう一隻！」　危ないときは「車を止める」で待機できます。";
+      return tr(
+        "輸送隊「北から敵艇がもう一隻！」　危ないときは「車を止める」で待機できます。",
+      );
     if (truck.path.length)
-      return "輸送隊「発進します」　橋を渡った先にも護衛を送ってください。";
+      return tr("輸送隊「発進します」　橋を渡った先にも護衛を送ってください。");
     if (this.held || !g.team(1).some((u) => u.x >= 37 * step))
-      return "車の道を選択。川沿いは近道。丘回りなら水上艇を避けられます。";
+      return tr("車の道を選択。川沿いは近道。丘回りなら水上艇を避けられます。");
     if (g.elapsed >= 8 && g.team(1).some((u) => u.d.mode === "track"))
-      return "東の街道に敵戦車。橋に直行すると横から撃たれます。高台の北側から迎撃しましょう。";
-    return "輸送車は待機中。「陸の護衛」→「高台へ」で待ち伏せ。敵を撃退したら「橋へ」で検問所を確保しましょう。";
+      return tr(
+        "東の街道に敵戦車。橋に直行すると横から撃たれます。高台の北側から迎撃しましょう。",
+      );
+    return tr(
+      "輸送車は待機中。「陸の護衛」→「高台へ」で待ち伏せ。敵を撃退したら「橋へ」で検問所を確保しましょう。",
+    );
   }
   cpu(g: Game) {
     const [lead, foot, tank, armor, rear, boat, reserve, ambush] = g.all.filter(

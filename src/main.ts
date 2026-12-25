@@ -1,3 +1,4 @@
+import { tr, locale, languages, languageHref } from "./i18n.ts";
 import {
   MapChangedError,
   battleKey,
@@ -177,9 +178,9 @@ const time = (sec: number) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
 const logo =
   '<div class="logo"><svg viewBox="0 0 56 38" fill="currentColor"><path d="M0 35 21 2l21 33H31L21 18 10 35zm36-21 5-8 15 29H46z"/></svg>FRONTBOUND</div>';
 const options =
-  '<nav><button data-do="help" aria-label="操作ガイド">' +
+  `<nav><button data-do="help" aria-label="${tr("操作ガイド")}">` +
   icon("book-open") +
-  '<span>操作ガイド</span></button><button data-do="settings" aria-label="設定">' +
+  `<span>${tr("操作ガイド")}</span></button><button data-do="settings" aria-label="${tr("設定")}">` +
   icon("settings") +
   "</button></nav>";
 const best = (i: number) => prefs.campaignStars[i] ?? 0;
@@ -207,7 +208,7 @@ function currentCatalog() {
 const unlocked = (i: number) => canPlay(i, prefs.campaignStars);
 function stars(n: number) {
   return (
-    `<span class="stars" role="img" aria-label="星${n}個／3個">` +
+    `<span class="stars" role="img" aria-label="${tr("星")}${n}${tr("個／3個")}">` +
     [1, 2, 3]
       .map(
         (i) =>
@@ -222,8 +223,11 @@ function stars(n: number) {
   );
 }
 const grading = () =>
-  `主任務達成で★1 辛勝。戦力を${victoryPercent}%以上残すか、副任務を達成すると★2 勝利。副任務を達成し、戦力を${majorVictoryPercent(stage)}%以上残すと★3 大勝。`;
-const names = stages.map((s) => s.name);
+  tr(
+    "主任務達成で★1 辛勝。戦力を{victoryPercent}%以上残すか、副任務を達成すると★2 勝利。副任務を達成し、戦力を{majorPercent}%以上残すと★3 大勝。",
+    { victoryPercent, majorPercent: majorVictoryPercent(stage) },
+  );
+const names = stages.map((s) => tr(s.name));
 let briefingTab = 0;
 let deployment: DeploymentPanel;
 let planned: number[] = [];
@@ -231,7 +235,7 @@ let briefPose: (Point & { angle: number; zoom: number }) | undefined;
 const onBriefMap = () =>
   screen === "prep" && !!view.briefFrame && !dialog.open && !main.inert;
 function openArchive() {
-  modal("停戦の記録", endingList(prefs.seenEndings));
+  modal(tr("停戦の記録"), endingList(prefs.seenEndings));
 }
 
 // Players with progress from before the prologue can replay it voluntarily.
@@ -265,10 +269,10 @@ function readChapter(sequence: Sequence, replay: boolean) {
 function readOpening(replay: boolean) {
   readChapter(
     {
-      title: "序章　国境の朝",
-      label: "序章",
-      exit: replay ? "閉じる" : "スキップ",
-      finish: replay ? "一覧に戻る" : "第1戦へ",
+      title: tr("序章　国境の朝"),
+      label: tr("序章"),
+      exit: replay ? tr("閉じる") : tr("スキップ"),
+      finish: replay ? tr("一覧に戻る") : tr("第1戦へ"),
       frames: opening.map(({ image, ...frame }) => ({
         ...frame,
         src: picture(image, "chronicle"),
@@ -284,20 +288,20 @@ function readPassage(replay: boolean) {
     after = stageCode(index);
   const story = passages[after];
   if (!story || !unlocked(index)) return;
-  const point = (i: number) => operations[i].location.split("・")[0];
+  const point = (i: number) => operations[i].location.split(tr("・"))[0];
   const route = `${point(from)} → ${point(index)}`;
   readChapter(
     {
       title: route,
       label: `${before} → ${after}`,
-      exit: replay ? "閉じる" : "スキップ",
-      finish: replay ? "作戦地図に戻る" : "作戦概要へ",
+      exit: replay ? tr("閉じる") : tr("スキップ"),
+      finish: replay ? tr("作戦地図に戻る") : tr("作戦概要へ"),
       frames: [
         {
           src: picture(before, "chronicle"),
           alt: illustrations[before],
           panorama: before === "01",
-          label: `${point(from)}　戦闘後`,
+          label: tr("{place}　戦闘後", { place: point(from) }),
           heading: story.title,
           text: story.aftermath,
         },
@@ -329,7 +333,7 @@ function playEnding(id: Ending, archive: boolean) {
   });
   paint();
 }
-const courses = { A: "最後の峠", B: "反転攻勢" };
+const courses = { A: tr("最後の峠"), B: tr("反転攻勢") };
 type Course = keyof typeof courses;
 const courseStart = (course: Course) => (course === "A" ? 10 : 15);
 const courseAt = (i: number): Course => (i < 15 ? "A" : "B");
@@ -338,12 +342,12 @@ function stageRow(i: number) {
   if (!unlocked(i)) return "";
   const code = stageCode(i);
   return `<button data-do="stage" data-i="${i}" class="stage storyStage">
-    <strong>${code}</strong><div><span class="stageName">${names[i]}${prefs.secondaryWins.includes(code) ? " ✓" : ""}</span><em>${stages[i].theme.split("・")[0]}</em></div>
+    <strong>${code}</strong><div><span class="stageName">${names[i]}${prefs.secondaryWins.includes(code) ? " ✓" : ""}</span><em>${stages[i].theme.split(tr("・"))[0]}</em></div>
     ${stars(best(i))}</button>`;
 }
 
 function chapterRows() {
-  return ["国境の朝", "避難路の確保", "北部合同反撃"]
+  return [tr("国境の朝"), tr("避難路の確保"), tr("北部合同反撃")]
     .map((title, chapter) => {
       const start = chapter * 3;
       if (!unlocked(start)) return "";
@@ -352,9 +356,9 @@ function chapterRows() {
       );
       const prologue =
         chapter === 0 && !needsOpening()
-          ? `<button class="archive" data-do="opening">${icon("book-open")}序章を読む</button>`
+          ? `<button class="archive" data-do="opening">${icon("book-open")}${tr("序章を読む")}</button>`
           : "";
-      return `<h2>第${chapter + 1}章　${title}${prologue}</h2>${rows.join("")}`;
+      return `<h2>${tr("第{number}章", { number: chapter + 1 })}　${title}${prologue}</h2>${rows.join("")}`;
     })
     .join("");
 }
@@ -366,9 +370,11 @@ function coursePanels(front: Course) {
         active = front === route;
       if (!unlocked(start))
         return `<div class="coursePanel back" data-course="${route}">
-          <div class="courseHandle lockedCourse"><strong>${route}</strong>${icon("lock-keyhole")}<span>第7〜10戦で3連続大勝すると解放</span><span class="courseRail" aria-hidden="true"><span>${route}${icon("lock-keyhole")}</span></span></div>
+          <div class="courseHandle lockedCourse"><strong>${route}</strong>${icon("lock-keyhole")}<span>${tr("第7〜10戦で3連続大勝すると解放")}</span><span class="courseRail" aria-hidden="true"><span>${route}${icon("lock-keyhole")}</span></span></div>
         </div>`;
-      const progress = `副任務 ${completed(route, prefs)} / 4`;
+      const progress = tr("副任務 {count} / 4", {
+        count: completed(route, prefs),
+      });
       return `<div class="coursePanel ${active ? "front" : "back"}" data-course="${route}">
       <button class="courseHandle" data-do="course" data-i="${start}" aria-pressed="${active}">
         <strong>${route}</strong> ${courses[route]}<span>${progress}</span>
@@ -383,8 +389,8 @@ function coursePanels(front: Course) {
 function finalChapter() {
   if (!best(9)) return "";
   const front = index >= 10 ? courseAt(index) : frontRoute(prefs.campaignStars);
-  return `<div class="courseHeading"><h2>終章</h2>
-    ${prefs.seenEndings.length ? `<button class="archive" data-do="endings">${icon("book-open")}停戦の記録　${prefs.seenEndings.length} / 4</button>` : ""}</div>
+  return `<div class="courseHeading"><h2>${tr("終章")}</h2>
+    ${prefs.seenEndings.length ? `<button class="archive" data-do="endings">${icon("book-open")}${tr("停戦の記録")}　${prefs.seenEndings.length} / 4</button>` : ""}</div>
     <div class="courseDeck">${coursePanels(front)}</div>`;
 }
 
@@ -417,6 +423,10 @@ function bindStageScroll() {
   update();
 }
 
+document.documentElement.lang = locale;
+document.querySelector("#loading strong")!.textContent =
+  tr("作戦資料を読み込み中…");
+const alternate = locale === "ja" ? "en" : "ja";
 function menu() {
   mountBriefMap(false);
   $("#forecast")?.remove();
@@ -424,17 +434,21 @@ function menu() {
   screen = document.body.className = "menu";
   // A battle restored from a pre-progression save may precede its unlock.
   if (!unlocked(index)) index = 0;
-  main.innerHTML = `<header>${logo}${options.replace("<nav>", '<nav><button data-do="inspect" data-i="1" aria-label="機体図鑑">' + icon("box") + "<span>機体図鑑</span></button>")}</header>
+  main.innerHTML = `<header>${logo}${options.replace("<nav>", `<nav><a class="language" lang="${alternate}" hreflang="${alternate}">${languages[alternate]}</a><button data-do="inspect" data-i="1" aria-label="${tr("機体図鑑")}">` + icon("box") + `<span>${tr("機体図鑑")}</span></button>`)}</header>
  <section class="campaign">
- <h1>ステージ選択</h1>
- <div class="cards" role="region" aria-label="ステージ一覧" tabindex="0">
+ <h1>${tr("ステージ選択")}</h1>
+ <div class="cards" role="region" aria-label="${tr("ステージ一覧")}" tabindex="0">
  ${chapterRows()}
  ${finalChapter()}
  </div>
  <div class="stats"></div>
  <button class="primary" data-do="prepare"></button></section>
  <aside class="theatre"></aside>
- <footer>${best(9) ? '<span class="route"></span>' : "<span></span>"}作戦完了　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
+ <footer>${best(9) ? '<span class="route"></span>' : "<span></span>"}${tr("作戦完了")}　<b>${stages.filter((_, i) => best(i)).length} / ${best(9) ? stages.length : 10}</b></footer>`;
+  $<HTMLAnchorElement>("a.language").href = languageHref(
+    alternate,
+    new URL(location.href),
+  );
   selectStage(index);
   bindStageScroll();
 }
@@ -460,18 +474,21 @@ function selectStage(i: number, panelTap = false) {
   selected.setAttribute("aria-current", "step");
   const action = $<HTMLButtonElement>('[data-do="prepare"]');
   const destination =
-    i === 0 && needsOpening() ? "オープニングへ" : "ブリーフィングへ";
-  action.innerHTML = `<span>${stageCode(i)}　${stage.name}</span>${destination}${icon("arrow-right")}`;
+    i === 0 && needsOpening() ? tr("オープニングへ") : tr("ブリーフィングへ");
+  action.innerHTML = `<span>${stageCode(i)}　${tr(stage.name)}</span>${destination}${icon("arrow-right")}`;
   $(".stats").innerHTML =
-    `<div>${icon("layers")}追加予算<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}制限時間<b>${time(stage.time)}</b></div>`;
+    `<div>${icon("layers")}${tr("追加予算")}<b>＋${stage.budget - cost(stage.preset)}</b></div><div>${icon("clock-3")}${tr("制限時間")}<b>${time(stage.time)}</b></div>`;
   $(".theatre").innerHTML =
-    `<div class="mapHeading"><b>エルディア共和国</b>　/　全域図</div>
+    `<div class="mapHeading"><b>${tr("エルディア共和国")}</b>　${tr("/　全域図")}</div>
  ${atlas(index, names, "menu", unlocked)}
  <div class="dispatch"><b>${operations[index].day}　·　${operations[index].location}</b><strong>${operations[index].title}</strong></div>`;
   if (best(9)) {
     const route =
       index >= 10 ? courseAt(index) : frontRoute(prefs.campaignStars);
-    $("footer .route").textContent = `進路　${route} ${courses[route]}`;
+    $("footer .route").textContent = tr("進路　{route} {course}", {
+      route,
+      course: courses[route],
+    });
   }
   paint();
   main.querySelector<NationalMap>(".country.large")?.restore(camera, true);
@@ -502,10 +519,13 @@ async function prepare(reset = true, saved?: RestoredBattle) {
   if (!loading.hidden) return;
   main.inert = true;
   main.setAttribute("aria-busy", "true");
-  $("#loadingStage").textContent = `本編 ${stageCode(index)}　/　${stage.name}`;
+  $("#loadingStage").textContent = tr("本編 {code}　/　{name}", {
+    code: stageCode(index),
+    name: tr(stage.name),
+  });
   $("#loadingStep").textContent = saved
-    ? "中断した戦闘を復元しています"
-    : "地形を生成しています";
+    ? tr("中断した戦闘を復元しています")
+    : tr("地形を生成しています");
   loading.hidden = false;
   try {
     await afterPaint();
@@ -514,8 +534,10 @@ async function prepare(reset = true, saved?: RestoredBattle) {
     console.error(error);
     menu();
     modal(
-      saved ? "戦闘を復元できませんでした" : "部隊編成を開けませんでした",
-      "ステージを選択して、もう一度お試しください。",
+      saved
+        ? tr("戦闘を復元できませんでした")
+        : tr("部隊編成を開けませんでした"),
+      tr("ステージを選択して、もう一度お試しください。"),
     );
   } finally {
     loading.hidden = true;
@@ -525,7 +547,7 @@ async function prepare(reset = true, saved?: RestoredBattle) {
 }
 function endingProgress() {
   return index === 14 || index === 19
-    ? `<p>第11〜14戦の副任務　${completed(index === 14 ? "A" : "B", prefs)} / 4。3戦以上と今回の副任務を達成すると停戦条件が変わります。</p>`
+    ? `<p>${tr("第11〜14戦の副任務")}　${completed(index === 14 ? "A" : "B", prefs)} ${tr("/ 4。3戦以上と今回の副任務を達成すると停戦条件が変わります。")}</p>`
     : "";
 }
 // Keep terrain, projected arrows and labels in the same scrolling coordinate system.
@@ -543,28 +565,28 @@ function mapOrders() {
   const { title, victory, defeat, rules, secondary } = game.mission.brief;
   const points = (text: string) =>
     text
-      .split(/(?<=。)/)
+      .split(/(?<=。)|(?<=\.) +/)
       .map((line) => `<li>${line}</li>`)
       .join("");
   return `<div class="mapOrders">
     <div class="orderHeading"><h2>${icon("target")}${title}</h2>
-      <span>${icon("clock-3")}制限時間 ${time(stage.time)}</span></div>
+      <span>${icon("clock-3")}${tr("制限時間")} ${time(stage.time)}</span></div>
     <p class="orderLead">${op.order}</p>
     <dl class="mapConditions">
-      <dt>勝利条件</dt><dd>${victory}</dd>
-      <dt>敗北条件</dt><dd>${defeat}</dd>
+      <dt>${tr("勝利条件")}</dt><dd>${victory}</dd>
+      <dt>${tr("敗北条件")}</dt><dd>${defeat}</dd>
     </dl>
-    <details open><summary>敵の動きと地形</summary><ul>${points(op.intel)}</ul></details>
-    <details><summary>任務の詳しいルール</summary><ul>${points(rules)}</ul></details>
-    <details class="optionalOrders"><summary>副任務と評価条件</summary>
+    <details open><summary>${tr("敵の動きと地形")}</summary><ul>${points(op.intel)}</ul></details>
+    <details><summary>${tr("任務の詳しいルール")}</summary><ul>${points(rules)}</ul></details>
+    <details class="optionalOrders"><summary>${tr("副任務と評価条件")}</summary>
       <p>${secondary}</p>${endingProgress()}
       <p class="grading">${grading()}</p></details>
-    <details><summary>ここまでの戦況</summary><p>${op.situation}</p>
-      ${index > 0 && unlocked(index) ? `<button data-do="passage">${icon("book-open")}前の戦いからの経緯を読む</button>` : ""}
+    <details><summary>${tr("ここまでの戦況")}</summary><p>${op.situation}</p>
+      ${index > 0 && unlocked(index) ? `<button data-do="passage">${icon("book-open")}${tr("前の戦いからの経緯を読む")}</button>` : ""}
     </details>
     <div class="briefLinks">
-      <button data-do="replay">${icon("radio")}無線を読む</button>
-      <button data-do="atlas">${icon("map")}全域図を開く</button>
+      <button data-do="replay">${icon("radio")}${tr("無線を読む")}</button>
+      <button data-do="atlas">${icon("map")}${tr("全域図を開く")}</button>
     </div>
   </div>`;
 }
@@ -573,13 +595,13 @@ function missionSummary(overview = false) {
   const { victory, defeat, secondary } = briefing(stage.mission, stage.map);
   return `<div class="missionSummary">
     <div class="ordersText">
-      <h3>戦況</h3><p>${op.situation}</p>
-      <h3>今回の任務</h3><p>${op.order}</p>
+      <h3>${tr("戦況")}</h3><p>${op.situation}</p>
+      <h3>${tr("今回の任務")}</h3><p>${op.order}</p>
     </div>
     <div class="conditions">
-      <h3>勝利条件 <span>制限時間 ${time(stage.time)}</span></h3><p>${victory}</p>
-      <h3>敗北条件</h3><p>${defeat}</p>
- ${overview && index >= 10 ? `<h3>副任務</h3><p>${secondary}</p>` : ""}
+      <h3>${tr("勝利条件")} <span>${tr("制限時間")} ${time(stage.time)}</span></h3><p>${victory}</p>
+      <h3>${tr("敗北条件")}</h3><p>${defeat}</p>
+ ${overview && index >= 10 ? `<h3>${tr("副任務")}</h3><p>${secondary}</p>` : ""}
  ${endingProgress()}
     </div>
   </div>`;
@@ -591,8 +613,8 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
     } catch {
       if (saved) menu();
       modal(
-        "WebGL 2 が必要です",
-        "ブラウザのハードウェアアクセラレーションを有効にしてください。",
+        tr("WebGL 2 が必要です"),
+        tr("ブラウザのハードウェアアクセラレーションを有効にしてください。"),
       );
       return;
     }
@@ -624,67 +646,69 @@ async function buildFormation(reset: boolean, saved?: RestoredBattle) {
   view.forecast = forecast(game.world, op);
   view.preview = true;
   view.load(game);
-  $("#loadingStep").textContent = "戦場を描画しています";
+  $("#loadingStep").textContent = tr("戦場を描画しています");
   await afterPaint();
   setMusic("menu");
   screen = document.body.className = "prep";
-  const forecastKey = "◆ 敵の予想位置　➜ 予想進路";
-  const chapter = "第" + (index < 10 ? index + 1 : stageCode(index)) + "戦";
-  main.innerHTML = `<header><button data-do="menu" aria-label="ステージ選択">${icon("arrow-left")}<span>ステージ選択</span></button>
- <div class="briefCamera" role="group" aria-label="作戦地図の操作">
-   <button data-do="briefZoomIn" aria-label="地図を拡大" title="拡大（ホイール）">${icon("plus")}</button>
-   <button data-do="briefZoomOut" aria-label="地図を縮小" title="縮小（ホイール）">${icon("minus")}</button>
-   <button data-do="briefLeft" aria-label="地図を左に回転" title="左回転（右ドラッグ）">${icon("rotate-ccw")}</button>
-   <button data-do="briefRight" aria-label="地図を右に回転" title="右回転（右ドラッグ）">${icon("rotate-cw")}</button>
-   <button data-do="briefFit" aria-label="地図を全景に戻す" title="北を上にして全景に戻す">${icon("maximize")}<span>全景</span></button>
+  const forecastKey = tr("◆ 敵の予想位置　➜ 予想進路");
+  const chapter = tr("第{number}戦", {
+    number: index < 10 ? index + 1 : stageCode(index),
+  });
+  main.innerHTML = `<header><button data-do="menu" aria-label="${tr("ステージ選択")}">${icon("arrow-left")}<span>${tr("ステージ選択")}</span></button>
+ <div class="briefCamera" role="group" aria-label="${tr("作戦地図の操作")}">
+   <button data-do="briefZoomIn" aria-label="${tr("地図を拡大")}" title="${tr("拡大（ホイール）")}">${icon("plus")}</button>
+   <button data-do="briefZoomOut" aria-label="${tr("地図を縮小")}" title="${tr("縮小（ホイール）")}">${icon("minus")}</button>
+   <button data-do="briefLeft" aria-label="${tr("地図を左に回転")}" title="${tr("左回転（右ドラッグ）")}">${icon("rotate-ccw")}</button>
+   <button data-do="briefRight" aria-label="${tr("地図を右に回転")}" title="${tr("右回転（右ドラッグ）")}">${icon("rotate-cw")}</button>
+   <button data-do="briefFit" aria-label="${tr("地図を全景に戻す")}" title="${tr("北を上にして全景に戻す")}">${icon("maximize")}<span>${tr("全景")}</span></button>
  </div>${options}
-  <nav class="storyNav"><button data-do="atlas">${icon("map")}全域図</button><button data-do="brief" data-i="0">作戦地図へ${icon("chevron-right")}</button></nav></header>
+  <nav class="storyNav"><button data-do="atlas">${icon("map")}${tr("全域図")}</button><button data-do="brief" data-i="0">${tr("作戦地図へ")}${icon("chevron-right")}</button></nav></header>
  <section class="setup">
  <div class="transmission" data-story>
    <div class="episode"><div class="chapter"><i></i>${chapter}　／　${op.location}</div>
-   <h1>${stage.name}</h1>
+   <h1>${tr(stage.name)}</h1>
    <div class="dateline">${op.day}<span></span><b id="shotName"></b></div></div>
    <div id="message" aria-live="polite" aria-atomic="true"></div>
  </div>
- <div class="operationTitle"><small>${chapter}　/　${stage.name}</small><h2>${op.location}　${op.title}</h2></div>
- <div class="briefSteps">${["作戦地図", "部隊編成", "初期配置"].map((title, i) => `<button data-do="brief" data-i="${i}" aria-pressed="${i === 0}">${title}</button>`).join("")}</div>
+ <div class="operationTitle"><small>${chapter}　/　${tr(stage.name)}</small><h2>${op.location}　${op.title}</h2></div>
+ <div class="briefSteps">${[tr("作戦地図"), tr("部隊編成"), tr("初期配置")].map((title, i) => `<button data-do="brief" data-i="${i}" aria-pressed="${i === 0}">${title}</button>`).join("")}</div>
  <div class="rows">
  <div id="situation">
-   <div id="briefTerrain" role="group" aria-label="作戦地図"></div>
-   <div class="mapLegend"><span>${forecastKey}</span>${game.mission.rescue ? '<span class="roadKey">━ 街道</span><span class="pathKey">┄ 小道</span>' : ""}</div>
+   <div id="briefTerrain" role="group" aria-label="${tr("作戦地図")}"></div>
+   <div class="mapLegend"><span>${forecastKey}</span>${game.mission.rescue ? `<span class="roadKey">${tr("━ 街道")}</span><span class="pathKey">${tr("┄ 小道")}</span>` : ""}</div>
    ${mapOrders()}
  </div>
  <div id="formation">
- <div class="summary" aria-live="polite"><span>固定 <b>${cost(stage.preset)}</b></span><span>使用 <b id="cost"></b> / ${stage.budget}</span><span class="remainder">残り <b id="remaining"></b></span></div>
- <div class="unitHead">固定数は変更不可<span>単価　　配備数</span></div>${stage.available
+ <div class="summary" aria-live="polite"><span>${tr("固定")} <b>${cost(stage.preset)}</b></span><span>${tr("使用")} <b id="cost"></b> / ${stage.budget}</span><span class="remainder">${tr("残り")} <b id="remaining"></b></span></div>
+ <div class="unitHead">${tr("固定数は変更不可")}<span>${tr("単価　　配備数")}</span></div>${stage.available
    .map((i) => {
      const u = units[i];
-     return `<article><button class="inspect" data-do="inspect" data-i="${i}"><div>${insignia(u.mode)} ${u.name}<em><span class="fixedCount">${count(stage.preset, i) ? "固定 × " + count(stage.preset, i) : "追加枠"}</span>　<span id="extra${i}"></span></em></div></button><b>${u.cost}</b><button data-do="minus" data-i="${i}" aria-label="${u.name}を減らす">${icon("minus")}</button><strong id="n${i}"></strong><button data-do="plus" data-i="${i}" aria-label="${u.name}を追加">${icon("plus")}</button></article>`;
+     return `<article><button class="inspect" data-do="inspect" data-i="${i}"><div>${insignia(u.mode)} ${u.name}<em><span class="fixedCount">${count(stage.preset, i) ? tr("固定 × ") + count(stage.preset, i) : tr("追加枠")}</span>　<span id="extra${i}"></span></em></div></button><b>${u.cost}</b><button data-do="minus" data-i="${i}" aria-label="${u.name}${tr("を減らす")}">${icon("minus")}</button><strong id="n${i}"></strong><button data-do="plus" data-i="${i}" aria-label="${u.name}${tr("を追加")}">${icon("plus")}</button></article>`;
    })
    .join("")}
-   <div class="trialTip">${stage.tip}</div><div class="terrain-key"><b>地上部隊の進路</b>
-   <div><i></i>崖　地上部隊は通行不可</div>
-   <div><i></i>林の縁　車両55％・徒歩90％</div>
-   <div><i></i>未舗装路　速度110％</div><div><i></i>${game.mission.polder ? "黄緑の破線は歩兵専用の木道" : game.mission.crossroads ? "生垣は歩兵のみ。黄緑の破線は畑の小道" : "密林は徒歩のみ。黄緑の破線は歩兵道"}</div></div></div>
+   <div class="trialTip">${stage.tip}</div><div class="terrain-key"><b>${tr("地上部隊の進路")}</b>
+   <div><i></i>${tr("崖　地上部隊は通行不可")}</div>
+   <div><i></i>${tr("林の縁　車両55％・徒歩90％")}</div>
+   <div><i></i>${tr("未舗装路　速度110％")}</div><div><i></i>${game.mission.polder ? tr("黄緑の破線は歩兵専用の木道") : game.mission.crossroads ? tr("生垣は歩兵のみ。黄緑の破線は畑の小道") : tr("密林は徒歩のみ。黄緑の破線は歩兵道")}</div></div></div>
  </div>
  <div id="deploymentAreas" hidden></div>
  <div id="placements" hidden></div>
  <div class="briefActions">
    <div class="storyControls">
-     <button data-do="previousLine" aria-label="前の通信">${icon("arrow-left")}</button>
+     <button data-do="previousLine" aria-label="${tr("前の通信")}">${icon("arrow-left")}</button>
      <div id="lineNumber"></div>
    </div>
-   <button data-do="jumpBrief" aria-controls="situation">任務を見る ↓</button>
-   <button data-do="advance">編成へ${icon("arrow-right")}</button><button class="primary" data-do="start">戦闘開始${icon("play")}</button>
-   <button class="nextLine" data-do="nextLine"><span>次へ</span>${icon("chevron-right")}</button>
+   <button data-do="jumpBrief" aria-controls="situation">${tr("任務を見る ↓")}</button>
+   <button data-do="advance">${tr("編成へ")}${icon("arrow-right")}</button><button class="primary" data-do="start">${tr("戦闘開始")}${icon("play")}</button>
+   <button class="nextLine" data-do="nextLine"><span>${tr("次へ")}</span>${icon("chevron-right")}</button>
  </div></section>
  <div id="deployGrid" hidden></div><div id="deployDock" hidden></div>
- <div class="mapname">${game.mission.rescue ? '<span class="roadKey">━ 街道</span>　<span class="pathKey">┄ 小道</span>' : `<span>${game.mission.title}　/　${time(stage.time)}</span>`}　<b>${forecastKey}</b></div>`;
+ <div class="mapname">${game.mission.rescue ? `<span class="roadKey">${tr("━ 街道")}</span>　<span class="pathKey">${tr("┄ 小道")}</span>` : `<span>${game.mission.title}　/　${time(stage.time)}</span>`}　<b>${forecastKey}</b></div>`;
   const rows = $(".rows"),
     jump = $("[data-do=jumpBrief]");
   rows.onscroll = () => {
     if (briefingTab !== 0) return;
-    const label = rows.scrollTop > 48 ? "地図に戻る ↑" : "任務を見る ↓";
+    const label = rows.scrollTop > 48 ? tr("地図に戻る ↑") : tr("任務を見る ↓");
     if (jump.textContent !== label) jump.textContent = label;
   };
   counts();
@@ -721,18 +745,21 @@ function showLine(n: number) {
   $("#shotName").textContent = overview ? game.mission.title : shot.place;
   $("#message").innerHTML = overview
     ? missionSummary(true)
-    : `<div class="speaker"><span class="signal" aria-hidden="true">${[5, 13, 19, 10, 16, 7, 11, 5].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 0.137}s"></i>`).join("")}</span><span>${shot.speaker}</span><span class="recipient"><i aria-hidden="true">→</i>${shot.recipient}へ</span></div><div class="dialogue">${shot.lines.map((line) => `<span>${line}</span>`).join("")}</div>`;
+    : `<div class="speaker"><span class="signal" aria-hidden="true">${[5, 13, 19, 10, 16, 7, 11, 5].map((h, i) => `<i style="height:${h}px;animation-delay:-${i * 0.137}s"></i>`).join("")}</span><span>${shot.speaker}</span><span class="recipient"><i aria-hidden="true">→</i>${tr("{recipient}へ", { recipient: shot.recipient })}</span></div><div class="dialogue">${shot.lines.map((line) => `<span>${line}</span>`).join("")}</div>`;
   $("#lineNumber").innerHTML = overview
-    ? "作戦概要"
+    ? tr("作戦概要")
     : `<b>${pad(n + 1)}</b> ${story.map((_, k) => `<i class="${k <= n ? "heard" : ""}"></i>`).join("")} ${pad(story.length)}`;
   const previous = $("[data-do=previousLine]");
   previous.hidden = overview;
-  previous.setAttribute("aria-label", n === 0 ? "作戦概要に戻る" : "前の通信");
+  previous.setAttribute(
+    "aria-label",
+    n === 0 ? tr("作戦概要に戻る") : tr("前の通信"),
+  );
   $(".nextLine span").textContent = overview
-    ? "無線を読む"
+    ? tr("無線を読む")
     : n === story.length - 1
-      ? "作戦地図へ"
-      : "次へ";
+      ? tr("作戦地図へ")
+      : tr("次へ");
   shotBegan = performance.now();
   resize();
   shotBegan = performance.now();
@@ -750,9 +777,11 @@ function highlightTab(tab: number) {
   document
     .querySelectorAll<HTMLElement>(".briefSteps button")
     .forEach((el, i) => el.setAttribute("aria-pressed", String(i === tab)));
-  $("[data-do=advance]").textContent = ["編成へ →", "配置へ →", "作戦地図へ"][
-    tab
-  ];
+  $("[data-do=advance]").textContent = [
+    tr("編成へ →"),
+    tr("配置へ →"),
+    tr("作戦地図へ"),
+  ][tab];
 }
 function switchBrief(tab: number) {
   input.stop();
@@ -775,7 +804,7 @@ function switchBrief(tab: number) {
   if (!view.deploying) {
     const rows = $(".rows");
     rows.scrollTop = 0;
-    $("[data-do=jumpBrief]").textContent = "任務を見る ↓";
+    $("[data-do=jumpBrief]").textContent = tr("任務を見る ↓");
   }
   resize();
 }
@@ -797,7 +826,10 @@ function changeRoster(type: number, add: boolean) {
   try {
     game = new Game(stage, next, cells);
   } catch {
-    modal("空き地点がありません", "初期配置で部隊の位置を調整してください。");
+    modal(
+      tr("空き地点がありません"),
+      tr("初期配置で部隊の位置を調整してください。"),
+    );
     return;
   }
   list = next;
@@ -813,7 +845,7 @@ function counts() {
   for (const i of stage.available) {
     const n = list.filter((a) => a === i).length;
     const base = count(stage.preset, i);
-    $("#extra" + i).textContent = n > base ? "追加 ＋" + (n - base) : "";
+    $("#extra" + i).textContent = n > base ? tr("追加 ＋") + (n - base) : "";
     $("#n" + i).textContent = String(n);
     $<HTMLButtonElement>('[data-do=minus][data-i="' + i + '"]').disabled =
       n <= base;
@@ -975,7 +1007,7 @@ function start() {
     planned = game.team(0).map((u) => game.world.cell(u));
     game = new Game(stage, list, planned);
   } catch (e) {
-    modal("出撃できません", String(e));
+    modal(tr("出撃できません"), String(e));
     return;
   }
   view.place(game);
@@ -1060,12 +1092,12 @@ function enterBattle(saved?: RestoredBattle) {
       return;
     const label =
       msg === "発見"
-        ? "敵機を発見"
+        ? tr("敵機を発見")
         : msg === "被弾"
-          ? "味方が被弾"
+          ? tr("味方が被弾")
           : msg === "撃破されました"
-            ? "味方機を喪失"
-            : msg;
+            ? tr("味方機を喪失")
+            : tr(msg);
     if (
       !notice ||
       performance.now() > until ||
@@ -1077,81 +1109,81 @@ function enterBattle(saved?: RestoredBattle) {
     $("#notice").textContent = label;
     $("#notice").hidden = false;
   };
-  main.innerHTML = `<div class="top"><button data-do="roster" aria-label="機体一覧">${icon("list")}</button><span class="battle-name">${stage.name}</span><b id="timer"></b>
- <div id="score" role="group" aria-label="残存戦力" title="残存戦力（未発見の敵を含む）">
- <span>自軍 <strong id="ally-score"></strong></span><span>敵軍 <strong id="enemy-score"></strong></span>
+  main.innerHTML = `<div class="top"><button data-do="roster" aria-label="${tr("機体一覧")}">${icon("list")}</button><span class="battle-name">${tr(stage.name)}</span><b id="timer"></b>
+ <div id="score" role="group" aria-label="${tr("残存戦力")}" title="${tr("残存戦力（未発見の敵を含む）")}">
+ <span>${tr("自軍")} <strong id="ally-score"></strong></span><span>${tr("敵軍")} <strong id="enemy-score"></strong></span>
  </div></div>
  <div id="objectives">
-   <button data-do="briefing" aria-haspopup="dialog" aria-label="勝利条件" aria-describedby="missionStatus" title="勝利条件と任務の進捗を確認">
-     <span class="goalLabel">${icon("flag")}勝利条件</span><span id="missionStatus"></span>
+   <button data-do="briefing" aria-haspopup="dialog" aria-label="${tr("勝利条件")}" aria-describedby="missionStatus" title="${tr("勝利条件と任務の進捗を確認")}">
+     <span class="goalLabel">${icon("flag")}${tr("勝利条件")}</span><span id="missionStatus"></span>
    </button>
-   ${game.mission.zones.map((z, i) => `<button data-do="objective" data-i="${i}" title="${z.label}に視点移動">${z.label}</button>`).join("")}${game.mission.transport ? '<button data-do="transport">輸送車</button>' : ""}
+   ${game.mission.zones.map((z, i) => `<button data-do="objective" data-i="${i}" title="${z.label}${tr("に視点移動")}">${z.label}</button>`).join("")}${game.mission.transport ? `<button data-do="transport">${tr("輸送車")}</button>` : ""}
  </div>
  ${
    game.mission.rescue
      ? `<div id="radioGuide">
- <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">━ 街道　車で遠回り</span><span class="pathKey">┄ 小道　徒歩で直行</span></div><div><button data-do="squads">歩兵を選択</button><button data-do="task"></button><button data-do="trail">小道・単独</button></div></div>`
+ <p aria-live="polite"></p><div id="routeKey" hidden><span class="roadKey">${tr("━ 街道　車で遠回り")}</span><span class="pathKey">${tr("┄ 小道　徒歩で直行")}</span></div><div><button data-do="squads">${tr("歩兵を選択")}</button><button data-do="task"></button><button data-do="trail">${tr("小道・単独")}</button></div></div>`
      : game.mission.finale
        ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide northGuide">
- <p aria-live="polite"></p>${game.stage.deployment ? `<div>${game.areaNames.map((label, i) => `<button data-do="division" data-i="${i}">${label}</button>`).join("")}</div>` : ""}<div id="convoyOrders"></div><div>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
+ <p aria-live="polite"></p>${game.stage.deployment ? `<div>${game.areaNames.map((label, i) => `<button data-do="division" data-i="${i}">${label}</button>`).join("")}</div>` : ""}<div id="convoyOrders"></div><div>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}${tr("へ")}</button>`).join("")}</div></div>`
        : game.mission.north
          ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide northGuide">
         <p aria-live="polite"></p>
         <div>${game.mission.north.names.map((label, i) => `<button data-do="division" data-i="${i}">${label}</button>`).join("")}</div>
-        <div>${game.mission.north.targets.map(([label], i) => `<button data-do="northOrder" data-i="${i}">${label}へ</button>`).join("")}</div></div>`
+        <div>${game.mission.north.targets.map(([label], i) => `<button data-do="northOrder" data-i="${i}">${label}${tr("へ")}</button>`).join("")}</div></div>`
          : game.mission.polder
            ? `<div id="radioGuide" class="railGuide wheatGuide polderGuide">
        <div id="income"></div><p aria-live="polite"></p>
-       <div><button data-do="bank" data-i="0">西隊</button><button data-do="bank" data-i="1">東隊</button><button data-do="bank" data-i="2" title="東隊の歩兵だけを選択">東の歩兵</button></div>
-       <div>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
+       <div><button data-do="bank" data-i="0">${tr("西隊")}</button><button data-do="bank" data-i="1">${tr("東隊")}</button><button data-do="bank" data-i="2" title="${tr("東隊の歩兵だけを選択")}">${tr("東の歩兵")}</button></div>
+       <div>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}${tr("へ")}</button>`).join("")}</div></div>`
            : game.mission.estuary
              ? `<div id="radioGuide" class="railGuide wheatGuide estuaryGuide">
        <p aria-live="polite"></p>
-       <div><button data-do="guards">陸の護衛</button><button data-do="ridge">高台へ</button><button data-do="siteOrder" data-i="0">橋へ</button><button data-do="channel">艇を橋へ</button></div>
-       <div><button data-do="sendTruck" data-i="0">車・川沿い</button><button data-do="sendTruck" data-i="1">車・丘回り</button><button data-do="stopTruck">車を止める</button></div></div>`
+       <div><button data-do="guards">${tr("陸の護衛")}</button><button data-do="ridge">${tr("高台へ")}</button><button data-do="siteOrder" data-i="0">${tr("橋へ")}</button><button data-do="channel">${tr("艇を橋へ")}</button></div>
+       <div><button data-do="sendTruck" data-i="0">${tr("車・川沿い")}</button><button data-do="sendTruck" data-i="1">${tr("車・丘回り")}</button><button data-do="stopTruck">${tr("車を止める")}</button></div></div>`
              : game.mission.broadcast
                ? `<div id="radioGuide" class="railGuide broadcastGuide">
        <div id="airtime"><i></i></div><p aria-live="polite"></p>
-       <div><button data-do="squad" data-i="0" title="歩兵、偵察車、装甲車と偵察ドローンを選択">先発隊</button><button data-do="squad" data-i="1" title="先発隊以外の全機を選択">守備隊</button>
-       ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div></div>`
+       <div><button data-do="squad" data-i="0" title="${tr("歩兵、偵察車、装甲車と偵察ドローンを選択")}">${tr("先発隊")}</button><button data-do="squad" data-i="1" title="${tr("先発隊以外の全機を選択")}">${tr("守備隊")}</button>
+       ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}${tr("へ")}</button>`).join("")}</div></div>`
                : game.mission.evacuation
                  ? `<div id="radioGuide" class="railGuide wheatGuide evacGuide">
        <p aria-live="polite"></p>
-       <div><button data-do="wing" data-i="0">西隊</button><button data-do="wing" data-i="1">東隊</button>
-       ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${i === 2 ? "橋" : z.label}へ</button>`).join("")}</div>
-       <div class="convoy">${game.mission.evacuation.cars.map((_, i) => `<button data-do="locateVan" data-i="${i}"></button><button data-do="holdVan" data-i="${i}"></button>${i === 0 ? '<button data-do="parkVan" title="救護車Aを西の待避所で待たせる">待避</button>' : ""}`).join("")}</div></div>`
+       <div><button data-do="wing" data-i="0">${tr("西隊")}</button><button data-do="wing" data-i="1">${tr("東隊")}</button>
+       ${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${i === 2 ? tr("橋") : z.label}${tr("へ")}</button>`).join("")}</div>
+       <div class="convoy">${game.mission.evacuation.cars.map((_, i) => `<button data-do="locateVan" data-i="${i}"></button><button data-do="holdVan" data-i="${i}"></button>${i === 0 ? `<button data-do="parkVan" title="${tr("救護車Aを西の待避所で待たせる")}">${tr("待避")}</button>` : ""}`).join("")}</div></div>`
                  : game.mission.crossroads
                    ? `<div id="radioGuide" class="railGuide wheatGuide">
  <div id="income"></div><p aria-live="polite"></p>
- <div><button data-do="detach" title="歩兵1班と偵察車1台を選択">歩兵＋偵察車</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}へ</button>`).join("")}</div>
+ <div><button data-do="detach" title="${tr("歩兵1班と偵察車1台を選択")}">${tr("歩兵＋偵察車")}</button>${game.mission.zones.map((z, i) => `<button data-do="siteOrder" data-i="${i}">${z.label}${tr("へ")}</button>`).join("")}</div>
  </div>`
                    : game.mission.railway
                      ? `<div id="radioGuide" class="railGuide">
  <p aria-live="polite"></p>
- <div><button data-do="railOrder" data-i="0">線路の分岐へ</button><button data-do="railOrder" data-i="1">信号所へ</button><button data-do="train">列車</button></div>
+ <div><button data-do="railOrder" data-i="0">${tr("線路の分岐へ")}</button><button data-do="railOrder" data-i="1">${tr("信号所へ")}</button><button data-do="train">${tr("列車")}</button></div>
  </div>`
                      : ""
  }
- <div id="planning" hidden><strong>一時停止中</strong><span>指示は再開後に実行</span><button data-do="inspect" aria-label="機体図鑑">図鑑</button>${options}<button data-do="menu">撤退</button></div>
+ <div id="planning" hidden><strong>${tr("一時停止中")}</strong><span>${tr("指示は再開後に実行")}</span><button data-do="inspect" aria-label="${tr("機体図鑑")}">${tr("図鑑")}</button>${options}<button data-do="menu">${tr("撤退")}</button></div>
  <output id="perf"></output><button hidden id="notice" data-do="notice"></button><div id="roster"></div>
  <div id="probe" hidden><span></span></div>
- <div class="mini"><div id="reliefKey" hidden>低 <i></i> 高<small>等高線 10m 間隔</small></div><div id="metreRule" title="地図の横方向の距離"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false">${icon("mountain")}標高</button><button data-do="map" aria-label="マップ">${icon("map")}</button></div></div>
+ <div class="mini"><div id="reliefKey" hidden>${tr("低")} <i></i> ${tr("高")}<small>${tr("等高線 10m 間隔")}</small></div><div id="metreRule" title="${tr("地図の横方向の距離")}"></div><canvas width="192" height="192" id="map"></canvas><div class="mapControls"><button data-do="elevation" aria-pressed="false">${icon("mountain")}${tr("標高")}</button><button data-do="map" aria-label="${tr("マップ")}">${icon("map")}</button></div></div>
  <div class="timeControls">
- <button id="pauseToggle" data-do="pause" aria-label="一時停止">${icon("pause")}一時停止</button>
- <button id="fastToggle" data-do="fast" aria-pressed="false">${icon("fast-forward")}<span>4倍速</span></button>
+ <button id="pauseToggle" data-do="pause" aria-label="${tr("一時停止")}">${icon("pause")}${tr("一時停止")}</button>
+ <button id="fastToggle" data-do="fast" aria-pressed="false">${icon("fast-forward")}<span>${tr("4倍速")}</span></button>
  </div>
  <div class="commands">
- <div class="orderPanel" role="group" aria-label="部隊操作">
+ <div class="orderPanel" role="group" aria-label="${tr("部隊操作")}">
  <div id="chosen"></div>
  <div class="tools">
- <button data-do="all">${icon("users")}全選択</button><button data-do="box">${icon("scan")}範囲</button><button data-do="clear">${icon("x")}解除</button>
- <button data-do="stop">${icon("square")}停止</button>
+ <button data-do="all">${icon("users")}${tr("全選択")}</button><button data-do="box">${icon("scan")}${tr("範囲")}</button><button data-do="clear">${icon("x")}${tr("解除")}</button>
+ <button data-do="stop">${icon("square")}${tr("停止")}</button>
  <button data-do="range"></button>
  </div></div>
- <div class="groupPanel" role="group" aria-label="グループ">
- <div class="groupLabel">${icon("layers")}グループ</div>
+ <div class="groupPanel" role="group" aria-label="${tr("グループ")}">
+ <div class="groupLabel">${icon("layers")}${tr("グループ")}</div>
  <div class="groupKeys">
- <button data-do="register">登録</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}" aria-label="グループ${i}">${i}</button>`).join("")}
+ <button data-do="register">${tr("登録")}</button>${[1, 2, 3].map((i) => `<button data-do="group" data-i="${i - 1}" aria-label="${tr("グループ")}${i}">${i}</button>`).join("")}
  </div></div></div>`;
   const map = $<HTMLCanvasElement>("#map");
   map.style.aspectRatio = game.world.width + "/" + game.world.depth;
@@ -1164,9 +1196,10 @@ function enterBattle(saved?: RestoredBattle) {
       String(view.elevation),
     );
     setPaused(true);
-    $("#planning strong").textContent = "戦闘を復元";
-    $("#planning > span").textContent =
-      "一時停止中です。再開前に指示を出せます";
+    $("#planning strong").textContent = tr("戦闘を復元");
+    $("#planning > span").textContent = tr(
+      "一時停止中です。再開前に指示を出せます",
+    );
   } else {
     paint();
     refresh();
@@ -1182,18 +1215,16 @@ function hitLabel(unit: Unit, id: number, enemy: Unit) {
   const { chance, shooterPenalty, targetPenalty, bonus } = estimate;
   const losses = [
     estimate.elevation
-      ? "高低差" +
+      ? tr("高低差") +
         (estimate.elevation > 0 ? "＋" : "−") +
         Math.abs(estimate.elevation)
       : "",
-    bonus ? "観測＋" + bonus : "",
-    shooterPenalty ? "自機−" + shooterPenalty : "",
-    targetPenalty ? "敵−" + targetPenalty : "",
+    bonus ? tr("観測＋") + bonus : "",
+    shooterPenalty ? tr("自機−") + shooterPenalty : "",
+    targetPenalty ? tr("敵−") + targetPenalty : "",
   ].filter(Boolean);
   return (
-    "命中率" +
-    chance +
-    "%" +
+    tr("命中率{chance}%", { chance }) +
     (losses.length ? "［" + losses.join(" ") + "］" : "")
   );
 }
@@ -1206,23 +1237,26 @@ function refresh() {
   for (const u of view.selected) if (!u.hp) view.selected.delete(u);
   const chosen = [...view.selected];
   const label = (u: Unit) =>
-    (game.mission.rescue?.carrier === u ? "記録班" : u.d.name) +
+    (game.mission.rescue?.carrier === u ? tr("記録班") : u.d.name) +
     " " +
     (u.id + 1) +
-    (u.mounted ? "（乗車中）" : "");
+    (u.mounted ? tr("（乗車中）") : "");
   const unit = chosen[0];
   const names = chosen
-    .map((u) => label(u) + (u.target?.seen ? " → 優先 " + u.target.d.name : ""))
-    .join(" ・ ");
+    .map(
+      (u) =>
+        label(u) + (u.target?.seen ? tr(" → 優先 ") + u.target.d.name : ""),
+    )
+    .join(tr(" ・ "));
   let description = chosen.length
-    ? chosen.length + "機選択中　" + names
-    : "自軍の機体を選択";
+    ? chosen.length + tr("機選択中　") + names
+    : tr("自軍の機体を選択");
   if (view.range === "attack" && chosen.length > 1) {
     const range = Math.max(...chosen.map(maxRange));
     description =
       chosen.length +
-      "機選択中　" +
-      (range ? "基準最大射程 " + range + "m" : "攻撃不可") +
+      tr("機選択中　") +
+      (range ? tr("基準最大射程 ") + range + "m" : tr("攻撃不可")) +
       "　" +
       names;
   } else if (
@@ -1231,16 +1265,16 @@ function refresh() {
   ) {
     const status =
       unit.d.mode === "ew"
-        ? `自動妨害 ${jamRadius}m`
+        ? tr("自動妨害 {jamRadius}m", { jamRadius })
         : unit.d.mode === "air"
-          ? "自動観測"
+          ? tr("自動観測")
           : unit.target?.seen
-            ? "突入 → " + unit.target.d.name
-            : "敵を指定して突入（1回）";
+            ? tr("突入 → ") + unit.target.d.name
+            : tr("敵を指定して突入（1回）");
     description = [
       label(unit),
       status,
-      (unit.jammed ? "妨害中・" : "") + "索敵 " + sightOf(unit) + "m",
+      (unit.jammed ? tr("妨害中・") : "") + tr("索敵 ") + sightOf(unit) + "m",
     ].join("　");
   } else if (
     chosen.length === 1 &&
@@ -1261,17 +1295,22 @@ function refresh() {
     const estimate =
       id === undefined || blocked ? "" : hitLabel(unit, id, enemy);
     description = [
-      "優先 " + enemy.d.name,
-      estimate ? `${Math.round(distance)}m・${estimate}` : "",
+      tr("優先 ") + enemy.d.name,
+      estimate
+        ? tr("{distance}m・{estimate}", {
+            distance: Math.round(distance),
+            estimate,
+          })
+        : "",
       status,
       id === undefined || !profile
-        ? "攻撃不可"
+        ? tr("攻撃不可")
         : weapons[id].name +
           " " +
           Math.round(reachAt(unit, profile.range, enemy.y, enemy.d.mode)) +
-          "m　威力" +
+          tr("m　威力") +
           profile.power +
-          "（ダメージ" +
+          tr("（ダメージ") +
           damage(profile.power, enemy.d.armor) +
           "）",
       label(unit),
@@ -1281,9 +1320,9 @@ function refresh() {
   } else if (chosen.length === 1 && unit.d.mode === "deploy") {
     const range =
       view.range === "sight"
-        ? "基準索敵 " + unit.d.sight + "m"
+        ? tr("基準索敵 ") + unit.d.sight + "m"
         : view.range === "attack"
-          ? "射程 " + maxRange(unit) + "m"
+          ? tr("射程 ") + maxRange(unit) + "m"
           : "";
     const target = game.acquire(unit, unit.d.guns[0]);
     const estimate =
@@ -1295,16 +1334,16 @@ function refresh() {
       game.artilleryStatus(unit),
       estimate,
       range,
-      unit.target?.seen ? "→ 優先 " + unit.target.d.name : "",
+      unit.target?.seen ? tr("→ 優先 ") + unit.target.d.name : "",
     ]
       .filter(Boolean)
       .join("　");
   } else if (unit && chosen.length === 1 && view.range !== "off") {
     const info =
       view.range === "sight"
-        ? "基準索敵 " + unit.d.sight + "m"
+        ? tr("基準索敵 ") + unit.d.sight + "m"
         : !unit.d.guns.length
-          ? "非武装"
+          ? tr("非武装")
           : unit.d.guns
               .map((id, i) => {
                 const gun = weapons[id];
@@ -1319,48 +1358,50 @@ function refresh() {
                       ) +
                       "m → " +
                       target.d.name +
-                      "（威力" +
+                      tr("（威力") +
                       matchup.power +
-                      "・" +
+                      tr("・") +
                       hitLabel(unit, id, target) +
                       "）"
-                  : name + " 基準" + gun.range + "m";
+                  : name + tr(" 基準") + gun.range + "m";
               })
               .join("　");
     description =
       label(unit) +
       "　" +
       info +
-      (unit.target?.seen ? " → 優先 " + unit.target.d.name : "");
+      (unit.target?.seen ? tr(" → 優先 ") + unit.target.d.name : "");
   }
   if (chosen.length === 1 && unit.d.mode === "foot") {
     const post = game.mission.zones.find(
       (z) => z.owner === 0 && z.income === 2 && dist(unit, z) <= radius,
     );
-    if (post) description = post.label + " 守備 ＋2点/秒　" + description;
+    if (post) description = post.label + tr(" 守備 ＋2点/秒　") + description;
   }
   const march = chosen.find((u) => u.march && u.path.length)?.march;
   if (
     march &&
     team.filter((u) => u.march === march && u.path.length).length > 1
   )
-    description = "隊形移動　" + description;
+    description = tr("隊形移動　") + description;
   if (
     chosen.length === 1 &&
     unit.d.mode === "foot" &&
     game.world.tiles[game.world.cell(unit)].forest === 2
   )
-    description = "密林・徒歩　" + description;
+    description = tr("密林・徒歩　") + description;
   const solo = chosen.length === 1 && !flying(unit.d.mode);
   if (solo) {
     const t = unit.target;
     const dh = t?.seen && !flying(t.d.mode) ? Math.round(unit.y - t.y) : 0;
     description =
-      "標高" +
+      tr("標高") +
       Math.round(unit.y - 4) +
       "m" +
       (dh
-        ? "（敵より" + Math.abs(dh) + "m" + (dh > 0 ? "高い" : "低い") + "）"
+        ? tr(dh > 0 ? "（敵より{gap}m高い）" : "（敵より{gap}m低い）", {
+            gap: Math.abs(dh),
+          })
         : "") +
       "　" +
       description;
@@ -1376,11 +1417,11 @@ function refresh() {
     const dh = solo && h !== undefined ? h - Math.round(unit.y - 4) : 0;
     $("#probe span").textContent =
       h === undefined
-        ? "範囲外"
-        : "標高 " +
+        ? tr("範囲外")
+        : tr("標高 ") +
           h +
           "m" +
-          (dh ? "　自機比 " + (dh > 0 ? "+" : "") + dh + "m" : "");
+          (dh ? tr("　自機比 ") + (dh > 0 ? "+" : "") + dh + "m" : "");
   }
   const metres =
     [1, 2, 5, 10, 20, 25, 50, 100, 200, 500]
@@ -1402,18 +1443,30 @@ function refresh() {
       : m.north
         ? m.north.status
         : m.broadcast
-          ? `${m.broadcast.live ? "放送中" : m.broadcast.seconds ? "中断" : "放送待機"} ${Math.floor(m.broadcast.seconds + 1e-8)}/${airtime}秒`
+          ? tr("{status} {seconds}/{airtime}秒", {
+              status: m.broadcast.live
+                ? tr("放送中")
+                : m.broadcast.seconds
+                  ? tr("中断")
+                  : tr("放送待機"),
+              seconds: Math.floor(m.broadcast.seconds + 1e-8),
+              airtime,
+            })
           : m.evacuation
-            ? `脱出 ${m.evacuation.count}/2`
+            ? tr("脱出 {count}/2", { count: m.evacuation.count })
             : m.rescue
               ? m.rescue.status
               : m.railway
-                ? `防衛　侵入 ${Math.floor(m.railway.points.progress)}/20秒`
+                ? tr("防衛　侵入 {seconds}/20秒", {
+                    seconds: Math.floor(m.railway.points.progress),
+                  })
                 : m.kind === "control"
-                  ? `<b>${pts[0]}</b> 対 <b style="color:#ff8973">${pts[1]}</b>　/ ${m.limit}`
+                  ? `<b>${pts[0]}</b> ${tr("対")} <b style="color:#ff8973">${pts[1]}</b>　/ ${m.limit}`
                   : m.kind === "escort"
-                    ? `輸送車 HP ${Math.ceil(m.transport!.hp)}`
-                    : `防衛　侵入 ${Math.floor(m.zones[0].progress)}/20秒`;
+                    ? tr("輸送車 HP {hp}", { hp: Math.ceil(m.transport!.hp) })
+                    : tr("防衛　侵入 {seconds}/20秒", {
+                        seconds: Math.floor(m.zones[0].progress),
+                      });
     m.zones.forEach((z, i) => {
       const btn = $('[data-do=objective][data-i="' + i + '"]');
       btn.style.color = z.contested
@@ -1428,12 +1481,12 @@ function refresh() {
         (z.contested
           ? " ⚔"
           : z === m.railway?.signal && z.owner < 0 && !z.progress
-            ? " 消灯"
+            ? tr(" 消灯")
             : (z === m.broadcast?.transmitter ||
                   z === m.north?.base ||
                   z === m.finale?.base) &&
                 z.progress
-              ? " 侵入 " + Math.floor(z.progress) + "/20秒"
+              ? tr(" 侵入 ") + Math.floor(z.progress) + tr("/20秒")
               : z.progress && m.kind !== "defend" && z !== m.railway?.points
                 ? " " + Math.floor((z.progress / captureSeconds) * 100) + "%"
                 : z.income
@@ -1485,9 +1538,14 @@ function refresh() {
   if (m.polder || m.crossroads) {
     const r = (m.polder ?? m.crossroads)!;
     const objective = m.polder
-      ? `3拠点 ${Math.floor(m.polder.held + 1e-8)}/${holdSeconds}秒`
-      : `歩兵守備 ${Math.min(2, m.crossroads!.defended(game))}/2`;
-    const stats = `<b>自軍 +${r.income(0)}/秒</b><b>敵軍 +${r.income(1)}/秒</b><span>${objective}</span>`;
+      ? tr("3拠点 {seconds}/{holdSeconds}秒", {
+          seconds: Math.floor(m.polder.held + 1e-8),
+          holdSeconds,
+        })
+      : tr("歩兵守備 {count}/2", {
+          count: Math.min(2, m.crossroads!.defended(game)),
+        });
+    const stats = `<b>${tr("自軍 +")}${r.income(0)}${tr("/秒")}</b><b>${tr("敵軍 +")}${r.income(1)}${tr("/秒")}</b><span>${objective}</span>`;
     const income = $("#income");
     if (income.innerHTML !== stats) income.innerHTML = stats;
     if (m.crossroads)
@@ -1511,15 +1569,15 @@ function refresh() {
         u.ambulance +
         " " +
         (r.delivered[i]
-          ? "脱出"
+          ? tr("脱出")
           : u.hp
             ? Math.ceil((u.hp / u.d.hp) * 100) + "%"
-            : "救護所");
-      focus.title = "救護車" + u.ambulance + "の位置へ";
+            : tr("救護所"));
+      focus.title = tr("救護車") + u.ambulance + tr("の位置へ");
       const stop = $<HTMLButtonElement>(`[data-do=holdVan][data-i="${i}"]`);
       stop.disabled = !u.hp;
-      stop.textContent = u.waiting ? "発進" : "停止";
-      stop.setAttribute("aria-label", u.d.name + "を" + stop.textContent);
+      stop.textContent = u.waiting ? tr("発進") : tr("停止");
+      stop.setAttribute("aria-label", u.d.name + tr("を") + stop.textContent);
       stop.setAttribute("aria-pressed", String(!!u.waiting));
     });
     for (const i of [0, 1])
@@ -1566,7 +1624,7 @@ function refresh() {
   }
   const speed = $<HTMLButtonElement>("#fastToggle");
   speed.setAttribute("aria-pressed", String(game.fast));
-  $("#fastToggle span").textContent = game.fast ? "等速へ" : "4倍速";
+  $("#fastToggle span").textContent = game.fast ? tr("等速へ") : tr("4倍速");
   speed.disabled = !game.fast && !game.canAccelerate;
   if (m.rescue) {
     const r = m.rescue;
@@ -1574,22 +1632,22 @@ function refresh() {
     const guide = r.guidance(game);
     if (msg.textContent !== guide) msg.textContent = guide;
     $("[data-do=squads]").textContent = r.carrier
-      ? "記録班を選択"
+      ? tr("記録班を選択")
       : r.unlocked
-        ? "歩兵1班を選択"
-        : "歩兵を選択";
+        ? tr("歩兵1班を選択")
+        : tr("歩兵を選択");
     const task = $<HTMLButtonElement>("[data-do=task]");
     task.disabled =
       !r.carrier &&
       (!chosen.length ||
         (r.unlocked && !chosen.some((u) => u.d.mode === "foot")));
     task.textContent = r.carrier
-      ? `街道・${r.roadParty(chosen).length}隊`
+      ? tr("街道・{count}隊", { count: r.roadParty(chosen).length })
       : r.dropped
-        ? "記録を拾う"
+        ? tr("記録を拾う")
         : r.unlocked
-          ? "監視所へ"
-          : "故障車へ";
+          ? tr("監視所へ")
+          : tr("故障車へ");
     $("#routeKey").hidden = !r.choosing;
     $("[data-do=trail]").hidden = !r.carrier;
   }
@@ -1602,11 +1660,11 @@ function refresh() {
     (allied + enemy ? (100 * allied) / (allied + enemy) : 50) + "%",
   );
   const roster =
-    '<div><button data-do="inspect">機体図鑑</button></div>' +
+    `<div><button data-do="inspect">${tr("機体図鑑")}</button></div>` +
     team
       .map(
         (u) =>
-          `<div><button class="${view.selected.has(u) ? "on" : ""}" data-do="unit" data-i="${u.id}">${insignia(u.type === -1 ? "cargo" : u.d.mode)}${u.id + 1}　${u.d.name}　${Math.ceil(u.hp)}</button><button data-do="type" data-i="${u.type}">同種</button></div>`,
+          `<div><button class="${view.selected.has(u) ? "on" : ""}" data-do="unit" data-i="${u.id}">${insignia(u.type === -1 ? "cargo" : u.d.mode)}${u.id + 1}　${u.d.name}　${Math.ceil(u.hp)}</button><button data-do="type" data-i="${u.type}">${tr("同種")}</button></div>`,
       )
       .join("");
   if ($("#roster").dataset.content !== roster) {
@@ -1616,9 +1674,9 @@ function refresh() {
   const rangeButton = $("[data-do=range]");
   rangeButton.dataset.range = view.range;
   rangeButton.textContent = {
-    attack: "攻撃圏",
-    sight: "索敵圏",
-    off: "表示OFF",
+    attack: tr("攻撃圏"),
+    sight: tr("索敵圏"),
+    off: tr("表示OFF"),
   }[view.range];
   for (const [id, on] of [
     ["box", input.box],
@@ -1647,7 +1705,7 @@ function modal(title: string, body: string, buttons = "") {
   const focus = dialog.classList.contains("debrief")
     ? ' tabindex="-1" autofocus'
     : "";
-  dialog.innerHTML = `<h2${focus}>${title}</h2>${body}<div class="actions">${buttons || '<button data-do="close">閉じる</button>'}</div>`;
+  dialog.innerHTML = `<h2${focus}>${title}</h2>${body}<div class="actions">${buttons || `<button data-do="close">${tr("閉じる")}</button>`}</div>`;
   paint();
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -1664,11 +1722,11 @@ function setPaused(paused: boolean) {
   view.area = undefined;
   const button = $(paused ? '[data-do="pause"]' : '[data-do="resume"]');
   button.dataset.do = paused ? "resume" : "pause";
-  button.setAttribute("aria-label", paused ? "再開" : "一時停止");
+  button.setAttribute("aria-label", paused ? tr("再開") : tr("一時停止"));
   button.innerHTML =
-    icon(paused ? "play" : "pause") + (paused ? "再開" : "一時停止");
-  $("#planning strong").textContent = "一時停止中";
-  $("#planning > span").textContent = "指示は再開後に実行";
+    icon(paused ? "play" : "pause") + (paused ? tr("再開") : tr("一時停止"));
+  $("#planning strong").textContent = tr("一時停止中");
+  $("#planning > span").textContent = tr("指示は再開後に実行");
   $("#planning").hidden = !paused;
   $("#perf").hidden = paused;
   paint();
@@ -1714,7 +1772,7 @@ function saveBattle() {
     // A suspended tab must not overwrite a battle resumed in another tab.
     if (localStorage.getItem(battleKey) !== lastSave)
       return saveWarning(
-        "別のタブで戦闘が更新されたため、この画面の自動保存を停止しました",
+        tr("別のタブで戦闘が更新されたため、この画面の自動保存を停止しました"),
       );
     const { x, z, angle, span, range, elevation, selected } = view;
     const data = encodeBattle(game, planned, {
@@ -1732,9 +1790,9 @@ function saveBattle() {
     lastSave = data;
     saveFailed = false;
   } catch (error) {
-    if (!saveFailed) console.warn("戦闘を保存できませんでした", error);
+    if (!saveFailed) console.warn(tr("戦闘を保存できませんでした"), error);
     saveWarning(
-      "自動保存できません。ブラウザの空き容量や設定を確認してください",
+      tr("自動保存できません。ブラウザの空き容量や設定を確認してください"),
     );
   }
 }
@@ -1744,7 +1802,7 @@ function clearBattle() {
       localStorage.removeItem(battleKey);
     lastSave = null;
   } catch (error) {
-    console.warn("中断データを削除できませんでした", error);
+    console.warn(tr("中断データを削除できませんでした"), error);
   }
   saveFailed = false;
 }
@@ -1790,7 +1848,7 @@ function finish() {
   const story =
     win && epilogue
       ? `<section class="epilogue">
-        <strong>戦果　${operations[index].location}</strong>
+        <strong>${tr("戦果")}　${operations[index].location}</strong>
         ${epilogue
           .split("\n\n")
           .map((paragraph) => `<p>${paragraph}</p>`)
@@ -1817,25 +1875,25 @@ function finish() {
   main.innerHTML = "";
   dialog.classList.add("debrief");
   modal(
-    `<small>本編 ${stageCode(index)}　/　${stage.name}</small><div class="verdict ${win ? "" : "loss"}">${grade} ${stars(n)}</div>`,
-    `<div class="outcome"><strong>${mission.title}　${game.result === "引き分け" ? "同点・任務未達" : mission.reason}</strong><span>経過 ${time(Math.floor(game.elapsed))}</span></div>
-    <table><thead><tr><th>戦闘記録</th><th>自軍</th><th>敵軍</th></tr></thead><tbody>
-      ${mission.kind === "control" ? row("制圧点", Math.floor(mission.points[0] + 1e-7), Math.floor(mission.points[1] + 1e-7)) : ""}
-      ${mission.broadcast ? row("避難放送", Math.floor(mission.broadcast.seconds + 1e-8) + " / " + airtime + "秒", "―") : ""}
-      ${row("残存戦力", ours.power.toFixed(1), theirs.power.toFixed(1))}
-      ${row("戦力残存率", ours.percent + "%", theirs.percent + "%")}
-      ${row("生存数 / 出撃数", ours.remaining + " / " + ours.count, theirs.remaining + " / " + theirs.count)}
-      ${row("損失数", ours.lost, theirs.lost)}
+    `<small>${tr("本編")} ${stageCode(index)}　/　${tr(stage.name)}</small><div class="verdict ${win ? "" : "loss"}">${grade} ${stars(n)}</div>`,
+    `<div class="outcome"><strong>${mission.title}　${game.result === "引き分け" ? tr("同点・任務未達") : mission.reason}</strong><span>${tr("経過")} ${time(Math.floor(game.elapsed))}</span></div>
+    <table><thead><tr><th>${tr("戦闘記録")}</th><th>${tr("自軍")}</th><th>${tr("敵軍")}</th></tr></thead><tbody>
+      ${mission.kind === "control" ? row(tr("制圧点"), Math.floor(mission.points[0] + 1e-7), Math.floor(mission.points[1] + 1e-7)) : ""}
+      ${mission.broadcast ? row(tr("避難放送"), Math.floor(mission.broadcast.seconds + 1e-8) + " / " + airtime + tr("秒"), "―") : ""}
+      ${row(tr("残存戦力"), ours.power.toFixed(1), theirs.power.toFixed(1))}
+      ${row(tr("戦力残存率"), ours.percent + "%", theirs.percent + "%")}
+      ${row(tr("生存数 / 出撃数"), ours.remaining + " / " + ours.count, theirs.remaining + " / " + theirs.count)}
+      ${row(tr("損失数"), ours.lost, theirs.lost)}
     </tbody></table>
-    <ul>${check(win, "主任務を達成")}${check(secondary, mission.secondary)}${check(retained, `${secondary ? "大勝" : "勝利"}条件　自軍の戦力を${requiredPercent}%以上維持`)}</ul>
+    <ul>${check(win, tr("主任務を達成"))}${check(secondary, mission.secondary)}${check(retained, tr("{grade}条件　自軍の戦力を{requiredPercent}%以上維持", { grade: secondary ? tr("大勝") : tr("勝利"), requiredPercent }))}</ul>
     ${story}
-    ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>第3章終了　次の命令</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>第7〜9戦か第8〜10戦の最高評価がすべて大勝なら「反転攻勢」</small></section>` : ""}
-    <div class="record">${!win ? "主任務未達のため星なし　" : ""}${!ok ? "保存できませんでした" : win && firstClear ? "初回クリア　" : ""}最高評価　${best(index) ? grades[best(index)] : "未クリア"}</div>`,
-    '<button data-do="menu">ステージ選択</button><button data-do="retry">再挑戦</button>' +
+    ${win && mission.kind === "bridges" ? `<section class="frontOrder"><strong>${tr("第3章終了　次の命令")}</strong><p>${frontOrders(prefs.campaignStars, n === 3)}</p><small>${tr("第7〜9戦か第8〜10戦の最高評価がすべて大勝なら「反転攻勢」")}</small></section>` : ""}
+    <div class="record">${!win ? tr("主任務未達のため星なし　") : ""}${!ok ? tr("保存できませんでした") : win && firstClear ? tr("初回クリア　") : ""}${tr("最高評価")}　${best(index) ? grades[best(index)] : tr("未クリア")}</div>`,
+    `<button data-do="menu">${tr("ステージ選択")}</button><button data-do="retry">${tr("再挑戦")}</button>` +
       (ending
-        ? `<button data-do="ending" data-ending="${ending}">エンディングへ${icon("chevron-right")}</button>`
+        ? `<button data-do="ending" data-ending="${ending}">${tr("エンディングへ")}${icon("chevron-right")}</button>`
         : win && nextStage(index, prefs.campaignStars) !== undefined
-          ? '<button data-do="next">次の戦場へ</button>'
+          ? `<button data-do="next">${tr("次の戦場へ")}</button>`
           : ""),
   );
 }
@@ -1919,8 +1977,10 @@ document.addEventListener("click", (e) => {
       } catch (e) {
         dialog.classList.remove("hangar");
         modal(
-          "機体図鑑",
-          "WebGL 2 の描画に失敗しました。ブラウザの設定を確認してください。",
+          tr("機体図鑑"),
+          tr(
+            "WebGL 2 の描画に失敗しました。ブラウザの設定を確認してください。",
+          ),
         );
         console.error(e);
       }
@@ -1971,9 +2031,9 @@ document.addEventListener("click", (e) => {
       break;
     case "atlas":
       modal(
-        "エルディア共和国　全域図",
+        tr("エルディア共和国　全域図"),
         atlas(index, names, "detail", unlocked) +
-          '<p class="geoHelp">ドラッグで移動、ホイールで拡大・縮小、右ドラッグで回転。2本指で広げたり、ひねったりできます。</p>',
+          `<p class="geoHelp">${tr("ドラッグで移動、ホイールで拡大・縮小、右ドラッグで回転。2本指で広げたり、ひねったりできます。")}</p>`,
       );
       dialog
         .querySelector<NationalMap>(".detailMap")
@@ -2053,20 +2113,20 @@ document.addEventListener("click", (e) => {
       break;
     case "help":
       modal(
-        "操作ガイド",
-        `${missionSummary()}<p>${briefing(stage.mission, stage.map).rules}</p><p>副任務　${briefing(stage.mission, stage.map).secondary}</p><p><b>国全図</b>　番号を押すと戦場を選べます。拡大すると地名と作戦名が増えます。「地名」で表示を切り替え、全景ボタンで北を上に戻せます。</p><p><b>作戦地図・部隊編成</b>　地図をドラッグで移動。ホイールで拡大・縮小、右ドラッグで回転します。タッチでは2本指で広げる・つまむ・ひねる操作ができます。上部の「全景」で北を上に戻します。</p><p>作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。</p><p>${grading()}</p><p>固定配備は削除できません。予算を残しても出撃できます。第3戦と第7戦は確保した拠点から離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。</p><p><b>部隊の停止</b>　選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。</p><p><b>一時停止</b>　左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。</p><p><b>4倍速</b>　左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。</p><p><b>隊形移動</b>　複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。</p><p><b>PC</b>　画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。</p><p><b>タッチ</b>　ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。</p><p>ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。</p><p>味方をダブルタップまたはダブルクリックすると、画面内の同じ機種だけを選択します。左上の機体一覧で「同種」を押すと、画面外の味方も含めて選択します。部隊を選び、グループ欄の「登録」→ 番号で保存。次からは番号だけで呼び出せます（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。PCではHomeキーで戦場全体に戻れます。</p><p><b>標高</b>　ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。</p><p><b>射程と索敵</b>　攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。</p><p>戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。</p><p><b>歩兵班</b>　長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。第3戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。</p><p><b>航空と電子戦</b>　偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。</p><p><b>地形</b>　崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。</p>`,
+        tr("操作ガイド"),
+        `${missionSummary()}<p>${briefing(stage.mission, stage.map).rules}</p><p>${tr("副任務")}　${briefing(stage.mission, stage.map).secondary}</p><p><b>${tr("国全図")}</b>　${tr("番号を押すと戦場を選べます。拡大すると地名と作戦名が増えます。「地名」で表示を切り替え、全景ボタンで北を上に戻せます。")}</p><p><b>${tr("作戦地図・部隊編成")}</b>　${tr("地図をドラッグで移動。ホイールで拡大・縮小、右ドラッグで回転します。タッチでは2本指で広げる・つまむ・ひねる操作ができます。上部の「全景」で北を上に戻します。")}</p><p>${tr("作戦地図の赤いひし形は敵の予想位置です。矢印が進む方向に敵が移動すると予想されます。初期配置では部隊を選び、青緑の点で配備場所を指定します。")}</p><p>${grading()}</p><p>${tr("固定配備は削除できません。予算を残しても出撃できます。第3戦と第7戦は確保した拠点から離れても得点が入ります。上部の目標ボタンで視点を移動できます。画面上部の自軍と敵軍の数値は、各機のコスト × 残りHPの割合を合計した残存戦力です。まだ見つけていない敵も合計に含み、下の帯は両軍の戦力比を示します。")}</p><p><b>${tr("部隊の停止")}</b>　${tr("選択した機体だけを止めるには、画面下の「停止」かHキーを使います。移動先、経由地、優先攻撃と攻撃ドローンの突入を取り消します。射程内への自動攻撃は続きます。一時停止中も指示できます。")}</p><p><b>${tr("一時停止")}</b>　${tr("左下の一時停止ボタンまたはスペースキーで時間を止めます。停止中も選択、移動先・経由地の指定、発見済みの敵への優先攻撃指示ができます。再生ボタンまたはスペースキーで再開します。")}</p><p><b>${tr("4倍速")}</b>　${tr("左下の「4倍速」で移動や待機を早送りし、「等速へ」で戻します。敵と遭遇したときや、拠点の奪い合いが始まったとき、敵が自軍の拠点に入ったときは自動で等速に戻ります。停止中に選んだ速度は再開時に反映されます。")}</p><p><b>${tr("隊形移動")}</b>　${tr("複数選択して移動すると自動で速度と間隔を調整します。車両と歩兵は共通の経路を優先し、狭い橋では縦に並びます。歩兵だけで林を抜けるには歩兵班を選んで指示してください。単独の移動指示で隊形から離れます。")}</p><p><b>PC</b>　${tr("画面端の40px以内にマウスを寄せてスクロール。四隅で斜めに移動。矢印キー・WASD でも移動できます。ホイールを押し込みながらドラッグすると地図が動きます。Alt＋ホイール押し込みドラッグで回転、ホイールを回すとズーム。左クリック・ドラッグで選択、右クリックで移動先または敵を指定。Shift＋右クリックで経由地を追加。Esc で選択解除。")}</p><p><b>${tr("タッチ")}</b>　${tr("ドラッグで移動、2本指でズーム・回転。機体をタップしてから地面か敵をタップ。「範囲」で複数選択。")}</p><p>${tr("ミニマップをクリック・タップするとその地点へ移動し、ドラッグすると視点が追従します。")}</p><p>${tr("味方をダブルタップまたはダブルクリックすると、画面内の同じ機種だけを選択します。左上の機体一覧で「同種」を押すと、画面外の味方も含めて選択します。部隊を選び、グループ欄の「登録」→ 番号で保存。次からは番号だけで呼び出せます（Ctrl＋数字でも登録）。左上の一覧で機体を選ぶと拡大します。PCではHomeキーで戦場全体に戻れます。")}</p><p><b>${tr("標高")}</b>　${tr("ミニマップ下の「標高」で10m間隔の等高線と標高の色分けを表示します。画面中央を調べたい地点に合わせると、地上部隊を1つ選択中はその部隊との高低差も表示します。地上の部隊同士では、高い所からのほうが遠くの敵を見つけやすく、狙いやすくなります。30m高いと索敵距離＋30％、射程＋10％、命中率＋5ポイント。30m低いと順に−20％、−5％、−4ポイント。丘の向こうや急な崖の真下は死角です。空の敵や味方が関わる場合と、迫撃砲で撃つ場合は、高低差で距離や命中率は変わりません。")}</p><p><b>${tr("射程と索敵")}</b>　${tr("攻撃圏は武器が届く範囲、索敵圏は敵を見つけられる範囲です。下のボタンで切り替えられます。味方を選ぶと、地形に応じて武器が届く範囲を、主武器はオレンジの実線、副武器は破線で示します。内側にも死角があります。自動攻撃の相手がいるときは、画面下に相手に応じた射程と威力を表示します。敵を指定するとその相手に使える武器の射程に切り替わります。1機なら威力と装甲を引いたダメージも表示します。複数選択時は各機の最大射程を表示します。オレンジ色の部分は、味方から見えていて地上の敵を狙える範囲の目安です。攻撃できる敵には、次の弾を準備している間もオレンジの枠が付きます。砲台は発射準備が終わるまで射程を点線で示します。「攻撃圏」を押すと索敵圏、表示OFFの順に切り替わります。")}</p><p>${tr("戦場とミニマップの暗い部分は、味方から地表を見通せない範囲です。発見した敵を射程内で自動攻撃します。武器は相手に合わせて自動選択。命中時のダメージは攻撃力から敵の装甲を引いた値で最低1です。命中率には武器、相性、距離、双方の移動と偵察支援が影響します。自走迫撃砲は止まってから発射準備に3秒かかります。味方が見つけた敵を、崖や森を越えて攻撃できます。着弾までに敵が移動すると外れることがあります。")}</p><p><b>${tr("歩兵班")}</b>　${tr("長距離移動では自動で乗車し、敵との接近・被弾・拠点到着時に下車します。徒歩時は林で隠れやすく、4秒で占領。第3戦では確保した拠点に1班残すと毎秒1点から2点に増えます。複数班を置いても同じです。")}</p><p><b>${tr("航空と電子戦")}</b>　${tr("偵察ドローンが見つけている敵には味方の命中率が10ポイント（迫撃砲は15）上がります。攻撃ドローンは敵を右クリックまたはタップして突入。1回限りで、移動を指示するか、敵を見失うと中止します。電子戦車両は半径180m以内の敵ドローンが見渡せる距離を半分にします。防空車両はヘリにミサイル、ドローンに機関砲で自動迎撃します。")}</p><p><b>${tr("地形")}</b>　${tr("崖は通行不可。密林は歩兵だけが下車して通れます。歩兵を選択すると黄緑の破線で歩兵道を表示。徒歩の速度は林縁90％、密林65％、歩兵道100％です。密林での見通しは約12mです。車両は林縁で速度55％になります。")}</p>`,
       );
       break;
     case "settings":
       modal(
-        "設定",
-        ["マスター音量", "効果音", "BGM"]
+        tr("設定"),
+        [tr("マスター音量"), tr("効果音"), "BGM"]
           .map(
             (s, i) =>
               `<label>${s}<input type="range" min="0" max="100" value="${prefs.volume[i]}"></label>`,
           )
           .join("") +
-          `<label>画面端スクロール<input type="checkbox" id="edgeScroll"></label><label>スクロール速度 <output id="speedValue"></output><input id="speed" type="range" min="25" max="200" step="5"></label><label>描画解像度<select id="quality"><option value="0.7">軽量</option><option value="1">標準</option><option value="1.5">高精細</option></select></label><label>戦闘中のFPS表示<input type="checkbox" id="meter"></label>`,
+          `<label>${tr("画面端スクロール")}<input type="checkbox" id="edgeScroll"></label><label>${tr("スクロール速度")} <output id="speedValue"></output><input id="speed" type="range" min="25" max="200" step="5"></label><label>${tr("描画解像度")}<select id="quality"><option value="0.7">${tr("軽量")}</option><option value="1">${tr("標準")}</option><option value="1.5">${tr("高精細")}</option></select></label><label>${tr("戦闘中のFPS表示")}<input type="checkbox" id="meter"></label>`,
       );
       const quality = $<HTMLSelectElement>("#quality"),
         meter = $<HTMLInputElement>("#meter");
@@ -2113,15 +2173,15 @@ document.addEventListener("click", (e) => {
           setPaused(true);
           const m = game.mission;
           modal(
-            `${m.title}<span>残り ${remainingTime()}</span>`,
-            `<div class="battleBrief" tabindex="0" aria-label="任務の詳細">
+            `${m.title}<span>${tr("残り")} ${remainingTime()}</span>`,
+            `<div class="battleBrief" tabindex="0" aria-label="${tr("任務の詳細")}">
               ${missionSummary()}
-              ${m.kind === "classic" ? "" : `<b>現在　${$("#missionStatus").textContent}</b>`}
+              ${m.kind === "classic" ? "" : `<b>${tr("現在")}　${$("#missionStatus").textContent}</b>`}
               <p>${m.brief.rules}</p>
-              ${m.secondary ? `<div class="orders"><strong>☆ 副任務　${m.bonus(game) ? "現在達成中" : "未達成"}</strong><p>${m.secondary}</p></div>` : ""}
+              ${m.secondary ? `<div class="orders"><strong>${tr("☆ 副任務")}　${m.bonus(game) ? tr("現在達成中") : tr("未達成")}</strong><p>${m.secondary}</p></div>` : ""}
               <p class="grading">${grading()}</p>
             </div>`,
-            '<span>一時停止中　閉じた後は左下の「再開」で続行</span><button data-do="close">閉じる</button>',
+            `<span>${tr("一時停止中　閉じた後は左下の「再開」で続行")}</span><button data-do="close">${tr("閉じる")}</button>`,
           );
           break;
         }
@@ -2340,9 +2400,9 @@ function frame(now: number) {
           canvas.width +
           "×" +
           canvas.height +
-          " · 表示 " +
+          tr(" · 表示 ") +
           game.visible.length +
-          "機"
+          tr("機")
         : "";
       sample = now;
       frames = 0;
@@ -2417,7 +2477,7 @@ function frame(now: number) {
         view.span = Math.max(225, (view.hud.width / view.hud.height) * 185);
         const rail = game.mission.railway;
         view.focus(rail?.points ?? game.mission.crossroads!.exit);
-        main.innerHTML = `<div id="departure"><strong>${rail ? "二度目の汽笛" : "麦畑の交差点"}</strong><span>${rail ? "ベルナ駅　住民を乗せた避難列車が南へ" : game.mission.crossroads?.millSafe ? "風車前　救急車通過" : "南の農道　救急車通過"}</span><button data-do="debrief">戦果へ</button></div>`;
+        main.innerHTML = `<div id="departure"><strong>${rail ? tr("二度目の汽笛") : tr("麦畑の交差点")}</strong><span>${rail ? tr("ベルナ駅　住民を乗せた避難列車が南へ") : game.mission.crossroads?.millSafe ? tr("風車前　救急車通過") : tr("南の農道　救急車通過")}</span><button data-do="debrief">${tr("戦果へ")}</button></div>`;
         view.draw();
       } else if (game.effects.some((e) => e.blastSize)) {
         main.inert = true;
@@ -2459,7 +2519,7 @@ Promise.all([ready, loadFleet(), loadScenery()])
     try {
       lastSave = localStorage.getItem(battleKey);
     } catch (error) {
-      console.warn("自動保存を利用できません", error);
+      console.warn(tr("自動保存を利用できません"), error);
     }
     if (lastSave) {
       try {
@@ -2468,21 +2528,22 @@ Promise.all([ready, loadFleet(), loadScenery()])
         stage = saved.game.stage;
         await prepare(false, saved);
       } catch (error) {
-        console.warn("戦闘を復元できませんでした", error);
+        console.warn(tr("戦闘を復元できませんでした"), error);
         clearBattle();
         menu();
         modal(
-          "戦闘を復元できませんでした",
+          tr("戦闘を復元できませんでした"),
           error instanceof MapChangedError
             ? error.message
-            : "中断データを読み込めません。ステージを選んでください。",
+            : tr("中断データを読み込めません。ステージを選んでください。"),
         );
       }
     } else menu();
     requestAnimationFrame(frame);
   })
   .catch((e) => {
-    main.textContent =
-      "ゲーム素材を読み込めません。Frontbound.html を開いてください。";
+    main.textContent = tr(
+      "ゲーム素材を読み込めません。Frontbound.html を開いてください。",
+    );
     console.error(e);
   });

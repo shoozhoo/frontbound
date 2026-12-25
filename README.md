@@ -6,6 +6,12 @@
 
 [撃ち合いの攻略ガイド](docs/tactics.md)　移動と停止の使い分け、相手別の交戦距離、森と稜線の使い方を実測例で紹介します。
 
+## 表示言語
+
+ステージ選択画面の右上にある「English」「日本語」で切り替えます。開発サーバーと配信用ビルドでは `/` が日本語、`/en/` が英語です。単体版は [日本語](dist/Frontbound.html) と [English](dist/Frontbound.html?lang=en) を同じファイルで開けます。同一オリジンのブラウザ保存領域で戦績・設定・中断データを共有します。
+
+画面の文言は [src/i18n.ts](src/i18n.ts) の `tr("第{number}戦", { number })` のように日本語の原文と差し込み値を渡し、[src/locales/en.json](src/locales/en.json) に同じキーと変数名で英訳を登録します。保存用のステージ名は日本語のまま維持します。`npm test` で辞書とゲームを、`npm run build` の後に `npm run test:languages` で Chrome 上の言語切替と中断再開を検証できます。
+
 ## 本編 01　途絶えた通信
 
 [ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage01/summary.jpg)　・　[無線](docs/stage01/story.jpg)　・　[第7監視所と進入路](docs/stage01/outpost.jpg)　・　[作戦地図](docs/stage01/brief.jpg)　・　[敵の予想進路の動画](docs/stage01/forecast.mp4)　・　[初遭遇](docs/stage01/contact.jpg)　・　[森を登る歩兵](docs/stage01/climb.jpg)　・　[森の木の階段](docs/stage01/slope.jpg)　・　[斜面を横から見る](docs/stage01/side.jpg)　・　[帰路の選択](docs/stage01/choice.jpg)　・　[東の巡回路](docs/stage01/trail.jpg)

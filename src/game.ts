@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import {
   heightDelta,
   sightFactor,
@@ -185,7 +186,7 @@ export class Game {
     validate(s);
     this.stage = s;
     this.deploymentAreas = s.deployment ?? [s.zones[0]];
-    this.areaNames = this.mission.north?.names ?? ["西隊", "東隊"];
+    this.areaNames = this.mission.north?.names ?? [tr("西隊"), tr("東隊")];
     this.world = new World(s.map, [
       ...this.mission.zones.flatMap((z) => z.post ?? []),
       ...(this.mission.railway?.stations ?? []),
@@ -203,7 +204,7 @@ export class Game {
     );
     this.startCells = starts.flatMap((slots) => slots.map((slot) => slot.i));
     if (!validRoster(s, list))
-      throw Error("固定配備・使用機種・予算を確認してください");
+      throw Error(tr("固定配備・使用機種・予算を確認してください"));
     this.initial = cost(list);
     const escort = this.mission.kind === "escort";
     const teams = [escort ? [...list, -1] : list, opponents ?? enemy(s)];
@@ -242,7 +243,7 @@ export class Game {
             this.all.filter((u) => ferry!.includes(this.world.cell(u)))
               .length >= 2)
         )
-          throw Error("先発隊は固定の歩兵2班までです");
+          throw Error(tr("先発隊は固定の歩兵2班までです"));
         // Balance each type first, then the overall numbers. Fall back to
         // the other start if the preferred one is full or lacks water.
         const candidates = advance
@@ -270,7 +271,7 @@ export class Game {
         )?.point;
         if (!p)
           throw Error(
-            "配置できない地点です。空いている配備地点を選択してください。",
+            tr("配置できない地点です。空いている配備地点を選択してください。"),
           );
         const u = {
           ...p,
@@ -811,17 +812,17 @@ export class Game {
   // The map and fire control share the same checks, including direct sight
   // from the firing unit even when another ally detected the enemy.
   blockedBy(u: Unit, target: Unit, weaponId: number) {
-    if (!target.hp || !target.seen) return "敵未発見";
+    if (!target.hp || !target.seen) return tr("敵未発見");
     const profile = weapons[weaponId].targets[target.d.mode];
-    if (!profile) return flying(target.d.mode) ? "対空不可" : "対象外";
+    if (!profile) return flying(target.d.mode) ? tr("対空不可") : tr("対象外");
     if (dist(target, u) > reachAt(u, profile.range, target.y, target.d.mode))
-      return "射程外";
+      return tr("射程外");
     if (
       u.d.mode !== "deploy" &&
       u.d.mode !== "strike" &&
       !this.clear(u, target)
     )
-      return "障害物あり";
+      return tr("障害物あり");
     return "";
   }
   inRange(u: Unit, target: Unit, weaponId: number) {
@@ -829,24 +830,24 @@ export class Game {
   }
   artilleryStatus(u: Unit) {
     const seconds = (t: number) =>
-      (Math.ceil(t * 10 - 1e-8) / 10).toFixed(1) + "秒";
+      (Math.ceil(t * 10 - 1e-8) / 10).toFixed(1) + tr("秒");
     if (u.path.length)
       return u.deploy
-        ? "移動準備 " + seconds(u.deploy * u.d.transition)
-        : "移動中";
+        ? tr("移動準備 ") + seconds(u.deploy * u.d.transition)
+        : tr("移動中");
     if (!deployed(u))
-      return "発射準備 " + seconds((1 - u.deploy) * u.d.transition);
-    if (u.cool[0] > 0) return "次弾まで " + seconds(u.cool[0]);
+      return tr("発射準備 ") + seconds((1 - u.deploy) * u.d.transition);
+    if (u.cool[0] > 0) return tr("次弾まで ") + seconds(u.cool[0]);
     const id = u.d.guns[0];
     const reasons = this.team(1 - u.side, true)
       .filter((t) => t.seen)
       .map((t) => this.blockedBy(u, t, id));
-    if (reasons.includes("")) return "発射可能";
+    if (reasons.includes("")) return tr("発射可能");
     if (u.target?.seen && u.target.hp) return this.blockedBy(u, u.target, id);
     return (
-      (["障害物あり", "射程外", "対空不可"] as const).find((reason) =>
-        reasons.includes(reason),
-      ) ?? "敵未発見"
+      ([tr("障害物あり"), tr("射程外"), tr("対空不可")] as const).find(
+        (reason) => reasons.includes(reason),
+      ) ?? tr("敵未発見")
     );
   }
   // Predict the next target for one mount, even during its reload.

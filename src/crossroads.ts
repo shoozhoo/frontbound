@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { center, dist, grid } from "./world.ts";
 import { radius, type Mission } from "./missions.ts";
 import type { Game } from "./game.ts";
@@ -37,9 +38,14 @@ export class Crossroads {
   }
   get epilogue() {
     const route = this.millSafe
-      ? "風車の交差点を確保し、大通りを開通させた。"
-      : "風車の交差点を避け、南の農道を裏道として使った。";
-    return route + "北部病院の患者を乗せた最後の救急車が麦の倉庫に到着。臨時病院が開設され、北部軍は平野から渓谷への撤退を始めた。";
+      ? tr("風車の交差点を確保し、大通りを開通させた。")
+      : tr("風車の交差点を避け、南の農道を裏道として使った。");
+    return (
+      route +
+      tr(
+        "北部病院の患者を乗せた最後の救急車が麦の倉庫に到着。臨時病院が開設され、北部軍は平野から渓谷への撤退を始めた。",
+      )
+    );
   }
   readonly zones: Mission["zones"];
   constructor(zones: Mission["zones"]) {
@@ -104,13 +110,13 @@ export class Crossroads {
       if (scout.hp && c.owner === 1 && c.income === 2 && b.owner === 0) {
         this.counter = {
           at: g.elapsed,
-          message: "東の偵察車が風車へ。Bに守りを残してください。",
+          message: tr("東の偵察車が風車へ。Bに守りを残してください。"),
         };
         g.move([scout], b);
       } else if (armor.hp && b.owner === 1 && !b.contested && c.owner === 0) {
         this.counter = {
           at: g.elapsed,
-          message: "風車から装甲車が東へ。倉庫Cを守ってください。",
+          message: tr("風車から装甲車が東へ。倉庫Cを守ってください。"),
         };
         g.move([armor], c);
       }
@@ -136,22 +142,32 @@ export class Crossroads {
   guidance(g: Game) {
     if (this.reserve)
       return (
-        "北で待機していた敵が" + this.reserve + "へ。歩兵を残して拠点を守ってください。"
+        tr("北で待機していた敵が") +
+        this.reserve +
+        tr("へ。歩兵を残して拠点を守ってください。")
       );
     if (this.counter && g.elapsed < this.counter.at + 12)
       return this.counter.message;
     if (!this.east && g.elapsed >= 10)
-      return "濃い緑の生垣は視界を遮ります。歩兵は通れますが、車両は切れ目へ。";
+      return tr(
+        "濃い緑の生垣は視界を遮ります。歩兵は通れますが、車両は切れ目へ。",
+      );
     if (!this.east)
-      return "「全選択」で風車Bか倉庫Cへ。次に「歩兵＋偵察車」→「Aへ」で丘に部隊を送れます。";
+      return tr(
+        "「全選択」で風車Bか倉庫Cへ。次に「歩兵＋偵察車」→「Aへ」で丘に部隊を送れます。",
+      );
     if (this.zones.some((z) => z.contested))
-      return "敵と味方が一緒にいる拠点では得点が止まります。空いた拠点を狙いましょう。";
+      return tr(
+        "敵と味方が一緒にいる拠点では得点が止まります。空いた拠点を狙いましょう。",
+      );
     if (!g.team(0).some((u) => u.d.mode === "foot"))
-      return "車両での確保には8秒。敵の拠点に入ると加点を止められます。";
+      return tr("車両での確保には8秒。敵の拠点に入ると加点を止められます。");
     if (this.income(0) <= this.income(1))
-      return "歩兵を別の拠点へ。歩兵が守る拠点は毎秒2点です。";
+      return tr("歩兵を別の拠点へ。歩兵が守る拠点は毎秒2点です。");
     if (this.defended(g) >= 2)
-      return "歩兵が2拠点を守っています。交戦の合間は4倍速で進められます。";
-    return "もう1か所に歩兵を残すと毎秒の得点が増えます。交戦の合間は4倍速を使えます。";
+      return tr("歩兵が2拠点を守っています。交戦の合間は4倍速で進められます。");
+    return tr(
+      "もう1か所に歩兵を残すと毎秒の得点が増えます。交戦の合間は4倍速を使えます。",
+    );
   }
 }

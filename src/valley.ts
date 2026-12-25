@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import * as T from "three";
 import { center, type World } from "./world";
 import { valleySites } from "./evacuation";
@@ -13,7 +14,7 @@ export function valleySite(
   ctx: CanvasRenderingContext2D,
   b: Batch,
 ) {
-  const gate = z.label === "南口";
+  const gate = z.label === tr("南口");
   const clinic = !!z.post && !gate;
   const [a, c = a] = (z.post ?? [valleySites.booth]).map(center);
   const x = (a.x + c.x) / 2,

@@ -1,4 +1,5 @@
-import data from "./finale.json" with { type: "json" };
+import { tr } from "./i18n.ts";
+import data from "./scenarios.ts";
 import {
   dist,
   flying,
@@ -13,7 +14,7 @@ type Zone = Mission["zones"][number];
 type Scenario = (typeof data)[number];
 export function scenario(map: number) {
   const s = data.find((d) => d.map === map);
-  if (!s) throw Error("終章の作戦がありません");
+  if (!s) throw Error(tr("終章の作戦がありません"));
   return s;
 }
 const ground = (u: Unit) => !flying(u.d.mode) && u.d.mode !== "boat";
@@ -145,11 +146,11 @@ export class Finale {
         break;
       case "12B":
         for (let i = 0; i < 3; i++)
-          add("友軍" + (i + 1), tilePoint(46 + i * 2, 55), 0);
+          add(tr("友軍") + (i + 1), tilePoint(46 + i * 2, 55), 0);
         break;
       case "13B":
         for (let i = 0; i < 3; i++)
-          add("第12小隊", tilePoint(11, 29 + i * 2), i === 0 ? 1 : 2);
+          add(tr("第12小隊"), tilePoint(11, 29 + i * 2), i === 0 ? 1 : 2);
         break;
     }
   }
@@ -214,8 +215,8 @@ export class Finale {
   }
   get actions() {
     if (this.code === "13B")
-      return [this.state.waiting ? "第12小隊 前進" : "第12小隊 待機"];
-    return this.canFinish ? ["帰還を確定"] : [];
+      return [this.state.waiting ? tr("第12小隊 前進") : tr("第12小隊 待機")];
+    return this.canFinish ? [tr("帰還を確定")] : [];
   }
   command() {
     const s = this.state;
@@ -236,79 +237,86 @@ export class Finale {
     switch (this.code) {
       case "11A":
         return (
-          "接触 " + s.contact.filter(Boolean).length + "/2　帰還 " + this.count
+          tr("接触 ") +
+          s.contact.filter(Boolean).length +
+          tr("/2　帰還 ") +
+          this.count
         );
       case "12A":
-        return "北詰 " + n + "/60秒";
+        return tr("北詰 ") + n + tr("/60秒");
       case "13A":
-        return "迫撃砲撃破 " + s.contact.filter(Boolean).length + "/2両";
+        return (
+          tr("迫撃砲撃破 ") + s.contact.filter(Boolean).length + tr("/2両")
+        );
       case "14A":
-        return "中継所 " + [a, b].filter(held).length + "/2";
+        return tr("中継所 ") + [a, b].filter(held).length + "/2";
       case "15A":
-        return "両谷 " + n + "/30秒";
+        return tr("両谷 ") + n + tr("/30秒");
       case "11B":
-        return "両拠点 " + n + "/45秒";
+        return tr("両拠点 ") + n + tr("/45秒");
       case "12B":
-        return "北口通過 " + this.count + "/2";
+        return tr("北口通過 ") + this.count + "/2";
       case "13B":
-        return "合流 " + n + "/30秒";
+        return tr("合流 ") + n + tr("/30秒");
       case "14B":
-        return "救護所 " + [a, b].filter(held).length + "/2";
+        return tr("救護所 ") + [a, b].filter(held).length + "/2";
       default:
         return s.loaded
-          ? "停戦放送 " + n + "/90秒"
-          : "回線復旧 " + seconds(s.repair) + "/4秒";
+          ? tr("停戦放送 ") + n + tr("/90秒")
+          : tr("回線復旧 ") + seconds(s.repair) + tr("/4秒");
     }
   }
   get guidance() {
     const s = this.state;
-    if (this.canFinish) return "主任務達成。残りを待つか、帰還を確定。";
+    if (this.canFinish) return tr("主任務達成。残りを待つか、帰還を確定。");
     switch (this.code) {
       case "11A":
-        return "地上部隊をAとBへ。誘導車が動き出したら集合所まで護衛せよ。";
+        return tr("地上部隊をAとBへ。誘導車が動き出したら集合所まで護衛せよ。");
       case "12A":
         if (s.started)
           return held(this.zones[0])
-            ? "北東から反撃。北詰を守れ。"
-            : "北詰の時計が停止。敵を円の外へ。";
+            ? tr("北東から反撃。北詰を守れ。")
+            : tr("北詰の時計が停止。敵を円の外へ。");
         return s.contact[1]
-          ? "北西の敵が動いた。石橋を押さえ、北詰へ。"
-          : "石橋から北詰へ。西の歩道橋は歩兵だけが渡れる。";
+          ? tr("北西の敵が動いた。石橋を押さえ、北詰へ。")
+          : tr("石橋から北詰へ。西の歩道橋は歩兵だけが渡れる。");
       case "13A":
         return this.base!.progress
-          ? "分岐点に敵が侵入。地上部隊を戻せ。"
+          ? tr("分岐点に敵が侵入。地上部隊を戻せ。")
           : s.contact.some(Boolean)
-            ? (s.contact[0] ? "東" : "西") +
-              "の砲が残っている。分岐点の守りを忘れるな。"
-            : "分岐点を守り、両砲座の自走迫撃砲を撃破。占領は不要。";
+            ? (s.contact[0] ? tr("東") : tr("西")) +
+              tr("の砲が残っている。分岐点の守りを忘れるな。")
+            : tr("分岐点を守り、両砲座の自走迫撃砲を撃破。占領は不要。");
       case "14A":
         return s.gate < 0 || this.locked(this.zones[2])
-          ? "片岸の中継所を奪い、北の司令部へ。"
+          ? tr("片岸の中継所を奪い、北の司令部へ。")
           : this.zones[s.gate].label +
-              "に敵の予備隊。中継所を一つは確保し続けろ。";
+              tr("に敵の予備隊。中継所を一つは確保し続けろ。");
       case "15A":
-        if (this.base!.progress) return "坑口に敵が侵入。地上部隊を戻せ。";
+        if (this.base!.progress) return tr("坑口に敵が侵入。地上部隊を戻せ。");
         if (!s.started)
-          return "坑口を守り、西谷と東谷を奪え。片方を取ると敵のヘリが動く。";
+          return tr(
+            "坑口を守り、西谷と東谷を奪え。片方を取ると敵のヘリが動く。",
+          );
         if (held(this.zones[1]) && held(this.zones[2]))
-          return "両谷を確保。反撃を食い止めろ。";
-        return "東からヘリが接近。両谷の予備隊が奪い返しに来る。";
+          return tr("両谷を確保。反撃を食い止めろ。");
+        return tr("東からヘリが接近。両谷の予備隊が奪い返しに来る。");
       case "11B":
-        return "観測所と峠口を維持。連絡所にも注意。";
+        return tr("観測所と峠口を維持。連絡所にも注意。");
       case "12B":
         return s.gate < 0
-          ? "先に取った関所へ偵察車3台が出発する。2台を北口まで守れ。"
-          : this.zones[s.gate].label + "経由で北口へ。";
+          ? tr("先に取った関所へ偵察車3台が出発する。2台を北口まで守れ。")
+          : this.zones[s.gate].label + tr("経由で北口へ。");
       case "13B":
-        return "北の合流点に自軍と第12小隊を集め、敵を円から追い出せ。";
+        return tr("北の合流点に自軍と第12小隊を集め、敵を円から追い出せ。");
       case "14B":
         return this.locked(this.zones[2])
-          ? "旧救護所A・Bを両方確保すると、北の検問所を制圧できます。"
-          : "両岸を守りながら、北の検問所を制圧せよ。";
+          ? tr("旧救護所A・Bを両方確保すると、北の検問所を制圧できます。")
+          : tr("両岸を守りながら、北の検問所を制圧せよ。");
       default:
         return s.loaded
-          ? "監視所と検問所を確保して放送。南の帰還路の防衛は副任務。"
-          : "歩兵班を監視所Aへ。";
+          ? tr("監視所と検問所を確保して放送。南の帰還路の防衛は副任務。")
+          : tr("歩兵班を監視所Aへ。");
     }
   }
   update(g: Game, dt: number) {
@@ -327,14 +335,16 @@ export class Finale {
     };
     const both = held(a) && held(b),
       timeout = g.elapsed + 1e-7 >= g.stage.time;
-    if (!team.length) return end("自軍全滅");
+    if (!team.length) return end(tr("自軍全滅"));
     const available = cars.filter((u) => u.hp).length + this.count;
     if (this.code === "11A" || this.code === "12B") {
       const rescue = this.code === "11A",
         need = rescue ? 1 : 2;
       if (available < need)
         return end(
-          rescue ? "誘導員を両班とも失った" : "通過できる車両が足りない",
+          rescue
+            ? tr("誘導員を両班とも失った")
+            : tr("通過できる車両が足りない"),
         );
       if (!rescue && s.gate < 0) s.gate = [a, b].findIndex(held);
       for (const [i, u] of cars.entries()) {
@@ -359,7 +369,7 @@ export class Finale {
         (this.count === available || this.code === "12B" || s.finish || timeout)
       )
         return end(
-          rescue ? "誘導班が集合所に帰還" : "友軍が通過",
+          rescue ? tr("誘導班が集合所に帰還") : tr("友軍が通過"),
           true,
           rescue ? this.count === 2 : both,
         );
@@ -373,7 +383,7 @@ export class Finale {
       if (s.started && !held(b)) s.failed = true;
       if (seconds(s.timer) >= 60 || !g.team(1).length)
         return end(
-          seconds(s.timer) >= 60 ? "北詰を守り切った" : "敵軍全滅",
+          seconds(s.timer) >= 60 ? tr("北詰を守り切った") : tr("敵軍全滅"),
           true,
           s.started && !s.failed,
         );
@@ -384,21 +394,21 @@ export class Finale {
         this.zones[i + 1].owner = 0;
       }
       if (s.contact.every(Boolean))
-        return end("東西の砲撃が止まった", true, g.elapsed <= 180 + 1e-7);
+        return end(tr("東西の砲撃が止まった"), true, g.elapsed <= 180 + 1e-7);
     } else if (this.code === "14A") {
       if (s.gate < 0) s.gate = [a, b].findIndex(held);
       if (!held(a) && !held(b)) {
         c.claim = -1;
         c.progress = 0;
-      } else if (held(c)) return end("北岸の司令部を制圧", true, both);
-      if (!g.team(1).length) return end("敵軍全滅", true, both);
+      } else if (held(c)) return end(tr("北岸の司令部を制圧"), true, both);
+      if (!g.team(1).length) return end(tr("敵軍全滅"), true, both);
     } else if (this.code === "15A") {
       if (held(b) || held(c)) s.started = true;
       if (held(b) && held(c)) s.timer += dt;
       else if (b.owner !== 0 || c.owner !== 0) s.timer = 0;
       if (seconds(s.timer) >= 30 || !g.team(1).length)
         return end(
-          seconds(s.timer) >= 30 ? "両谷の攻撃を阻止" : "敵軍全滅",
+          seconds(s.timer) >= 30 ? tr("両谷の攻撃を阻止") : tr("敵軍全滅"),
           true,
           team.filter((u) => u.type === 1).length >= 3,
         );
@@ -413,25 +423,28 @@ export class Finale {
         s.timer += dt;
       } else if (a.owner !== 0 || b.owner !== 0) s.timer = 0;
       if (seconds(s.timer) >= 45)
-        return end("尾根の両端を確保", true, !s.failed);
+        return end(tr("尾根の両端を確保"), true, !s.failed);
     } else if (this.code === "13B") {
-      if (!available) return end("第12小隊が全滅した");
+      if (!available) return end(tr("第12小隊が全滅した"));
       if (!s.started && !s.waiting) {
         for (const u of cars) this.send(g, u, tilePoint(16, 19), a);
         s.started = true;
       }
       if (present(a) && cars.some((u) => u.hp && inside(u, a))) s.timer += dt;
-      if (seconds(s.timer) >= 30) return end("第12小隊と合流", true, held(b));
+      if (seconds(s.timer) >= 30)
+        return end(tr("第12小隊と合流"), true, held(b));
     } else if (this.code === "14B") {
       if (both) s.started = true;
       for (const [i, z] of [a, b].entries()) {
         if (z.owner === 0) s.contact[i] = true;
         if (z.owner === 1 && s.contact[i]) s.failed = true;
       }
-      if (both && held(c)) return end("両岸と検問所を奪還", true, !s.failed);
+      if (both && held(c))
+        return end(tr("両岸と検問所を奪還"), true, !s.failed);
     } else if (this.code === "15B") {
       const foot = land.filter((u) => u.type === 7);
-      if (!s.loaded && !foot.length) return end("回線を復旧できる歩兵を失った");
+      if (!s.loaded && !foot.length)
+        return end(tr("回線を復旧できる歩兵を失った"));
       if (!s.loaded) {
         s.repair =
           present(a) && foot.some((u) => inside(u, a)) ? s.repair + dt : 0;
@@ -445,12 +458,13 @@ export class Finale {
         s.timer += dt;
       }
       if (s.started && c.owner === 1) s.failed = true;
-      if (seconds(s.timer) >= 90) return end("停戦放送を完了", true, !s.failed);
+      if (seconds(s.timer) >= 90)
+        return end(tr("停戦放送を完了"), true, !s.failed);
     }
     if (!land.length && this.code === "13B")
-      return end("合流できる地上部隊を失った");
+      return end(tr("合流できる地上部隊を失った"));
     if ((this.code === "11B" || this.code === "14B") && !g.team(1).length)
-      return end("敵軍全滅", true, s.started && !s.failed);
-    if (timeout) return end("制限時間終了");
+      return end(tr("敵軍全滅"), true, s.started && !s.failed);
+    if (timeout) return end(tr("制限時間終了"));
   }
 }

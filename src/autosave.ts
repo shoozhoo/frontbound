@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { Game, type Shot, type Unit } from "./game.ts";
 import { campaign, dimensions, cost, weapons } from "./world.ts";
 import type { Waypoint } from "./formation.ts";
@@ -85,7 +86,9 @@ export function encodeBattle(g: Game, planned: number[], view: BattleView) {
 
 function check(ok: unknown): asserts ok {
   if (!ok)
-    throw Error("中断データが破損しているか、現在のステージと一致しません。");
+    throw Error(
+      tr("中断データが破損しているか、現在のステージと一致しません。"),
+    );
 }
 
 export class MapChangedError extends Error {}
@@ -100,7 +103,9 @@ export function restoreBattle(raw: string) {
     ["最後の橋", "追撃", "空の輸送車", "最後の峠"].includes(s.stage)
   )
     throw new MapChangedError(
-      "この作戦は地形と任務が変更されました。クリア記録は残っています。ステージ選択から出撃してください。",
+      tr(
+        "この作戦は地形と任務が変更されました。クリア記録は残っています。ステージ選択から出撃してください。",
+      ),
     );
   const index = campaign.findIndex((stage) => stage.name === s?.stage);
   check(index >= 0 && s.version === version);
@@ -108,7 +113,9 @@ export function restoreBattle(raw: string) {
   const { columns, rows } = dimensions(stage.map);
   if ((s.field?.[0] ?? 64) !== columns || (s.field?.[1] ?? 64) !== rows)
     throw new MapChangedError(
-      "地形が変更されたため、この戦闘は再開できません。ステージ選択から出撃してください。",
+      tr(
+        "地形が変更されたため、この戦闘は再開できません。ステージ選択から出撃してください。",
+      ),
     );
   const { view, planned } = s;
   check(

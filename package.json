@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build --base=./ && node bundle.mjs",
-    "test": "node --experimental-strip-types tests/game.ts",
+    "test": "node --experimental-strip-types tests/i18n.mjs && node --experimental-strip-types tests/game.ts",
+    "test:languages": "node tests/languages.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:gallery": "node tests/gallery.mjs",
     "test:performance": "node tests/performance.mjs",

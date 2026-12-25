@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { drawWeaponEffects } from "./weapon-effects";
 import { point as gridPoint } from "./north";
 import { showForecast } from "./forecast";
@@ -1118,7 +1119,7 @@ export class View {
         const markers = north.targets.filter(
           ([, goal]) => !north.zones.some((z) => z === goal),
         );
-        if (north.landing) markers.push(["旧渡し場", gridPoint(89, 110)]);
+        if (north.landing) markers.push([tr("旧渡し場"), gridPoint(89, 110)]);
         for (const [name, p] of markers) {
           const [x, y] = this.project(p, g.world.surface(p));
           c.fillStyle = "#08242a";
@@ -1178,7 +1179,7 @@ export class View {
         c.fillRect(labelX - 50, (b + e) / 2 - 13, 100, 26);
         c.fillStyle = c.strokeStyle;
         c.fillText(
-          i ? "敵 予想位置" : "自軍 初期配置",
+          i ? tr("敵 予想位置") : tr("自軍 初期配置"),
           labelX,
           (b + e) / 2 + 4,
         );
@@ -1231,9 +1232,9 @@ export class View {
         u.ambulance || (u.support && g.mission.finale)
           ? u.d.name
           : u === g.mission.rescue?.carrier
-            ? "記録班"
+            ? tr("記録班")
             : u.support
-              ? "味方"
+              ? tr("味方")
               : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.strokeStyle = color;
@@ -1253,10 +1254,10 @@ export class View {
       const title = special
         ? special
         : this.underBridge(u)
-          ? "橋下"
+          ? tr("橋下")
           : scale >= 2.35 || u.type === -1
             ? u.mounted
-              ? "乗車"
+              ? tr("乗車")
               : mark.label
             : "";
       const w = title ? 32 + title.length * 12 : overview ? 20 : 25,
@@ -1333,7 +1334,7 @@ export class View {
         c.stroke();
       }
       if (!overview && (u.side ? u.observed : u.jammed)) {
-        const status = u.side ? "観測中" : "妨害中";
+        const status = u.side ? tr("観測中") : tr("妨害中");
         c.lineWidth = 3;
         c.strokeStyle = "#07121b";
         c.strokeText(status, x, y + 28);
@@ -1341,12 +1342,12 @@ export class View {
         c.fillText(status, x, y + 28);
       } else if (u.d.mode === "deploy" && !overview) {
         const status = deployed(u)
-          ? "準備完了"
+          ? tr("準備完了")
           : !u.path.length
-            ? "発射準備"
+            ? tr("発射準備")
             : u.deploy
-              ? "移動準備"
-              : "移動";
+              ? tr("移動準備")
+              : tr("移動");
         const bottom = y + Math.max(28, scale * u.d.size + 16);
         c.lineWidth = 3;
         c.strokeStyle = "#061820";
@@ -1379,9 +1380,9 @@ export class View {
         u.ambulance || (u.support && g.mission.finale)
           ? u.d.name
           : u === g.mission.rescue?.carrier
-            ? "記録班"
+            ? tr("記録班")
             : u.support
-              ? "味方"
+              ? tr("味方")
               : "";
       const color = special ? "#ffdb82" : u.side ? red : cyan;
       c.save();
@@ -1432,9 +1433,9 @@ export class View {
           special
             ? special
             : this.underBridge(u)
-              ? "橋下"
+              ? tr("橋下")
               : u.mounted
-                ? "乗車"
+                ? tr("乗車")
                 : identity[u.type === -1 ? "cargo" : u.d.mode].label,
           25,
           (h - 4) / 2,
@@ -1557,7 +1558,7 @@ export class View {
         for (const { label, cell: i } of r.landmarks) {
           const p = center(i);
           const [x, y] = this.project(p, g.world.height(p));
-          const dx = label === "採石場" ? -47 : 38;
+          const dx = label === tr("採石場") ? -47 : 38;
           c.fillStyle = "#09212ad9";
           c.fillRect(x + dx - 25, y - 15, 50, 20);
           c.fillStyle = "#efdfbe";
@@ -1585,7 +1586,7 @@ export class View {
         c.font = "bold 12px sans-serif";
         c.textAlign = "center";
         c.fillStyle = "#ffcf83";
-        c.fillText("急坂 約" + angle + "°", sx + dx * 67, sy - 8);
+        c.fillText(tr("急坂 約") + angle + "°", sx + dx * 67, sy - 8);
       }
       const [x, y] = this.project(r.car, r.car.y);
       if (!r.repaired && !r.recovered) {
@@ -1622,7 +1623,7 @@ export class View {
         c.fillStyle = "#17252e";
         c.fillRect(x - 24, y - 37, 48, 22);
         c.fillStyle = "#ffe197";
-        c.fillText("記録", x, y - 21);
+        c.fillText(tr("記録"), x, y - 21);
       }
     }
     c.restore();
@@ -1664,18 +1665,18 @@ export class View {
       draw(
         p,
         rail.whistles === 2
-          ? "二度目の汽笛　分岐を通過"
+          ? tr("二度目の汽笛　分岐を通過")
           : this.game.elapsed >= finalPush
-            ? "避難列車　進行中"
-            : "ベルナ駅　住民が乗車中",
+            ? tr("避難列車　進行中")
+            : tr("ベルナ駅　住民が乗車中"),
         "#ffdc81",
         this.span < 390 ? 45 : 20,
       );
       if (this.preview || this.span > 670) {
         for (const [x, z, label] of [
-          [18, 20, "県道橋"],
-          [34, 21, "牧場"],
-          [51, 17, "集荷場"],
+          [18, 20, tr("県道橋")],
+          [34, 21, tr("牧場")],
+          [51, 17, tr("集荷場")],
         ] as const)
           draw(
             { x: (x + 0.5) * step, z: (z + 0.5) * step },
@@ -1713,9 +1714,9 @@ export class View {
       c.font = "bold 12px sans-serif";
       c.textAlign = "center";
       for (const [x, z, name] of [
-        [33, 49, "南橋"],
-        [12, 38, "待避所"],
-        [44, 47, "製材所"],
+        [33, 49, tr("南橋")],
+        [12, 38, tr("待避所")],
+        [44, 47, tr("製材所")],
       ] as const) {
         const [a, b] = point({ x: x * 16 + 8, z: z * 16 + 8 });
         c.fillStyle = "#091b24cc";
@@ -1813,28 +1814,29 @@ export class View {
         ? z.label[0]
         : (m.broadcast
             ? z === m.broadcast.west
-              ? "A　西中継所"
+              ? tr("A　西中継所")
               : z === m.broadcast.east
-                ? "B　東中継所"
-                : "送信所"
+                ? tr("B　東中継所")
+                : tr("送信所")
             : m.evacuation?.cars.some((car) => car.ambulance === z.label)
-              ? z.label + (z.owner === 0 ? "　出発済" : "　救護所")
+              ? z.label + (z.owner === 0 ? tr("　出発済") : tr("　救護所"))
               : m.crossroads
-                ? ({ A: "A　丘の農場", B: "B　風車", C: "C　倉庫" }[z.label] ??
-                  z.label)
+                ? ({ A: tr("A　丘の農場"), B: tr("B　風車"), C: tr("C　倉庫") }[
+                    z.label
+                  ] ?? z.label)
                 : z.label) +
           (m.rescue && z !== m.rescue.junction
             ? "  " + Math.round(g.world.surface(z)) + "m"
             : "") +
           (breach && z.progress
-            ? "　侵入 " + Math.floor(z.progress) + "/20秒"
+            ? tr("　侵入 ") + Math.floor(z.progress) + tr("/20秒")
             : z === m.railway?.signal &&
                 z.owner < 0 &&
                 !z.progress &&
                 !z.contested
-              ? "　消灯"
+              ? tr("　消灯")
               : z.contested
-                ? " 争奪中"
+                ? tr(" 争奪中")
                 : z.progress
                   ? " " +
                     Math.ceil(
@@ -1844,11 +1846,11 @@ export class View {
                         z.progress) /
                         z.rate,
                     ) +
-                    "秒"
+                    tr("秒")
                   : z.income === 2
-                    ? " 歩兵守備 ＋2/秒"
+                    ? tr(" 歩兵守備 ＋2/秒")
                     : z.income === 1
-                      ? " ＋1/秒"
+                      ? tr(" ＋1/秒")
                       : "");
       const ty = mini
           ? y
@@ -1883,10 +1885,10 @@ export class View {
     c.font = "bold 12px sans-serif";
     c.textBaseline = "middle";
     for (const [p, label] of [
-      [ridge, `高台 ${height}m`],
-      [center(24 * 64 + 24), "川沿い"],
-      [center(24 * 64 + 7), "丘回り"],
-      [center(50 * 64 + 37), "東桟橋"],
+      [ridge, tr("高台 {height}m", { height })],
+      [center(24 * 64 + 24), tr("川沿い")],
+      [center(24 * 64 + 7), tr("丘回り")],
+      [center(50 * 64 + 37), tr("東桟橋")],
     ] as const) {
       const [x, y] = this.project(p, world.surface(p));
       const w = c.measureText(label).width + 12;

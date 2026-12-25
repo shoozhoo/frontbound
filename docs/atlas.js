@@ -1,6 +1,10 @@
 // Shared by the offline game and the campaign guide. Positions are in the
 // 760 x 590 national grid. Only the terrain moves. Text stays upright.
 (() => {
+  // The standalone Japanese guide uses the source labels.
+  const tr = (text, values) => NationalMap.translate
+    ? NationalMap.translate(text, values)
+    : text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
   const frontier =
     "M100 163 124 144 148 146 170 112 207 111 246 76 272 81 300 55 341 77 365 66 397 86 448 71 474 93 502 85 537 111 570 118 605 146";
   // Approximate front at the start of each battle, in the relief's coordinates.
@@ -47,32 +51,32 @@
     [392, 233],
     [469, 380],
   ];
-  const places = [
+  const places = () => [
     // x, y, label, preferred zoom, category, optional stage code
-    [378, 34, "ドラヴェン国", 1, "foreign"],
-    [201, 243, "エルディア共和国", 1, "realm"],
-    [380, 449, "首都 レイナ", 1, "capital"],
-    [664, 415, "ラゼル海", 1, "water"],
-    [188, 375, "ノルン山脈", 1, "ridge"],
-    [280, 218, "ルーゼ湖", 1, "water"],
-    [506, 286, "ラウ湖", 1.6, "water"],
-    [459, 225, "オルド川", 1.25, "water"],
-    [284, 323, "ミル支谷", 1.65, "detail", "11A"],
-    [243, 371, "フェル峡谷", 1.65, "detail", "12A"],
-    [298, 391, "ノルン山脈南斜面", 2.4, "detail", "13A"],
-    [357, 370, "シルバ盆地", 1.5, "detail", "14A"],
-    [386, 413, "ノルン峠", 1.25, "detail", "15A"],
-    [294, 290, "グレン尾根", 1.45, "detail", "11B"],
-    [223, 246, "エナ盆地", 1.6, "detail", "12B"],
-    [308, 111, "第7監視所", 2.5, "detail", "01"],
-    [314, 145, "鉄道引込線", 3, "detail", "02"],
-    [348, 207, "旧街道", 2.5, "detail", "04"],
-    [443, 194, "送信所", 2.5, "detail", "05"],
-    [527, 242, "東桟橋", 2.5, "detail", "06"],
-    [491, 270, "西水門", 3, "detail", "07"],
-    [428, 318, "貯木場", 2.5, "detail", "08"],
-    [390, 265, "観測線", 3, "detail", "09"],
-    [329, 351, "北部街道", 2.4, "detail", "10"],
+    [378, 34, tr("ドラヴェン国"), 1, "foreign"],
+    [201, 243, tr("エルディア共和国"), 1, "realm"],
+    [380, 449, tr("首都 レイナ"), 1, "capital"],
+    [664, 415, tr("ラゼル海"), 1, "water"],
+    [188, 375, tr("ノルン山脈"), 1, "ridge"],
+    [280, 218, tr("ルーゼ湖"), 1, "water"],
+    [506, 286, tr("ラウ湖"), 1.6, "water"],
+    [459, 225, tr("オルド川"), 1.25, "water"],
+    [284, 323, tr("ミル支谷"), 1.65, "detail", "11A"],
+    [243, 371, tr("フェル峡谷"), 1.65, "detail", "12A"],
+    [298, 391, tr("ノルン山脈南斜面"), 2.4, "detail", "13A"],
+    [357, 370, tr("シルバ盆地"), 1.5, "detail", "14A"],
+    [386, 413, tr("ノルン峠"), 1.25, "detail", "15A"],
+    [294, 290, tr("グレン尾根"), 1.45, "detail", "11B"],
+    [223, 246, tr("エナ盆地"), 1.6, "detail", "12B"],
+    [308, 111, tr("第7監視所"), 2.5, "detail", "01"],
+    [314, 145, tr("鉄道引込線"), 3, "detail", "02"],
+    [348, 207, tr("旧街道"), 2.5, "detail", "04"],
+    [443, 194, tr("送信所"), 2.5, "detail", "05"],
+    [527, 242, tr("東桟橋"), 2.5, "detail", "06"],
+    [491, 270, tr("西水門"), 3, "detail", "07"],
+    [428, 318, tr("貯木場"), 2.5, "detail", "08"],
+    [390, 265, tr("観測線"), 3, "detail", "09"],
+    [329, 351, tr("北部街道"), 2.4, "detail", "10"],
   ];
   const rivers = [
     "M187 126 Q202 130 228 119 T272 130 Q298 155 318 151 C332 152 324 163 345 166 S343 186 363 197 Q370 201 366 207 C360 217 377 211 385 216 S405 222 422 214 S439 223 450 220 S463 221 472 232 Q478 240 492 239 C501 233 516 253 527 248 L544 249",
@@ -85,19 +89,19 @@
     "M256 212 Q267 211 266 201 Q270 198 272 203 T282 205 Q290 203 293 209 C297 212 306 204 309 207 Q302 211 303 215 T295 218 Q290 218 290 225 C288 232 279 221 275 233 Q271 240 270 230 T260 228 Q268 219 261 217Z M469 282 Q480 279 472 275 Q477 270 483 274 T496 270 Q500 279 507 278 L517 283 Q500 288 516 293 Q507 295 495 290 T481 297 Q477 295 478 289Z M397 305l7 -5 1 4 -7 5z M206 299l9 -3 6 2 -9 4Z";
   const roads =
     "M174 116 197 180 258 197 302 146 328 136 372 130 415 166 482 155 516 201 523 248 576 310 523 375 415 426 377 449 273 432 220 388 179 303 132 251 197 180M179 303 242 271 301 252 392 233 462 257 523 248 M377 449 386 413 362 373 337 335 301 252 302 239 306 221 316 202 302 188 280 180 258 197 M392 233 415 166M220 388 243 371 298 391 362 373 469 380 523 375M280 180L302 146 295 103M301 252L284 323 243 371 M389 280L432 304 474 305 487 281M366 207L392 233 389 280 337 335M415 166L436 179 462 257M223 246L242 271 294 290 337 335";
-  const icons = {
-    plus: ["拡大", "M5 12h14M12 5v14"],
-    minus: ["縮小", "M5 12h14"],
-    left: ["左に回転", "M4 4v6h6M4 10a8 8 0 1 1 2 8"],
-    right: ["右に回転", "M20 4v6h-6m6 0a8 8 0 1 0-2 8"],
-    reset: ["全景に戻す", "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M10 12h4m-2-2v4"],
+  const icons = () => ({
+    plus: [tr("拡大"), "M5 12h14M12 5v14"],
+    minus: [tr("縮小"), "M5 12h14"],
+    left: [tr("左に回転"), "M4 4v6h6M4 10a8 8 0 1 1 2 8"],
+    right: [tr("右に回転"), "M20 4v6h-6m6 0a8 8 0 1 0-2 8"],
+    reset: [tr("全景に戻す"), "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M10 12h4m-2-2v4"],
     expand: [
-      "全域図を拡大表示",
+      tr("全域図を拡大表示"),
       "M9 4H4v5M4 4l6 6m5 10h5v-5m0 5-6-6M15 4h5v5m0-5-6 6M9 20H4v-5m0 5 6-6",
     ],
-  };
+  });
   function button(key) {
-    const [label, d] = icons[key];
+    const [label, d] = icons()[key];
     return `<button type="button" data-map="${key}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   }
   let sequence = 0;
@@ -175,7 +179,7 @@
         this.camera = { x, y, angle: 0, zoom: 2.2, labels: false };
       }
       this.classList.add("geoMap");
-      this.innerHTML = `<svg class="geoScene" role="img" aria-label="エルディア共和国全図" xmlns="http://www.w3.org/2000/svg">
+      this.innerHTML = `<svg class="geoScene" role="img" aria-label="${tr("エルディア共和国全図")}" xmlns="http://www.w3.org/2000/svg">
      ${landscape("relief" + ++sequence, this.sites)}
      <g class="regionNames"></g>
      <g class="symbols"></g>
@@ -210,7 +214,7 @@
       if (!this.preview) {
         this.insertAdjacentHTML(
           "beforeend",
-          `<div class="frontKey"><span class="frontDate"></span><span class="frontArea">敵勢力圏</span><span class="frontBorder">国境</span></div>`,
+          `<div class="frontKey"><span class="frontDate"></span><span class="frontArea">${tr("敵勢力圏")}</span><span class="frontBorder">${tr("国境")}</span></div>`,
         );
         this.frontKey = this.querySelector(".frontKey");
       }
@@ -219,7 +223,7 @@
         .querySelector("image")
         .setAttribute("href", NationalMap.texture);
       const visibleSites = new Set(this.sites.map((s) => s.id));
-      const regions = places.filter(
+      const regions = places().filter(
         ([, , , , , stage]) => !stage || mode === "guide" || visibleSites.has(stage),
       );
       this.regions = regions.map(([x, y, name, min, type]) => ({
@@ -288,8 +292,8 @@
       if (!this.preview) {
         this.insertAdjacentHTML(
           "beforeend",
-          `<div class="geoControls" role="group" aria-label="全域図の操作">
-       <button type="button" data-map="labels" aria-label="地名の表示" aria-pressed="true">地名</button>
+          `<div class="geoControls" role="group" aria-label="${tr("全域図の操作")}">
+       <button type="button" data-map="labels" aria-label="${tr("地名の表示")}" aria-pressed="true">${tr("地名")}</button>
        ${["minus", "plus", "left", "right", "reset", ...(mode === "menu" ? ["expand"] : [])].map(button).join("")}
      </div>`,
         );
@@ -318,11 +322,11 @@
     showFront(id) {
       this.selected = id;
       this.terrain.querySelector(".enemyArea").setAttribute("d", fronts[id]);
-      const date = `第${id.replace(/^0/, "")}戦 開始時`;
+      const date = tr("第{stage}戦 開始時",{stage:id.replace(/^0/, "")});
       if (this.frontKey) this.frontKey.querySelector(".frontDate").textContent = date;
       this.scene.setAttribute(
         "aria-label",
-        `エルディア共和国全図　${date}。赤い斜線はドラヴェン軍の勢力圏、赤い実線は前線、白い破線は国境。`,
+        tr("エルディア共和国全図　{date}。赤い斜線はドラヴェン軍の勢力圏、赤い実線は前線、白い破線は国境。",{date}),
       );
     }
     restore(camera, follow = false) {

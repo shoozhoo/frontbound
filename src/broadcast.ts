@@ -1,3 +1,4 @@
+import { tr, savedMessage } from "./i18n.ts";
 import { center, grid } from "./world.ts";
 import type { Game } from "./game.ts";
 import type { Mission } from "./missions.ts";
@@ -8,7 +9,7 @@ const point = (x: number, z: number) => center(at(x, z));
 export const airtime = 120;
 
 export class Broadcast {
-  landmarks = [16, 18].map((x) => ({ label: "採石場", cell: at(x, 9) }));
+  landmarks = [16, 18].map((x) => ({ label: tr("採石場"), cell: at(x, 9) }));
   positions = [
     at(6, 15),
     at(4, 17),
@@ -55,7 +56,9 @@ export class Broadcast {
     );
   }
   get epilogue() {
-    return "二分間の放送が谷に届き、三部隊はノルン峠の旧道へ移った。オルド川河口では、西岸に避難した住民を運ぶ車が足りない。";
+    return tr(
+      "二分間の放送が谷に届き、三部隊はノルン峠の旧道へ移った。オルド川河口では、西岸に避難した住民を運ぶ車が足りない。",
+    );
   }
   private announce(g: Game, line: string) {
     this.bulletin = line;
@@ -64,25 +67,29 @@ export class Broadcast {
   }
   guidance(g: Game) {
     if (this.transmitter.progress)
-      return "送信所に敵が侵入。地上部隊を円内に戻してください。";
+      return tr("送信所に敵が侵入。地上部隊を円内に戻してください。");
     if (this.transmitter.contested)
-      return "送信所で交戦中。円内の敵を排除すると放送できます。";
+      return tr("送信所で交戦中。円内の敵を排除すると放送できます。");
     if (!this.live && this.seconds)
-      return "回線が切れました。AかBを取り戻すと続きから放送します。";
-    if (g.elapsed < this.until) return this.bulletin;
+      return tr("回線が切れました。AかBを取り戻すと続きから放送します。");
+    if (g.elapsed < this.until) return savedMessage(this.bulletin);
     if (!this.live)
-      return "先発隊を西のAか東のBへ。守備隊は南の送信所に残してください。";
+      return tr("先発隊を西のAか東のBへ。守備隊は南の送信所に残してください。");
     if (this.seconds >= 100)
-      return "「峠を越えたら、青い屋根の校舎へ。繰り返します……」";
+      return tr("「峠を越えたら、青い屋根の校舎へ。繰り返します……」");
     if (this.seconds >= 60)
-      return "「ノルン峠の旧道が通れます」南の送信所にも守りを。";
+      return tr("「ノルン峠の旧道が通れます」南の送信所にも守りを。");
     if (this.seconds >= 42 && this.connected(this.west))
-      return "中隊長「採石場からの反撃に備えろ。Aを空けるな」";
+      return tr("中隊長「採石場からの反撃に備えろ。Aを空けるな」");
     if (this.seconds >= 42)
-      return "「川沿いの道には戻らないでください。南の橋は通れません」";
+      return tr("「川沿いの道には戻らないでください。南の橋は通れません」");
     if (this.connected(this.west) && this.connected(this.east))
-      return "AとBの両方から放送中。どちらか一方に敵が入っても放送は続きます。";
-    return "「避難先をお知らせします」両方の中継所を取ると、片方が使えなくても放送できます。";
+      return tr(
+        "AとBの両方から放送中。どちらか一方に敵が入っても放送は続きます。",
+      );
+    return tr(
+      "「避難先をお知らせします」両方の中継所を取ると、片方が使えなくても放送できます。",
+    );
   }
   // React to public relay ownership, never to the locations of unseen defenders.
   cpu(g: Game) {
@@ -145,15 +152,15 @@ export class Broadcast {
     if (this.seconds + 1e-8 >= airtime) {
       this.seconds = airtime;
       g.result = "勝利";
-      g.mission.reason = `避難放送を${airtime}秒間送信した`;
+      g.mission.reason = tr("避難放送を{airtime}秒間送信した", { airtime });
     } else if (g.elapsed + 1e-8 >= g.stage.time) {
       g.result = "敗北";
       g.mission.reason =
-        "時間切れ　放送 " +
+        tr("時間切れ　放送 ") +
         Math.floor(this.seconds + 1e-8) +
         "/" +
         airtime +
-        "秒";
+        tr("秒");
     }
   }
 }

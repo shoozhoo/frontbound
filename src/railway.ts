@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { center, dist, grid } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import { radius, captureSeconds, type Mission } from "./missions.ts";
@@ -43,11 +44,13 @@ export class Railway {
   }
   get epilogue() {
     const signal = this.saved
-      ? "東の信号所から青信号が出た。"
-      : "信号が使えず、駅員が手旗を振って通過を許可した。";
+      ? tr("東の信号所から青信号が出た。")
+      : tr("信号が使えず、駅員が手旗を振って通過を許可した。");
     return (
       signal +
-      "二度目の汽笛が響き、北部の住民を乗せた最後の避難列車がベルナ駅の分岐を通過した。線路は閉鎖され、北部病院に残る患者は救急車で運ぶことになった。"
+      tr(
+        "二度目の汽笛が響き、北部の住民を乗せた最後の避難列車がベルナ駅の分岐を通過した。線路は閉鎖され、北部病院に残る患者は救急車で運ぶことになった。",
+      )
     );
   }
   cpu(g: Game) {
@@ -119,28 +122,46 @@ export class Railway {
   }
   guidance(g: Game) {
     if (this.points.progress)
-      return "駅員「線路の分岐に敵がいる！」　円内に1隊戻すと侵入時間がゼロに戻ります。";
+      return tr(
+        "駅員「線路の分岐に敵がいる！」　円内に1隊戻すと侵入時間がゼロに戻ります。",
+      );
     if (this.points.contested)
-      return "線路の分岐で交戦中。円内に味方がいる間は守れます。";
+      return tr("線路の分岐で交戦中。円内に味方がいる間は守れます。");
     if (this.autoSpedUp && g.fast)
-      return "ベルナ駅「青信号を確認」　分岐を通過するまで4倍速で進みます。";
+      return tr(
+        "ベルナ駅「青信号を確認」　分岐を通過するまで4倍速で進みます。",
+      );
     if (g.elapsed >= finalPush)
       return g.elapsed < finalPush + 12
-        ? "ベルナ駅「住民の乗車完了。発車しました」　二度目の汽笛まで分岐を守ってください。"
-        : "避難列車が線路の分岐に接近中。二度目の汽笛まで持ち場を守ってください。";
+        ? tr(
+            "ベルナ駅「住民の乗車完了。発車しました」　二度目の汽笛まで分岐を守ってください。",
+          )
+        : tr(
+            "避難列車が線路の分岐に接近中。二度目の汽笛まで持ち場を守ってください。",
+          );
     if (!this.whistles && g.elapsed >= 25 && g.elapsed < 38)
-      return "線路の分岐は円内に1隊いれば守れます。戦闘が終われば「4倍速」で待ち時間を短縮できます。";
+      return tr(
+        "線路の分岐は円内に1隊いれば守れます。戦闘が終われば「4倍速」で待ち時間を短縮できます。",
+      );
     if (!this.whistles)
       return g.elapsed < 25
-        ? "ベルナ駅「住民が乗車中です。西の橋に敵装甲車！」　「全選択」→「線路の分岐へ」で迎撃してください。"
-        : "残り2分で東の信号が消えます。線路の分岐に守りを残し、信号所へ1隊を。";
+        ? tr(
+            "ベルナ駅「住民が乗車中です。西の橋に敵装甲車！」　「全選択」→「線路の分岐へ」で迎撃してください。",
+          )
+        : tr(
+            "残り2分で東の信号が消えます。線路の分岐に守りを残し、信号所へ1隊を。",
+          );
     if (g.elapsed < firstWhistle + 14)
-      return "一度目の汽笛で東の信号が消えました。復旧は副任務です。分岐の守りを優先してください。";
+      return tr(
+        "一度目の汽笛で東の信号が消えました。復旧は副任務です。分岐の守りを優先してください。",
+      );
     if (this.signal.contested)
-      return "信号所で交戦中。線路の分岐にも守りを残してください。";
+      return tr("信号所で交戦中。線路の分岐にも守りを残してください。");
     if (!this.saved)
-      return "信号所の円に歩兵なら4秒、車両なら8秒いれば信号が戻ります。線路の分岐の防衛を優先してください。";
-    return "信号所「青に戻った。列車が通るまで分岐を頼む」";
+      return tr(
+        "信号所の円に歩兵なら4秒、車両なら8秒いれば信号が戻ります。線路の分岐の防衛を優先してください。",
+      );
+    return tr("信号所「青に戻った。列車が通るまで分岐を頼む」");
   }
   tick(g: Game, dt: number) {
     const friends = g.team(0),
@@ -149,7 +170,7 @@ export class Railway {
       g.result = "敗北";
       g.mission.reason = reason;
     };
-    if (!friends.length) return fail("線路の分岐を守る部隊が全滅した");
+    if (!friends.length) return fail(tr("線路の分岐を守る部隊が全滅した"));
     if (!this.whistles && g.elapsed + 1e-8 >= firstWhistle) {
       this.whistles = 1;
       this.signal.owner = -1;
@@ -164,7 +185,7 @@ export class Railway {
     p.progress = enemy && !player ? p.progress + dt : 0;
     p.claim = p.progress ? 1 : -1;
     if (p.progress + 1e-8 >= breachTime)
-      return fail("敵が線路の分岐を20秒間占拠した");
+      return fail(tr("敵が線路の分岐を20秒間占拠した"));
     const a = friends.filter(near(s)),
       b = enemies.filter(near(s));
     s.contested = !!a.length && !!b.length;
@@ -202,7 +223,9 @@ export class Railway {
       this.whistles = 2;
       g.fast = false;
       g.result = "勝利";
-      g.mission.reason = "線路の分岐を守り、住民を乗せた避難列車が南へ抜けた";
+      g.mission.reason = tr(
+        "線路の分岐を守り、住民を乗せた避難列車が南へ抜けた",
+      );
     }
   }
 }

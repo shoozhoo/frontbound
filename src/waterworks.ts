@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import * as T from "three";
 import type { Batch } from "./terrain";
 import type { Mission } from "./missions";
@@ -64,8 +65,8 @@ export function waterworks(
   ctx.fillStyle = "#958773cc";
   ctx.fillRect(x - 16, z - 8, 32, 16);
   part(0, -0.55, 0, 32, 1.6, 16, "#969187");
-  const gate = zone.label === "西水門",
-    pump = zone.label === "揚水場";
+  const gate = zone.label === tr("西水門"),
+    pump = zone.label === tr("揚水場");
   const height = gate ? 5 : 8;
   part(-2, height / 2, 0, 22, height, 11, "#d3c4a6");
   for (const side of [-1, 1]) {

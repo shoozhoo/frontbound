@@ -1,3 +1,4 @@
+import { tr, savedMessage } from "./i18n.ts";
 import { center, dist, grid, type Point } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import { radius, captureSeconds, type Mission } from "./missions.ts";
@@ -12,9 +13,9 @@ export class Rescue {
   post: Site;
   home: Site;
   landmarks = [
-    { label: "検問所", cell: at(35, 9) },
-    { label: "採石場", cell: at(9, 21) },
-    { label: "小道入口", cell: at(34, 31) },
+    { label: tr("検問所"), cell: at(35, 9) },
+    { label: tr("採石場"), cell: at(9, 21) },
+    { label: tr("小道入口"), cell: at(34, 31) },
   ];
   positions = [at(16, 43), at(7, 21), at(33, 9), at(8, 19)];
   guard!: Unit;
@@ -63,11 +64,11 @@ export class Rescue {
   updateCarLabel() {
     this.junction.label = this.repaired
       ? this.saved
-        ? "修理済み"
-        : "車両破壊"
+        ? tr("修理済み")
+        : tr("車両破壊")
       : this.recovered
-        ? "避難済み"
-        : "故障車";
+        ? tr("避難済み")
+        : tr("故障車");
   }
   setup(g: Game) {
     [this.guard, this.west, this.north, this.flank] = g.team(1);
@@ -76,7 +77,7 @@ export class Rescue {
     this.car = {
       ...this.west,
       ...p,
-      d: { ...this.west.d, name: "第12小隊", cost: 0 },
+      d: { ...this.west.d, name: tr("第12小隊"), cost: 0 },
       goal: p,
       side: 0,
       id: g.all.length,
@@ -148,28 +149,42 @@ export class Rescue {
     this.broadcastUntil = g.elapsed + 7;
   }
   get status() {
-    if (!this.unlocked) return "見張りを倒す";
-    if (!this.recovered) return "記録を回収";
-    return this.dropped ? "記録を拾う" : "基地へ戻る";
+    if (!this.unlocked) return tr("見張りを倒す");
+    if (!this.recovered) return tr("記録を回収");
+    return this.dropped ? tr("記録を拾う") : tr("基地へ戻る");
   }
   guidance(g: Game) {
     if (!this.unlocked) {
       if (!this.contacted)
-        return "第12小隊「車が動かない。角を曲がった先に敵がいる！」　偵察車を選び「故障車へ」を押してください。";
+        return tr(
+          "第12小隊「車が動かない。角を曲がった先に敵がいる！」　偵察車を選び「故障車へ」を押してください。",
+        );
       if (g.paused)
-        return "敵を発見。「歩兵を選択」→「故障車へ」で助けに向かわせ、左下の「再開」を押します。";
-      return "射程に入ると自動で撃ちます。見張りは故障車の西、街道の曲がり角です。";
+        return tr(
+          "敵を発見。「歩兵を選択」→「故障車へ」で助けに向かわせ、左下の「再開」を押します。",
+        );
+      return tr(
+        "射程に入ると自動で撃ちます。見張りは故障車の西、街道の曲がり角です。",
+      );
     }
     if (this.dropped)
-      return "記録を運んでいた歩兵が倒れました。別の歩兵を「記録」の印まで向かわせてください。";
-    if (g.elapsed < this.broadcastUntil) return this.message;
+      return tr(
+        "記録を運んでいた歩兵が倒れました。別の歩兵を「記録」の印まで向かわせてください。",
+      );
+    if (g.elapsed < this.broadcastUntil) return savedMessage(this.message);
     if (!this.recovered)
       return this.repaired
-        ? "歩兵だけなら森の小道が近道です。車両と一緒なら西の街道へ。監視所の円内に4秒いると記録を回収できます。"
-        : "歩兵だけなら森の小道を登れます。故障車のそばに歩兵を1班、8秒止めると修理できます。";
+        ? tr(
+            "歩兵だけなら森の小道が近道です。車両と一緒なら西の街道へ。監視所の円内に4秒いると記録を回収できます。",
+          )
+        : tr(
+            "歩兵だけなら森の小道を登れます。故障車のそばに歩兵を1班、8秒止めると修理できます。",
+          );
     if (this.choosing)
-      return "仲間と戻るなら西の街道へ。記録を持つ班だけなら、森の小道で分かれ道を避けられます。";
-    return "記録を持つ班を南の基地へ。途中でも移動先を変更できます。";
+      return tr(
+        "仲間と戻るなら西の街道へ。記録を持つ班だけなら、森の小道で分かれ道を避けられます。",
+      );
+    return tr("記録を持つ班を南の基地へ。途中でも移動先を変更できます。");
   }
   get choosing() {
     return !!this.carrier && dist(this.carrier, this.post) < 85;
@@ -212,7 +227,8 @@ export class Rescue {
       g.mission.reason = reason;
     };
     const squads = g.team(0).filter((u) => u.d.mode === "foot");
-    if (!squads.length) return finish(false, "記録を運べる歩兵がいなくなった");
+    if (!squads.length)
+      return finish(false, tr("記録を運べる歩兵がいなくなった"));
     if (!this.guard.hp && !this.unlocked) {
       this.unlocked = true;
       this.westMovesAt = g.elapsed + 15;
@@ -276,19 +292,21 @@ export class Rescue {
       }
     }
     if (this.carrier && near(this.carrier, this.home))
-      return finish(true, "第7監視所の通信記録を持ち帰った");
+      return finish(true, tr("第7監視所の通信記録を持ち帰った"));
     if (g.elapsed + 1e-8 >= g.stage.time)
-      finish(false, "制限時間内に通信記録を持ち帰れなかった");
+      finish(false, tr("制限時間内に通信記録を持ち帰れなかった"));
   }
   get epilogue() {
     const patrol = this.saved
-      ? "修理した第12小隊の偵察車は引き続き街道を警戒。"
+      ? tr("修理した第12小隊の偵察車は引き続き街道を警戒。")
       : !this.repaired
-        ? "第12小隊は偵察車を残して退避。"
-        : "援護に復帰した第12小隊の偵察車は戦闘中に撃破された。";
+        ? tr("第12小隊は偵察車を残して退避。")
+        : tr("援護に復帰した第12小隊の偵察車は戦闘中に撃破された。");
     return (
       patrol +
-      "第7監視所の記録には、ドラヴェン軍が遮断機を破って越境する様子が残っていた。敵の先頭はベルナ駅へ向かっている。駅では、北部の住民を南へ逃がす最後の避難列車の準備が始まった。"
+      tr(
+        "第7監視所の記録には、ドラヴェン軍が遮断機を破って越境する様子が残っていた。敵の先頭はベルナ駅へ向かっている。駅では、北部の住民を南へ逃がす最後の避難列車の準備が始まった。",
+      )
     );
   }
 }

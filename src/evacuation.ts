@@ -1,3 +1,4 @@
+import { tr, savedMessage } from "./i18n.ts";
 import { center, dist, flying, grid, transport } from "./world.ts";
 import { radius, captureSeconds, type Mission } from "./missions.ts";
 import type { Game, Unit } from "./game.ts";
@@ -92,7 +93,7 @@ export class Evacuation {
         ambulance: z.label,
         d: {
           ...transport,
-          name: "救護車" + z.label,
+          name: tr("救護車") + z.label,
           dimensions: [2.26, 2.67, 5.8],
           speed: 8.6,
         },
@@ -154,7 +155,9 @@ export class Evacuation {
     return this.delivered.filter(Boolean).length;
   }
   get epilogue() {
-    return "両岸の救護車二台が南口を通過。その夜、南橋が通行不能になった。谷に残る三部隊に迂回路を伝える手段は、レム台地の送信所しかない。";
+    return tr(
+      "両岸の救護車二台が南口を通過。その夜、南橋が通行不能になった。谷に残る三部隊に迂回路を伝える手段は、レム台地の送信所しかない。",
+    );
   }
   private call(g: Game, text: string) {
     this.radio = text;
@@ -211,14 +214,15 @@ export class Evacuation {
         car.d.mode,
         car.d.size,
       );
-      if (!path) throw Error("救護車の経路が途切れています");
+      if (!path) throw Error(tr("救護車の経路が途切れています"));
       car.path.push(...path);
       car.goal = end;
     }
     this.zones[i].owner = 0;
     this.call(
       g,
-      car.d.name +
+      "救護車" +
+        car.ambulance +
         "、出ます。" +
         (this.zones[1 - i].owner === 0
           ? "南口で落ち合いましょう。"
@@ -256,7 +260,7 @@ export class Evacuation {
       g.mission.reason = reason;
     };
     const team = g.team(0);
-    if (!team.length) return finish("敗北", "護衛部隊が全滅");
+    if (!team.length) return finish("敗北", tr("護衛部隊が全滅"));
     this.bridge(g, dt);
     for (const [i, car] of this.cars.entries()) {
       if (this.delivered[i]) continue;
@@ -266,7 +270,7 @@ export class Evacuation {
           this.launch(g, i);
         continue;
       }
-      if (!car.hp) return finish("敗北", car.d.name + "を失った");
+      if (!car.hp) return finish("敗北", car.d.name + tr("を失った"));
       if (i === 0 && this.parking && dist(car, bay) < 11) {
         this.parking = false;
         car.waiting = true;
@@ -278,18 +282,26 @@ export class Evacuation {
         car.path = [];
         car.seen = false;
         car.v = 0;
-        this.call(g, car.d.name + "、南口を通過。もう一台、聞こえるか？");
+        this.call(
+          g,
+          "救護車" + car.ambulance + "、南口を通過。もう一台、聞こえるか？",
+        );
       }
     }
-    if (this.count === 2) return finish("勝利", "救護車2台が南口を通過");
+    if (this.count === 2) return finish("勝利", tr("救護車2台が南口を通過"));
     if (g.elapsed + 1e-8 >= g.stage.time)
-      return finish("敗北", "時間切れ　南口通過 " + this.count + "/2台");
+      return finish(
+        "敗北",
+        tr("時間切れ　南口通過 ") + this.count + tr("/2台"),
+      );
   }
   guidance(g: Game) {
-    if (this.radio && g.elapsed < this.until) return this.radio;
+    if (this.radio && g.elapsed < this.until) return savedMessage(this.radio);
     const waiting = this.cars.find((u) => u.hp && u.waiting);
     if (waiting)
-      return waiting.d.name + "は待機中。「発進」で護衛と合流させてください。";
+      return (
+        waiting.d.name + tr("は待機中。「発進」で護衛と合流させてください。")
+      );
     if (
       !this.response &&
       g.elapsed > 8 &&
@@ -297,17 +309,24 @@ export class Evacuation {
       !g.fast &&
       g.team(0).some((u) => u.path.length)
     )
-      return "救護所までの移動は4倍速で進められます。敵を見つけると元の速さに戻ります。";
+      return tr(
+        "救護所までの移動は4倍速で進められます。敵を見つけると元の速さに戻ります。",
+      );
     if (!this.response)
-      return "全隊でAへ向かうか、西隊をA、東隊をBへ。救護車は合流すると出発します。";
+      return tr(
+        "全隊でAへ向かうか、西隊をA、東隊をBへ。救護車は合流すると出発します。",
+      );
     const other = this.zones.slice(0, 2).find((z) => z.owner !== 0);
     if (other)
       return (
-        "次は" +
+        tr("次は") +
         other.label +
-        "を迎えに。護衛が離れる時は救護車を停止できます。"
+        tr("を迎えに。護衛が離れる時は救護車を停止できます。")
       );
-    if (this.lost) return "中央橋は奪われましたが、救護車2台が南口に着けば勝利です。";
-    return "救護車は南口へ自動走行中。中央橋を守り、南橋に護衛を残してください。";
+    if (this.lost)
+      return tr("中央橋は奪われましたが、救護車2台が南口に着けば勝利です。");
+    return tr(
+      "救護車は南口へ自動走行中。中央橋を守り、南橋に護衛を残してください。",
+    );
   }
 }

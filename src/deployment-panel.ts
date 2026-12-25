@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { Deployment, areaCenter, type Placement } from "./deployment";
 import { Game, type Unit } from "./game";
 import { identity, insignia } from "./identity";
@@ -23,7 +24,7 @@ export class DeploymentPanel extends Deployment {
   private message = "";
   private suggest = false;
   private name(i: number) {
-    return this.game.stage.deployment ? this.game.areaNames[i] : "自軍";
+    return this.game.stage.deployment ? this.game.areaNames[i] : tr("自軍");
   }
   private label(i: number) {
     const [x, , z] = this.game.deploymentAreas[this.game.areaOf(i)];
@@ -34,7 +35,7 @@ export class DeploymentPanel extends Deployment {
   }
   private position(u: Unit) {
     const area = this.game.initialArea[u.id];
-    if (area < 0) return "東岸";
+    if (area < 0) return tr("東岸");
     return (
       (this.game.stage.deployment ? this.name(area) + " " : "") +
       this.label(this.game.world.cell(u))
@@ -67,30 +68,30 @@ export class DeploymentPanel extends Deployment {
     const all = team.filter((u) => g.initialArea[u.id] >= 0);
     if (g.stage.deployment || team.some((u) => u.d.mode === "boat"))
       tabs.push(
-        `<button data-do="allDeploy" aria-pressed="${pressed(all)}">全選択</button>`,
+        `<button data-do="allDeploy" aria-pressed="${pressed(all)}">${tr("全選択")}</button>`,
       );
     el("deploymentAreas").innerHTML =
       `<div class="areaTabs">${tabs.join("")}</div>
-      <div class="areaHint"><b>${selected.length}隊選択中</b>
-      <button data-do="multiDeploy" aria-pressed="${this.multiple}">複数選択${this.multiple ? "中" : ""}</button>
-      <button data-do="undoDeploy" ${this.canUndo ? "" : "disabled"}>元に戻す</button></div>
-      ${landing ? `<div class="landing"><span>東岸の先発隊　${forward.length}/2班</span><button data-do="ferry" ${canCross ? "" : "disabled"}>${returning ? "西岸に戻す" : "東岸に先行"}</button></div>` : ""}`;
+      <div class="areaHint"><b>${selected.length}${tr("隊選択中")}</b>
+      <button data-do="multiDeploy" aria-pressed="${this.multiple}">${tr("複数選択")}${this.multiple ? tr("中") : ""}</button>
+      <button data-do="undoDeploy" ${this.canUndo ? "" : "disabled"}>${tr("元に戻す")}</button></div>
+      ${landing ? `<div class="landing"><span>${tr("東岸の先発隊")}　${forward.length}${tr("/2班")}</span><button data-do="ferry" ${canCross ? "" : "disabled"}>${returning ? tr("西岸に戻す") : tr("東岸に先行")}</button></div>` : ""}`;
     const panel = el("placements"),
       old = panel.scrollTop;
     const types = [...new Set(team.map((u) => u.type))];
     const chips = types.map((type) => {
       const units = team.filter((u) => u.type === type);
       const d = units[0].d;
-      return `<button data-do="typeDeploy" data-i="${type}" aria-label="${d.name}をまとめて選択" aria-pressed="${pressed(units)}">${insignia(d.mode)}${identity[d.mode].label} ${units.length}</button>`;
+      return `<button data-do="typeDeploy" data-i="${type}" aria-label="${d.name}${tr("をまとめて選択")}" aria-pressed="${pressed(units)}">${insignia(d.mode)}${identity[d.mode].label} ${units.length}</button>`;
     });
     const note = selected.some((u) => u.d.mode === "boat")
-      ? "水上艇は水面のある区域に配置できます。"
+      ? tr("水上艇は水面のある区域に配置できます。")
       : landing
-        ? "東岸に先行できるのは固定の歩兵のみです。"
+        ? tr("東岸に先行できるのは固定の歩兵のみです。")
         : "";
     panel.innerHTML = `<div class="deployTypes">${chips.join("")}</div>
-      <p>機種で一括選択、番号で個別調整。${note}</p>
-      <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${this.selected.has(u)}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? "護衛対象" : i < g.stage.preset.length ? "固定" : "追加"}　${this.position(u)}</em></button>`).join("")}</div>`;
+      <p>${tr("機種で一括選択、番号で個別調整。")}${note}</p>
+      <div class="deployRoster">${team.map((u, i) => `<button data-do="piece" data-i="${i}" aria-pressed="${this.selected.has(u)}"><b>${pad(i + 1)}</b> ${insignia(u.d.mode)} ${u.d.name}<em>${u.type < 0 ? tr("護衛対象") : i < g.stage.preset.length ? tr("固定") : tr("追加")}　${this.position(u)}</em></button>`).join("")}</div>`;
     panel.scrollTop = old;
   }
 
@@ -152,7 +153,7 @@ export class DeploymentPanel extends Deployment {
             areaCenter(g.deploymentAreas[area]),
           );
           if (!plan || !this.apply(plan))
-            this.message = "空きがありません。別の区域を選んでください。";
+            this.message = tr("空きがありません。別の区域を選んでください。");
         } else {
           const slots = landing.filter(
             (k) => !team.some((u) => this.game.world.cell(u) === k),
@@ -181,10 +182,10 @@ export class DeploymentPanel extends Deployment {
 
   private hint() {
     if (this.message) return this.message;
-    if (!this.selected.size) return "配置する部隊を選択してください";
+    if (!this.selected.size) return tr("配置する部隊を選択してください");
     return this.focus < 0
-      ? "青緑の枠をタップ、またはドラッグで配置"
-      : "青緑の点をタップ、またはドラッグで配置";
+      ? tr("青緑の枠をタップ、またはドラッグで配置")
+      : tr("青緑の点をタップ、またはドラッグで配置");
   }
 
   draw(view: View, left: number, top: number, w: number, height: number) {
@@ -198,9 +199,10 @@ export class DeploymentPanel extends Deployment {
       [-1, ...g.deploymentAreas.keys()]
         .map(
           (i) =>
-            `<button data-do="area" data-i="${i}" aria-pressed="${this.focus === i}">${i < 0 ? "全景" : this.name(i) + "拡大"}</button>`,
+            `<button data-do="area" data-i="${i}" aria-pressed="${this.focus === i}">${i < 0 ? tr("全景") : this.name(i) + tr("拡大")}</button>`,
         )
-        .join("") + '<button data-do="autoPlace">自動配置に戻す</button>';
+        .join("") +
+      `<button data-do="autoPlace">${tr("自動配置に戻す")}</button>`;
     const h = height - 46,
       banner = h < 200 ? 22 : 30;
     map.style.cssText = `${at(left, top)};width:${w}px;height:${h}px`;
@@ -256,7 +258,7 @@ export class DeploymentPanel extends Deployment {
             24,
             Math.max(...ys) - Math.min(...ys) + step * scale * 0.8,
           );
-        html += `<button class="zoneTarget" data-zone="${area}" style="${at(x, y)};width:${width}px;height:${boxHeight}px" aria-label="${this.name(area)}に配置"><b>${this.name(area)}</b></button>`;
+        html += `<button class="zoneTarget" data-zone="${area}" style="${at(x, y)};width:${width}px;height:${boxHeight}px" aria-label="${this.name(area)}${tr("に配置")}"><b>${this.name(area)}</b></button>`;
       } else {
         const topY = Math.max(
           banner + 9,
@@ -278,7 +280,7 @@ export class DeploymentPanel extends Deployment {
       const valid = new Set(this.planner.cells);
       for (const { i, x, y } of this.targets)
         if (!occupied.has(i) && valid.has(i))
-          html += `<button class="vacant" data-do="locate" data-i="${i}" style="${at(x, y)}" aria-label="${this.label(i)}に配置"></button>`;
+          html += `<button class="vacant" data-do="locate" data-i="${i}" style="${at(x, y)}" aria-label="${this.label(i)}${tr("に配置")}"></button>`;
     }
     for (const [j, u] of team.entries()) {
       if (detail && g.initialArea[u.id] !== this.focus) continue;
@@ -286,7 +288,7 @@ export class DeploymentPanel extends Deployment {
       const style = at(x, y),
         cls = this.selected.has(u) ? "chosenPin" : "occupied";
       html += detail
-        ? `<button class="${cls}" data-do="piece" data-i="${j}" style="${style}" aria-label="${pad(j + 1)} ${u.d.name}を選択">${pad(j + 1)}</button>`
+        ? `<button class="${cls}" data-do="piece" data-i="${j}" style="${style}" aria-label="${pad(j + 1)} ${u.d.name}${tr("を選択")}">${pad(j + 1)}</button>`
         : `<i class="${cls}" style="${style}"></i>`;
     }
     this.drag = this.preview = this.proposal = undefined;
@@ -322,11 +324,15 @@ export class DeploymentPanel extends Deployment {
     if (!target || !this.selected.size) return;
     if (!this.proposal) {
       hint.textContent = [...this.selected].some((u) => u.d.mode === "boat")
-        ? "水面を含む空きが足りません"
-        : "全員を置けません。選択数を減らしてください";
+        ? tr("水面を含む空きが足りません")
+        : tr("全員を置けません。選択数を減らしてください");
       return;
     }
-    hint.textContent = `${this.name(target.area)}　${this.proposal.size}隊の配置予定　${this.drag ? "離して確定" : "タップで配置"}`;
+    hint.textContent = tr("{area}　{count}隊の配置予定　{action}", {
+      area: this.name(target.area),
+      count: this.proposal.size,
+      action: this.drag ? tr("離して確定") : tr("タップで配置"),
+    });
     ghost.innerHTML = [...this.proposal]
       .map(([u, i]) => {
         const t = this.targets.find((p) => p.i === i)!;
@@ -363,7 +369,10 @@ export class DeploymentPanel extends Deployment {
     };
     const commit = () => {
       if (this.proposal && this.apply(this.proposal)) {
-        this.message = `${this.name(this.preview!.area)}に${this.proposal.size}隊を配置しました`;
+        this.message = tr("{area}に{count}隊を配置しました", {
+          area: this.name(this.preview!.area),
+          count: this.proposal.size,
+        });
       } else if (this.preview) this.message = el("deployHint").textContent!;
       else this.message = "";
       redraw();

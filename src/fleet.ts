@@ -1,3 +1,4 @@
+import { assetRoot, tr } from "./i18n.ts";
 import { identity, insignia } from "./identity";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -118,7 +119,7 @@ export async function loadFleet() {
   const inline = document.querySelector("#fleet-data")?.textContent;
   const bytes = inline
     ? Uint8Array.from(atob(inline), (x) => x.charCodeAt(0)).buffer
-    : await (await fetch("./fleet.glb")).arrayBuffer();
+    : await (await fetch(assetRoot + "fleet.glb")).arrayBuffer();
   const { scene } = await new GLTFLoader().parseAsync(bytes, "");
   for (const u of units) {
     const asset = scene.getObjectByName(u.model);
@@ -382,14 +383,14 @@ const ratings = units.map((u) => {
   ];
 });
 const metrics = [
-  "最大威力",
-  "最大秒間火力",
-  "最大射程",
-  "耐久値",
-  "装甲",
-  "基本速度",
-  "索敵距離",
-  "編成コスト",
+  tr("最大威力"),
+  tr("最大秒間火力"),
+  tr("最大射程"),
+  tr("耐久値"),
+  tr("装甲"),
+  tr("基本速度"),
+  tr("索敵距離"),
+  tr("編成コスト"),
 ].map((label, k) => ({
   label,
   unit: ["", " DPS", " m", "", "", " m/s", " m", ""][k],
@@ -401,10 +402,10 @@ function meter(i: number, k: number) {
   const m = metrics[k],
     v = ratings[i][k];
   if (k === 1 && units[i].mode === "strike")
-    return '<span class="meter"></span><strong>単発</strong>';
+    return `<span class="meter"></span><strong>${tr("単発")}</strong>`;
   return `<span class="meter" aria-hidden="true"><i style="width:${(v / m.max) * 100}%;background:${m.color}"></i></span><strong>${k === 1 ? v.toFixed(1) : v}${m.unit}</strong>`;
 }
-const note = `<p class="scaleNote">棒の長さは全機種の最高値と比較。DPSは全弾が当たった場合の1秒あたりのダメージで、敵の装甲を引く前の値です。</p>`;
+const note = `<p class="scaleNote">${tr("棒の長さは全機種の最高値と比較。DPSは全弾が当たった場合の1秒あたりのダメージで、敵の装甲を引く前の値です。")}</p>`;
 const targets = [...units, transport];
 export const fullCatalog = {
   models: units.map((_, id) => id),
@@ -412,7 +413,7 @@ export const fullCatalog = {
 };
 type Catalog = typeof fullCatalog;
 function galleryBar(i: number, count: number, compare = false) {
-  return `<div class="galleryBar"><small>機体図鑑</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? "機体詳細に戻る" : `全${count}種を比較`}</button><button data-do="close" aria-label="閉じる">✕</button></div>`;
+  return `<div class="galleryBar"><small>${tr("機体図鑑")}</small><button data-do="${compare ? "inspect" : "compare"}" data-i="${i}">${compare ? tr("機体詳細に戻る") : tr("全{count}種を比較", { count })}</button><button data-do="close" aria-label="${tr("閉じる")}">✕</button></div>`;
 }
 export function comparison(i: number, catalog: Catalog, k = 1) {
   const order = [...catalog.models].sort(
@@ -421,8 +422,8 @@ export function comparison(i: number, catalog: Catalog, k = 1) {
   const cell = (j: number) => (j === k ? 'class="metricSelected"' : "");
   return (
     galleryBar(i, catalog.models.length, true) +
-    `<div class="sortBar"><b>性能比較</b><label>並び順<select id="sortMetric">${metrics.map((m, j) => `<option value="${j}" ${j === k ? "selected" : ""}>${m.label}が${j === 7 ? "低い" : "高い"}順</option>`).join("")}</select></label></div>
- <table class="comparison"><thead><tr><th>機体</th>${metrics.map((m, j) => `<th ${cell(j)}>${m.label}</th>`).join("")}</tr></thead><tbody>${order
+    `<div class="sortBar"><b>${tr("性能比較")}</b><label>${tr("並び順")}<select id="sortMetric">${metrics.map((m, j) => `<option value="${j}" ${j === k ? "selected" : ""}>${tr(j === 7 ? "{metric}が低い順" : "{metric}が高い順", { metric: m.label })}</option>`).join("")}</select></label></div>
+ <table class="comparison"><thead><tr><th>${tr("機体")}</th>${metrics.map((m, j) => `<th ${cell(j)}>${m.label}</th>`).join("")}</tr></thead><tbody>${order
    .map((id) => {
      const u = units[id];
      return `<tr class="${id === i ? "current" : ""}"><th scope="row"><button data-do="inspect" data-i="${id}">${insignia(u.mode)}<span>${u.name}<br><em>${u.model}</em></span></button></th>${metrics.map((_, j) => `<td ${cell(j)}>${meter(id, j)}</td>`).join("")}</tr>`;
@@ -437,23 +438,23 @@ function armament(i: number, target: number) {
     const gun = weapons[id];
     const stats = enemy ? gun.targets[enemy.mode] : gun;
     if (!stats)
-      return `<tr class="unarmed"><th>${gun.name}</th><td colspan="4">使用不可</td></tr>`;
+      return `<tr class="unarmed"><th>${gun.name}</th><td colspan="4">${tr("使用不可")}</td></tr>`;
     const effect = enemy
       ? damage(stats.power, enemy.armor)
       : gun.targets.air || gun.targets.heli
-        ? "可"
-        : "不可";
-    return `<tr><th>${gun.name}</th><td>${stats.power}</td><td>${units[i].mode === "strike" ? "1回" : gun.delay + " 秒"}</td><td>${stats.range} m</td><td>${effect}</td></tr>`;
+        ? tr("可")
+        : tr("不可");
+    return `<tr><th>${gun.name}</th><td>${stats.power}</td><td>${units[i].mode === "strike" ? tr("1回") : gun.delay + tr(" 秒")}</td><td>${stats.range} m</td><td>${effect}</td></tr>`;
   });
   if (!guns.length)
     rows.push(
-      '<tr class="unarmed"><th>支援</th><td colspan="4">非武装</td></tr>',
+      `<tr class="unarmed"><th>${tr("支援")}</th><td colspan="4">${tr("非武装")}</td></tr>`,
     );
   if (guns.length <= 1)
     rows.push(
-      '<tr class="unarmed"><th>副武器</th><td colspan="4">搭載なし</td></tr>',
+      `<tr class="unarmed"><th>${tr("副武器")}</th><td colspan="4">${tr("搭載なし")}</td></tr>`,
     );
-  return `<thead><tr><th>武装</th><th>攻撃力</th><th>発射間隔</th><th>射程</th><th>${enemy ? "ダメージ" : "対空"}</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  return `<thead><tr><th>${tr("武装")}</th><th>${tr("攻撃力")}</th><th>${tr("発射間隔")}</th><th>${tr("射程")}</th><th>${enemy ? tr("ダメージ") : tr("対空")}</th></tr></thead><tbody>${rows.join("")}</tbody>`;
 }
 // All current loadouts assign at most one weapon to a given enemy class.
 export function bindMatchup(
@@ -470,8 +471,8 @@ export function bindMatchup(
       table.innerHTML = armament(i, -1);
       panel.innerHTML =
         units[i].mode === "air"
-          ? `<div class="forecastEmpty"><b>自動観測　索敵${units[i].sight}m</b><span>命中率 ＋10ポイント（迫撃砲 ＋15）</span><span>機数を増やしても効果は同じです</span></div>`
-          : '<div class="forecastEmpty"><b>自動妨害　半径180m</b><span>敵の偵察・攻撃ドローンの索敵を半減</span><span>ヘリ・味方は対象外</span></div>';
+          ? `<div class="forecastEmpty"><b>${tr("自動観測　索敵")}${units[i].sight}m</b><span>${tr("命中率 ＋10ポイント（迫撃砲 ＋15）")}</span><span>${tr("機数を増やしても効果は同じです")}</span></div>`
+          : `<div class="forecastEmpty"><b>${tr("自動妨害　半径180m")}</b><span>${tr("敵の偵察・攻撃ドローンの索敵を半減")}</span><span>${tr("ヘリ・味方は対象外")}</span></div>`;
       return;
     }
     const index = Number(select.value);
@@ -480,30 +481,30 @@ export function bindMatchup(
     const id =
       enemy && units[i].guns.find((id) => weapons[id].targets[enemy.mode]);
     if (id === undefined) {
-      panel.innerHTML = `<div class="forecastEmpty"><b>${enemy ? "この敵に使える武器はありません" : "攻撃対象を選ぶと命中率を確認できます"}</b><span>攻撃力 − 敵の装甲 ＝ 命中時のダメージ</span></div>`;
+      panel.innerHTML = `<div class="forecastEmpty"><b>${enemy ? tr("この敵に使える武器はありません") : tr("攻撃対象を選ぶと命中率を確認できます")}</b><span>${tr("攻撃力 − 敵の装甲 ＝ 命中時のダメージ")}</span></div>`;
       return;
     }
     const stats = weapons[id].targets[enemy.mode]!;
     const amount = damage(stats.power, enemy.armor);
     if (units[i].mode === "strike") {
-      panel.innerHTML = `<div class="forecastEmpty"><b>敵を指定して突入　1回限り</b><span>威力 ${stats.power} − 敵の装甲 ${enemy.armor} ＝ ${amount} ダメージ</span><span>敵まで ${stats.range}m以内で命中。撃墜されると不発</span></div>`;
+      panel.innerHTML = `<div class="forecastEmpty"><b>${tr("敵を指定して突入　1回限り")}</b><span>${tr("威力")} ${stats.power} ${tr("− 敵の装甲")} ${enemy.armor} ＝ ${amount} ${tr("ダメージ")}</span><span>${tr("敵まで")} ${stats.range}${tr("m以内で命中。撃墜されると不発")}</span></div>`;
       return;
     }
     const fixed = units[i].mode === "deploy";
     const loss = (n: number) => (n ? "−" + n : "±0");
     panel.innerHTML = `<div class="damageMath">
-      <div>攻撃力<strong>${stats.power}</strong></div><span>−</span>
-      <div>敵の装甲<strong>${enemy.armor}</strong></div><span>＝</span>
-      <div>命中時のダメージ<strong>${amount}</strong></div>
+      <div>${tr("攻撃力")}<strong>${stats.power}</strong></div><span>−</span>
+      <div>${tr("敵の装甲")}<strong>${enemy.armor}</strong></div><span>＝</span>
+      <div>${tr("命中時のダメージ")}<strong>${amount}</strong></div>
       </div>
-      <label class="shotDistance">距離 <output id="metres" for="shotDistance"></output>
-      <input id="shotDistance" type="range" min="0" max="${stats.range}" step="1" value="${Math.min(trial.metres, stats.range)}" aria-label="敵までの距離（m）">
+      <label class="shotDistance">${tr("距離")} <output id="metres" for="shotDistance"></output>
+      <input id="shotDistance" type="range" min="0" max="${stats.range}" step="1" value="${Math.min(trial.metres, stats.range)}" aria-label="${tr("敵までの距離（m）")}">
       </label>
       <div class="motionOptions">
-        <label><input id="shooterMoving" type="checkbox" ${fixed ? "disabled" : ""}>${fixed ? "停止後3秒で射撃" : `自機が移動中 <span>${loss(weapons[id].shooterPenalty)}</span>`}</label>
-        <label><input id="targetMoving" type="checkbox">敵が移動中 <span>${loss(stats.targetPenalty)}</span></label>
+        <label><input id="shooterMoving" type="checkbox" ${fixed ? "disabled" : ""}>${fixed ? tr("停止後3秒で射撃") : `${tr("自機が移動中")} <span>${loss(weapons[id].shooterPenalty)}</span>`}</label>
+        <label><input id="targetMoving" type="checkbox">${tr("敵が移動中")} <span>${loss(stats.targetPenalty)}</span></label>
       </div>
-      <div class="hitStats"><span class="factors"></span><span>命中率 <output id="hitChance" for="shotDistance shooterMoving targetMoving"></output></span></div>`;
+      <div class="hitStats"><span class="factors"></span><span>${tr("命中率")} <output id="hitChance" for="shotDistance shooterMoving targetMoving"></output></span></div>`;
     const slider = panel.querySelector<HTMLInputElement>("#shotDistance")!;
     const shooter = panel.querySelector<HTMLInputElement>("#shooterMoving")!;
     const target = panel.querySelector<HTMLInputElement>("#targetMoving")!;
@@ -518,8 +519,10 @@ export function bindMatchup(
         { shooterMoving: shooter.checked, targetMoving: target.checked },
       )!;
       panel.querySelector("#metres")!.textContent = value + " m";
-      panel.querySelector(".factors")!.textContent =
-        `基本 ${base}%　相性 ${affinity > 0 ? "+" : ""}${affinity}　距離 −${penalty}`;
+      panel.querySelector(".factors")!.textContent = tr(
+        "基本 {base}%　相性 {sign}{affinity}　距離 −{penalty}",
+        { base, sign: affinity > 0 ? "+" : "", affinity, penalty },
+      );
       panel.querySelector("#hitChance")!.textContent = chance + "%";
     };
     slider.oninput = () => {
@@ -552,10 +555,10 @@ export function specifications(
   }
   return ` <div class="modelName"><h2>${u.model}</h2><b>${insignia(u.mode)} ${u.name}</b></div><p class="modelDescription">${models.map((k) => `<span ${i === k ? "" : 'aria-hidden="true"'}>${units[k].description}</span>`).join("")}</p>
  ${metrics.map((m, k) => `<div class="rating">${m.label}${meter(i, k)}</div>`).join("")}
- <label class="matchup">攻撃対象<select id="opponent" data-target="${target}"><option value="-1">${u.guns.length ? "武器の最大値" : "非武装"}</option>${opponents.map((n) => `<option value="${n}" ${u.guns.length && n === target ? "selected" : ""}>${targets[n].name}　敵の装甲 ${targets[n].armor}</option>`).join("")}</select></label>
+ <label class="matchup">${tr("攻撃対象")}<select id="opponent" data-target="${target}"><option value="-1">${u.guns.length ? tr("武器の最大値") : tr("非武装")}</option>${opponents.map((n) => `<option value="${n}" ${u.guns.length && n === target ? "selected" : ""}>${targets[n].name}　${tr("敵の装甲")} ${targets[n].armor}</option>`).join("")}</select></label>
  <table class="armament" aria-live="polite"></table>
  <div class="forecast"></div>
- <p class="scaleNote"><span ${u.guns.length ? "" : 'aria-hidden="true"'}>命中時は最低1、外れは0。支援を除いた基本値です。</span><span ${u.guns.length ? 'aria-hidden="true"' : ""}>支援効果は戦場で自動的に発動します。</span></p>`;
+ <p class="scaleNote"><span ${u.guns.length ? "" : 'aria-hidden="true"'}>${tr("命中時は最低1、外れは0。支援を除いた基本値です。")}</span><span ${u.guns.length ? 'aria-hidden="true"' : ""}>${tr("支援効果は戦場で自動的に発動します。")}</span></p>`;
 }
 export function gallery(i: number, catalog: Catalog) {
   return (
@@ -563,7 +566,7 @@ export function gallery(i: number, catalog: Catalog) {
     `
  <div class="galleryBody"><div class="turntable"></div><div class="specs">${specifications(i, catalog)}</div></div>
  <div class="carousel">${catalog.models.map((k) => `<button class="${i === k ? "on" : ""}" data-do="inspect" data-i="${k}">${units[k].model}<span>${units[k].name}</span></button>`).join("")}</div>
- <div class="hint">ドラッグで回転　・　ホイール / ピンチで拡大</div>`
+ <div class="hint">${tr("ドラッグで回転　・　ホイール / ピンチで拡大")}</div>`
   );
 }
 // At strategic scales small fittings are subpixel. Batch the visible shells

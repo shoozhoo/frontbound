@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { dimensions, dist, step } from "./world.ts";
 import type { Game, Unit } from "./game.ts";
 import type { Mission } from "./missions.ts";
@@ -73,14 +74,14 @@ export class Polder {
   }
   guidance(g: Game) {
     if (this.achieved)
-      return "3拠点の確保に成功。2か所以上を守り、300点を目指しましょう。";
+      return tr("3拠点の確保に成功。2か所以上を守り、300点を目指しましょう。");
     if (this.held)
-      return "3拠点で毎秒4点。敵が円内に入ると連続確保が途切れます。";
+      return tr("3拠点で毎秒4点。敵が円内に入ると連続確保が途切れます。");
     if (this.flank >= 0 && g.elapsed - this.dispatchedAt < 15)
       return (
-        "偵察班「北から5隊、" +
+        tr("偵察班「北から5隊、") +
         this.zones[this.flank].label +
-        "に向かってます！」"
+        tr("に向かってます！」")
       );
     if (
       this.flank >= 0 &&
@@ -91,22 +92,30 @@ export class Polder {
         .slice(24, 28)
         .some((u) => u.hp)
     )
-      return "両岸の外側から敵が接近。水門と揚水場に守りを残してください。";
+      return tr("両岸の外側から敵が接近。水門と揚水場に守りを残してください。");
     if (this.income(0))
       return g.mission.points[0] > polderLimit - holdSeconds * 4
-        ? "あと少しで勝利。2拠点を守りましょう。"
-        : "2拠点で毎秒1点。大勝を狙うなら180点までに残る拠点も確保しましょう。";
+        ? tr("あと少しで勝利。2拠点を守りましょう。")
+        : tr(
+            "2拠点で毎秒1点。大勝を狙うなら180点までに残る拠点も確保しましょう。",
+          );
     if (this.flank >= 0)
-      return "2か所を確保して得点を再開しましょう。奪い合っている拠点は数えません。";
-    return "2拠点で毎秒1点、3拠点で毎秒4点。揚水場への木道は歩兵専用です。";
+      return tr(
+        "2か所を確保して得点を再開しましょう。奪い合っている拠点は数えません。",
+      );
+    return tr("2拠点で毎秒1点、3拠点で毎秒4点。揚水場への木道は歩兵専用です。");
   }
   epilogue(major: boolean) {
     const radio = major
-      ? "「敵戦車が鉄橋を離れ、水門へ引き返した。先頭の車が橋を渡った」"
-      : "「鉄橋の向こうで敵の戦車が待ち構えていた。橋を渡れず、いったん引き返した」";
+      ? tr("「敵戦車が鉄橋を離れ、水門へ引き返した。先頭の車が橋を渡った」")
+      : tr(
+          "「鉄橋の向こうで敵の戦車が待ち構えていた。橋を渡れず、いったん引き返した」",
+        );
     return (
-      "ラウ湖湿原の堤防を奪還。北へ進む道が開き、合同部隊はダルムの森の貯木場へ向かった。\n\n" +
-      "西の第2旅団から第7中隊へ\n" +
+      tr(
+        "ラウ湖湿原の堤防を奪還。北へ進む道が開き、合同部隊はダルムの森の貯木場へ向かった。\n\n",
+      ) +
+      tr("西の第2旅団から第7中隊へ\n") +
       radio
     );
   }
