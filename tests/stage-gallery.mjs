@@ -79,7 +79,7 @@ try {
       ]) {
         await page.setViewportSize({ width, height });
         await verify(expected);
-        await page.screenshot({ path: `/tmp/ridgeline-gallery-${width}.jpg` });
+        await page.screenshot({ path: `/tmp/frontbound-gallery-${width}.jpg` });
       }
     }
     await tap("compare");

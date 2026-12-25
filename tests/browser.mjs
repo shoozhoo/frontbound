@@ -21,7 +21,7 @@ try {
     if (m.type() === "error") console.log(m.text());
   });
   page.setDefaultTimeout(30000);
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const shot = async (name) => {
     await page.waitForTimeout(500);
     await page.screenshot({ path: "/tmp/" + name + ".jpg" });

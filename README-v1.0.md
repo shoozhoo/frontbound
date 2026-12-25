@@ -1,12 +1,12 @@
 > 旧版の資料です。検証版については [README](README.md) を参照してください。
 
-# RIDGELINE
+# FRONTBOUND
 
 ブラウザ用の1人用3Dリアルタイム戦術ゲーム。ゲーム本体はローカルで完結します。
 
 ## 起動
 
-`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/THIRD_PARTY.txt`、`dist/valley.png`、`dist/terrain.png`、`dist/conifers.png` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
+`dist/Frontbound.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/THIRD_PARTY.txt`、`dist/valley.png`、`dist/terrain.png`、`dist/conifers.png` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
 
 ## 機体図鑑
 

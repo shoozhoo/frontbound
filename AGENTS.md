@@ -1,4 +1,4 @@
-# RIDGELINE の作業ルール
+# FRONTBOUND の作業ルール
 
 ## 作業ごとの自動コミット
 

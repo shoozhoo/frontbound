@@ -6,7 +6,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await page.click("nav [data-do=inspect]");
   for (const [width, height] of [
     [1280, 720],

@@ -175,7 +175,7 @@ const paint = () => createIcons({ icons });
 const pad = (n: number) => String(n).padStart(2, "0");
 const time = (sec: number) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
 const logo =
-  '<div class="logo"><svg viewBox="0 0 56 38" fill="currentColor"><path d="M0 35 21 2l21 33H31L21 18 10 35zm36-21 5-8 15 29H46z"/></svg>RIDGELINE</div>';
+  '<div class="logo"><svg viewBox="0 0 56 38" fill="currentColor"><path d="M0 35 21 2l21 33H31L21 18 10 35zm36-21 5-8 15 29H46z"/></svg>FRONTBOUND</div>';
 const options =
   '<nav><button data-do="help" aria-label="操作ガイド">' +
   icon("book-open") +
@@ -2483,6 +2483,6 @@ Promise.all([ready, loadFleet(), loadScenery()])
   })
   .catch((e) => {
     main.textContent =
-      "ゲーム素材を読み込めません。Ridgeline.html を開いてください。";
+      "ゲーム素材を読み込めません。Frontbound.html を開いてください。";
     console.error(e);
   });

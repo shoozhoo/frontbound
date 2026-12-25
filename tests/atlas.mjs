@@ -21,7 +21,7 @@ try {
     page.goto(new URL("../" + file, import.meta.url).href);
   const map = page.locator(".country.large");
   const detail = page.locator("dialog[open] .detailMap");
-  const guide = page.locator("#nation ridgeline-atlas");
+  const guide = page.locator("#nation frontbound-atlas");
   const pose = (m = map) => m.evaluate((el) => ({ ...el.camera }));
   const button = (m, action) => m.locator('[data-map="' + action + '"]');
   const center = async (loc) => {

@@ -13,7 +13,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await page.waitForSelector(".stage");
   // Unlock only in this disposable browser context.
   await page.evaluate(

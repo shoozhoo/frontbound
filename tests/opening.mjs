@@ -16,7 +16,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("requestfailed", (r) => errors.push(r.url().slice(0, 100)));
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const start = page.locator("[data-do=prepare]");
   const replay = page.locator("[data-do=opening]");
   const reader = page.locator("dialog.chronicle[open]");

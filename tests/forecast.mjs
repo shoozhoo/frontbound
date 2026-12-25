@@ -28,7 +28,7 @@ try {
   const shot = async (name) =>
     page.screenshot({ path: "/tmp/approach-" + name + ".jpg", quality: 96 });
   const layer = page.locator("#forecast");
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await button("stage", 0).click();
   await button("prepare").click();
   await page.click(".chronicle .leaveEnding");

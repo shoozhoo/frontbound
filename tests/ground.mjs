@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 const tag = process.argv[2] || "after";
 const url = process.argv[3]
   ? pathToFileURL(process.argv[3]).href
-  : new URL("../dist/Ridgeline.html", import.meta.url).href;
+  : new URL("../dist/Frontbound.html", import.meta.url).href;
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],

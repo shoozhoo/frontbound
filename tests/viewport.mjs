@@ -395,7 +395,7 @@ try {
   for (const r of [100, 150, 200, 250]) await touch("touchMove", fingers(r, 0));
   await touch("touchEnd", []);
   await settle();
-  await page.screenshot({ path: "/tmp/ridgeline-zoom.jpg", scale: "css" });
+  await page.screenshot({ path: "/tmp/frontbound-zoom.jpg", scale: "css" });
   assert.ok(width / (await mapScale()) < 32, "Zoom within the 32 m gap");
   await page.mouse.dblclick(width / 2, height / 2);
   await settle();

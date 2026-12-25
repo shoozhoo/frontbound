@@ -33,7 +33,7 @@ const js = read(html.match(/src="([^"]+\.js)"/)[1]).replace(
   "<\\/script",
 );
 writeFileSync(
-  "dist/Ridgeline.html",
+  "dist/Frontbound.html",
   html
     .replace(
       "</body>",
@@ -65,6 +65,6 @@ writeFileSync(
       '<script src="./atlas.js"></script>',
       () =>
         `<script>${atlas}
-      customElements.get("ridgeline-atlas").texture = "data:image/webp;base64,${relief}";</script>`,
+      customElements.get("frontbound-atlas").texture = "data:image/webp;base64,${relief}";</script>`,
     ),
 );

@@ -13,7 +13,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await page.waitForSelector(".stage");
   assert.equal(await page.locator("[data-do=mode],.modeTabs").count(), 0);
   assert.deepEqual(await page.locator(".stage em").allTextContents(), [

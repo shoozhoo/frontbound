@@ -1,4 +1,4 @@
-"""Build original RIDGELINE vehicle meshes. Blender Z up, nose faces -Y."""
+"""Build original FRONTBOUND vehicle meshes. Blender Z up, nose faces -Y."""
 import bpy, bmesh, os, math
 from mathutils import Vector
 from math import pi, sin, cos

@@ -8,7 +8,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   p.on("pageerror", (error) => errors.push(error.message));
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await p.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const click = (key) =>
     p
       .locator('[data-do="' + key + '"]:visible')

@@ -14,7 +14,7 @@ try {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const cards = page.locator(".cards"),
     front = page.locator(".coursePanel.front");
   const selected = page.locator(".stage.selected");
@@ -25,6 +25,8 @@ try {
   const photo = async (name) =>
     page.screenshot({ path: "/tmp/stagelist-" + name + ".png" });
   await selected.waitFor();
+  assert.equal(await page.title(), "FRONTBOUND");
+  assert.equal(await page.locator(".logo").textContent(), "FRONTBOUND");
   assert.equal(await page.locator(".routes").count(), 0);
   const codes = () => cards.locator(".stage strong").allTextContents();
   assert.deepEqual(await codes(), ["01"]);

@@ -1,4 +1,4 @@
-# RIDGELINE　本編全15戦 v1.1
+# FRONTBOUND　本編全15戦 v1.1
 
 ブラウザ用の1人用3Dリアルタイム戦術ゲーム。ゲーム本体はローカルで完結します。
 
@@ -8,7 +8,7 @@
 
 ## 本編 01　途絶えた通信
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage01/summary.jpg)　・　[無線](docs/stage01/story.jpg)　・　[第7監視所と進入路](docs/stage01/outpost.jpg)　・　[作戦地図](docs/stage01/brief.jpg)　・　[敵の予想進路の動画](docs/stage01/forecast.mp4)　・　[初遭遇](docs/stage01/contact.jpg)　・　[森を登る歩兵](docs/stage01/climb.jpg)　・　[森の木の階段](docs/stage01/slope.jpg)　・　[斜面を横から見る](docs/stage01/side.jpg)　・　[帰路の選択](docs/stage01/choice.jpg)　・　[東の巡回路](docs/stage01/trail.jpg)
+[ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage01/summary.jpg)　・　[無線](docs/stage01/story.jpg)　・　[第7監視所と進入路](docs/stage01/outpost.jpg)　・　[作戦地図](docs/stage01/brief.jpg)　・　[敵の予想進路の動画](docs/stage01/forecast.mp4)　・　[初遭遇](docs/stage01/contact.jpg)　・　[森を登る歩兵](docs/stage01/climb.jpg)　・　[森の木の階段](docs/stage01/slope.jpg)　・　[斜面を横から見る](docs/stage01/side.jpg)　・　[帰路の選択](docs/stage01/choice.jpg)　・　[東の巡回路](docs/stage01/trail.jpg)
 
 初めて「01 途絶えた通信」を選んだら、「オープニングへ」で序章を開きます。挿絵とともに、両国が国境を行き来していた頃から第7監視所の通信が途絶える朝までを5場面で描きます。「第1戦へ」または「スキップ」で作戦概要へ進みます。次回からは直接ブリーフィングへ進めます。戦績のある人も、ステージ選択の第1章にある「序章を読む」で見返せます。
 
@@ -26,7 +26,7 @@
 
 ## 本編 02　二度鳴る汽笛
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage02/summary.jpg)　・　[無線](docs/stage02/story.jpg)　・　[作戦地図](docs/stage02/brief.jpg)　・　[ベルナ駅](docs/stage02/station.jpg)　・　[線路の分岐への侵入](docs/stage02/intrusion.jpg)　・　[避難列車](docs/stage02/departure.jpg)　・　[戦果と戦況報告](docs/stage02/result.jpg)
+[ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage02/summary.jpg)　・　[無線](docs/stage02/story.jpg)　・　[作戦地図](docs/stage02/brief.jpg)　・　[ベルナ駅](docs/stage02/station.jpg)　・　[線路の分岐への侵入](docs/stage02/intrusion.jpg)　・　[避難列車](docs/stage02/departure.jpg)　・　[戦果と戦況報告](docs/stage02/result.jpg)
 
 第1戦の勝利後に「次の戦場へ」を押すか、ステージ選択で「02 二度鳴る汽笛」を選びます。歩兵2班・偵察車1台に、追加予算180で装甲車1台、または歩兵1班と偵察車1台などを加えられます。
 
@@ -38,7 +38,7 @@
 
 ## 本編 03　麦畑の交差点
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage03/summary.jpg)　・　[無線](docs/stage03/story.jpg)　・　[作戦地図](docs/stage03/brief.jpg)　・　[部隊編成](docs/stage03/roster.jpg)　・　[風車前の戦闘](docs/stage03/mill.jpg)　・　[戦闘結果](docs/stage03/result.jpg)
+[ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage03/summary.jpg)　・　[無線](docs/stage03/story.jpg)　・　[作戦地図](docs/stage03/brief.jpg)　・　[部隊編成](docs/stage03/roster.jpg)　・　[風車前の戦闘](docs/stage03/mill.jpg)　・　[戦闘結果](docs/stage03/result.jpg)
 
 第2戦の勝利後に「次の戦場へ」を押すか、[ステージ選択](docs/stage05/home.jpg)で「03 麦畑の交差点」を選びます。歩兵2班・偵察車1台・装甲車1台が固定で、追加予算は250です。
 
@@ -48,7 +48,7 @@
 
 ## 本編 04　明け渡す谷
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage04/summary.jpg)　・　[無線](docs/stage04/story.jpg)　・　[作戦地図](docs/stage04/brief.jpg)　・　[部隊編成](docs/stage04/roster.jpg)　・　[救護車の出発](docs/stage04/pickup.jpg)　・　[西の待避所](docs/stage04/layby.jpg)　・　[戦闘結果](docs/stage04/result.jpg)
+[ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage04/summary.jpg)　・　[無線](docs/stage04/story.jpg)　・　[作戦地図](docs/stage04/brief.jpg)　・　[部隊編成](docs/stage04/roster.jpg)　・　[救護車の出発](docs/stage04/pickup.jpg)　・　[西の待避所](docs/stage04/layby.jpg)　・　[戦闘結果](docs/stage04/result.jpg)
 
 第3戦に勝って「次の戦場へ」を押すか、国全図の04を選びます。制限時間は13分。固定の歩兵2班・戦車1両・装甲車1台に、追加予算300で戦車1両、装甲車2台、偵察車と自走迫撃砲などを加えられます。
 
@@ -58,7 +58,7 @@
 
 ## 本編 05　灯の消えた夜
 
-[ゲームを開く](dist/Ridgeline.html)　・　[作戦概要](docs/stage05/summary.jpg)　・　[無線](docs/stage05/story.jpg)　・　[作戦地図](docs/stage05/brief.jpg)　・　[放送中の戦場](docs/stage05/signal.jpg)　・　[スマホ縦](docs/stage05/battle-mobile.jpg)　・　[横](docs/stage05/battle-wide.jpg)　・　[戦果](docs/stage05/result.jpg)
+[ゲームを開く](dist/Frontbound.html)　・　[作戦概要](docs/stage05/summary.jpg)　・　[無線](docs/stage05/story.jpg)　・　[作戦地図](docs/stage05/brief.jpg)　・　[放送中の戦場](docs/stage05/signal.jpg)　・　[スマホ縦](docs/stage05/battle-mobile.jpg)　・　[横](docs/stage05/battle-wide.jpg)　・　[戦果](docs/stage05/result.jpg)
 
 第4戦に勝って「次の戦場へ」を押すか、国全図の05を選びます。停電したレム台地で、避難路の変更を伝えるために送信所と中継所を守ります。制限時間は12分。追加予算250で戦車を加えたり、初登場の偵察ドローンと装甲車を組み合わせたりできます。
 
@@ -173,7 +173,7 @@
 
 ## 起動
 
-`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/chronicle/`、`dist/endings/`、`dist/THIRD_PARTY.txt`、`dist/valley.jpg`、`dist/terrain.jpg`、`dist/conifers.webp` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
+`dist/Frontbound.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/chronicle/`、`dist/endings/`、`dist/THIRD_PARTY.txt`、`dist/valley.jpg`、`dist/terrain.jpg`、`dist/conifers.webp` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
 
 [仕様書 v1.1](GAME_SPEC_v1.1.md)　・　[ステージ選択](docs/stage05/home.jpg)　・　[全11種の比較](docs/trials/compare.jpg)　・　[スマートフォンの導入シーン](docs/stage01/story-mobile.jpg)
 

@@ -32,7 +32,7 @@ try {
       .filter({ visible: true })
       .first()
       .click();
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await page.waitForSelector(".stage.selected");
   await page.evaluate(
     () =>

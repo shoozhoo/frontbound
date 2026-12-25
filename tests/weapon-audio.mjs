@@ -31,7 +31,7 @@ try {
       return play.apply(this, args);
     };
   });
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const click = (action) =>
     page
       .locator('[data-do="' + action + '"]:visible')

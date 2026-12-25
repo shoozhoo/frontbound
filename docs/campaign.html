@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>RIDGELINE ｜ 最後の峠　全20戦の作戦地図集</title>
+    <title>FRONTBOUND ｜ 全20戦の作戦地図集</title>
     <style>
       [hidden] {
         display: none !important;
@@ -937,7 +937,7 @@
             stroke-width="3"
           />
         </svg>
-        RIDGELINE <span>最後の峠</span>
+        FRONTBOUND
       </div>
       <div class="links">
         <button id="country">国全図・分岐</button
@@ -4511,7 +4511,7 @@
           `<span class="eyebrow">STAGE ${s.id}</span><b>${chapterTitle(s.chapter)}</b>`;
         by("title").textContent = s.title;
         by("place").textContent = `開戦${day}日目　${time}　／　${s.place}`;
-        document.title = `${s.id} ${s.title} ｜ RIDGELINE 最後の峠`;
+        document.title = `${s.id} ${s.title} ｜ FRONTBOUND`;
         const compare = { 0: 19, 3: 18, 18: 3, 19: 0 }[i];
         const base =
           [...new Set(s.fixed)]
@@ -4844,7 +4844,7 @@
             ? "<h3>11B–15B　反転攻勢　／　国境の再開・二強時代の終わり</h3><p>国境まで押し戻したドラヴェン国と直接交渉する。ドラヴェンが主力を失うと、エルディアに有利な条件で停戦が成立し、戦後数年に及ぶ海外基地の縮小で世界の軍事バランスも変わる。14・15は再訪地点から番号をずらして表示。</p>"
             : "<h3>11A–15A　最後の峠　／　帰還・ノルン協定</h3><p>ノルン峠で進撃を止める。制裁と軍事支援の予告を受け、ドラヴェンは中立国の仲介で北部から撤退する。峠の守りを維持できれば、自国だけに軍備制限を課す条件を退けられる。</p>";
           const camera = by("nation").firstElementChild?.camera;
-          const map = document.createElement("ridgeline-atlas");
+          const map = document.createElement("frontbound-atlas");
           map.dataset.mode = "guide";
           map.dataset.selected = list.find((s) => s.id.slice(0, 2) === current.id.slice(0, 2)).id;
           map.dataset.stages = encodeURIComponent(JSON.stringify(list.map((s) => ({

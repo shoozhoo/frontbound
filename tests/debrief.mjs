@@ -19,7 +19,7 @@ try {
       )
       .first()
       .click();
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await p.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await p.click('.stage[data-i="0"]');
   await go("prepare");
   await p.click(".chronicle .leaveEnding");

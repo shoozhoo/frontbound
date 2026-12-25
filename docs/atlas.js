@@ -666,5 +666,5 @@
       );
     }
   }
-  customElements.define("ridgeline-atlas", NationalMap);
+  customElements.define("frontbound-atlas", NationalMap);
 })();

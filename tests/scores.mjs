@@ -10,7 +10,7 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e));
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   const click = (key) => page.click('[data-do="' + key + '"]');
   await click("prepare");
   await page.click(".chronicle .leaveEnding");

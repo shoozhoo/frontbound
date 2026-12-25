@@ -14,7 +14,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") console.log(m.text());
   });
-  await page.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await page.click("nav [data-do=inspect]");
   const enemy = page.locator("#opponent");
   assert.equal(await enemy.inputValue(), "1");

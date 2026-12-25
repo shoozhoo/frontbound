@@ -11,7 +11,7 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const url = new URL("../dist/Ridgeline.html", import.meta.url).href;
+  const url = new URL("../dist/Frontbound.html", import.meta.url).href;
   await page.goto(url);
   await page.waitForSelector(".stage");
   const t = new Date("2026-01-01T00:00:00Z");

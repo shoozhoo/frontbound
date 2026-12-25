@@ -23,6 +23,6 @@ export async function loadProgress(page, campaignStars, extra = {}) {
 }
 
 export async function openCampaign(page, cleared = 9) {
-  await page.goto(new URL("../../dist/Ridgeline.html", import.meta.url).href);
+  await page.goto(new URL("../../dist/Frontbound.html", import.meta.url).href);
   await loadProgress(page, Array(cleared).fill(2));
 }

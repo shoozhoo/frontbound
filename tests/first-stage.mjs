@@ -40,7 +40,7 @@ try {
     await p.screenshot({ path: "/tmp/first-" + n + ".jpg", quality: 94 });
   };
   const size = (width, height) => p.setViewportSize({ width, height });
-  await p.goto(new URL("../dist/Ridgeline.html", import.meta.url).href);
+  await p.goto(new URL("../dist/Frontbound.html", import.meta.url).href);
   await p.waitForSelector(".storyStage.selected");
   assert.equal(await p.locator(".stage").count(), 1);
   await photo("home");

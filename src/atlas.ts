@@ -6,7 +6,7 @@ import finales from "./finale.json" with { type: "json" };
 import { operations } from "./operation.ts";
 
 // The standalone game embeds the same relief the guide loads from disk.
-Object.assign(customElements.get("ridgeline-atlas")!, { texture: relief });
+Object.assign(customElements.get("frontbound-atlas")!, { texture: relief });
 
 const sites = [
   [295, 103],
@@ -61,5 +61,5 @@ export function atlas(
       },
     ];
   });
-  return `<ridgeline-atlas class="country ${mode === "menu" ? "large" : mode === "preview" ? "passageMap" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></ridgeline-atlas>`;
+  return `<frontbound-atlas class="country ${mode === "menu" ? "large" : mode === "preview" ? "passageMap" : "detailMap"}" data-mode="${mode}" data-stages="${encodeURIComponent(JSON.stringify(points))}" data-selected="${stageCode(index)}"></frontbound-atlas>`;
 }
