@@ -27,10 +27,10 @@ function canvas(n: number, h = n) {
   el.height = h;
   return el.getContext("2d")!;
 }
-async function atlas(id: string) {
+async function atlas(id: "terrain" | "conifers") {
   const img = new Image();
   const data = document.getElementById(id + "-data")?.textContent;
-  img.src = data ? "data:image/png;base64," + data : "./" + id + ".png";
+  img.src = data || (id === "terrain" ? "./terrain.jpg" : "./conifers.webp");
   await img.decode();
   const n = img.width / 2;
   return Array.from({ length: 4 }, (_, i) => {

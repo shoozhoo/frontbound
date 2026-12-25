@@ -173,7 +173,7 @@
 
 ## 起動
 
-`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/endings/`、`dist/THIRD_PARTY.txt`、`dist/valley.png`、`dist/terrain.png`、`dist/conifers.png` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
+`dist/Ridgeline.html` を WebGL 2 対応ブラウザで開いてください。単一ファイルで起動できます。静的サイトとして配信するときは `dist/index.html`、`dist/fleet.glb`、`dist/assets/`、`dist/chronicle/`、`dist/endings/`、`dist/THIRD_PARTY.txt`、`dist/valley.jpg`、`dist/terrain.jpg`、`dist/conifers.webp` を同じ構成で配置します。スマートフォンは横画面推奨です。進捗と音量をブラウザの IndexedDB に保存します。別のブラウザや別の配信元には引き継がれません。ローカルファイルからの保存動作はブラウザに依存します。
 
 [仕様書 v1.1](GAME_SPEC_v1.1.md)　・　[ステージ選択](docs/stage05/home.jpg)　・　[全11種の比較](docs/trials/compare.jpg)　・　[スマートフォンの導入シーン](docs/stage01/story-mobile.jpg)
 

@@ -809,7 +809,7 @@ article button:disabled {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url(/valley.png) center/cover;
+  background: url(/valley.jpg) center/cover;
 }
 .menu {
   background-color: transparent;

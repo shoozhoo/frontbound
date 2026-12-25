@@ -2,15 +2,18 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const html =
   read("index.html") + "\n<!--\n" + read("THIRD_PARTY.txt") + "\n-->";
-const image = readFileSync("dist/valley.png").toString("base64");
+const image = readFileSync("dist/valley.jpg").toString("base64");
 const css = read(html.match(/href="([^"]+\.css)"/)[1]).replaceAll(
-  "../valley.png",
-  "data:image/png;base64," + image,
+  "../valley.jpg",
+  "data:image/jpeg;base64," + image,
 );
-const scenery = ["terrain", "conifers"]
+const scenery = ["terrain.jpg", "conifers.webp"]
   .map(
-    (id) =>
-      `<script id="${id}-data" type="application/octet-stream">${readFileSync("dist/" + id + ".png").toString("base64")}</script>`,
+    (file) => {
+      const [id, ext] = file.split(".");
+      const mime = ext === "jpg" ? "jpeg" : ext;
+      return `<script id="${id}-data" type="application/octet-stream">data:image/${mime};base64,${readFileSync("dist/" + file).toString("base64")}</script>`;
+    },
   )
   .join("");
 function embedArt(folder) {
