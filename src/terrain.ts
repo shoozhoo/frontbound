@@ -142,8 +142,8 @@ function landscape(
           ...(w.map.winter
             ? [0.86, 0.94, 1]
             : w.map.estuary
-              ? [0.59, 0.82, 0.87]
-              : [0.76, 1, 0.88]),
+              ? [0.71, 0.82, 0.77]
+              : [0.95, 0.96, 0.74]),
         ),
       },
     });
@@ -187,7 +187,7 @@ function landscape(
  gravel=mix(gravel,meadow*.82,winter*.63);
  land=mix(gravel*mix(.51,1.,smoothstep(0.,5.,d)),land,smoothstep(1.,shelf,d+rock.r*5.));
  vec3 current=mix(texture2D(riverMap,uv*4.25).rgb,texture2D(riverMap,detail*17.).rgb,.39);
- vec3 water=current*vec3(.41,.58,.78)+vec3(.003,.02,.032);
+ vec3 water=current*vec3(.50,.62,.69)+vec3(.003,.02,.032);
  water=mix(water,vec3(.025,.095,.112)+current*.35,marsh);
  water=mix(water,vec3(.019,.06,.096)+current*vec3(.38,.4,.54),winter);
  float shallow=smoothstep(-shelf*1.65,1.,d);
@@ -428,10 +428,24 @@ export function terrain({ world: w, mission }: Game) {
         }
       continue;
     }
-    const roof = label === "検問所" ? "#536471" : "#784a36";
+    const roof = label === "検問所" ? "#414d50" : "#615a4a";
     batch.put(x, h - 0.3, z, 11, 2, 9, "#736b5e");
     batch.put(x, h + 2.3, z, 8, 3.5, 6, "#b4a98e");
     batch.put(x, h + 4.2, z, 9, 0.48, 7, roof);
+    for (const side of [-1, 1]) {
+      batch.put(x + side * 4, h + 2.62, z, 0.15, 1.1, 3.9, "#273639");
+      for (const dz of [-0.7, 0.7])
+        batch.put(
+          x + side * 4.11,
+          h + 2.62,
+          z + dz,
+          0.09,
+          1.18,
+          0.12,
+          "#757269",
+        );
+      batch.put(x, h + 4.5, z + side * 3.43, 9, 0.22, 0.18, "#47483f");
+    }
     for (const dx of [-2.5, 2.5])
       batch.put(x + dx, h + 2.6, z + 3, 1.9, 1.25, 0.18, "#1a3641");
     batch.put(x, h + 1.9, z + 3, 0.99, 2.4, 0.24, "#45392c");
@@ -497,7 +511,13 @@ export function terrain({ world: w, mission }: Game) {
       h * (0.34 + random() * 0.16),
       h,
       1,
-      new T.Color(tone * 0.9, tone, tone),
+      m.winter
+        ? new T.Color(tone * 0.9, tone, tone)
+        : new T.Color(
+            tone * (1.04 + 0.2 * noise(x * 0.14, z * 0.14)),
+            tone,
+            tone * 0.82,
+          ),
       tree,
       0,
       foliage[variant],

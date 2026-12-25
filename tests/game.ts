@@ -2114,6 +2114,15 @@ test("map scale uses physical metre envelopes for all detailed and distant asset
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { readFileSync } = await import("node:fs");
   const { sizeModel } = await import("../src/scale.ts");
+  const { fittings } = await import("../src/vehicle-detail.ts");
+  const { ranger } = await import("../src/ranger.ts");
+  function vertexCount(body: import("three").Object3D) {
+    let n = 0;
+    body.traverse((o) => {
+      if (o instanceof T.Mesh) n += o.geometry.attributes.position.count;
+    });
+    return n;
+  }
   const data = readFileSync(new URL("../public/fleet.glb", import.meta.url));
   const { scene } = await new GLTFLoader().parseAsync(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
@@ -2123,6 +2132,29 @@ test("map scale uses physical metre envelopes for all detailed and distant asset
     for (const prefix of ["", "LOD_"]) {
       const name = prefix + u.model,
         body = scene.getObjectByName(name)!.clone();
+      if (!prefix) {
+        // Gallery fittings must not alter the shared map mesh or its dimensions.
+        const display = u.mode === "foot" ? ranger() : body.clone();
+        if (u.mode !== "foot") {
+          fittings(body, name, false);
+          const before = vertexCount(body);
+          fittings(display, name, true);
+          assert.equal(vertexCount(body), before, name);
+          assert.ok(vertexCount(display) > before, name);
+        }
+        const bounds = new T.Box3().setFromObject(display, true);
+        assert.ok(
+          bounds
+            .getSize(new T.Vector3())
+            .toArray()
+            .every((v) => Number.isFinite(v) && v > 0),
+          name,
+        );
+        if (u.mode === "foot")
+          assert.ok(
+            Math.abs(bounds.max.y - bounds.min.y - u.dimensions[1]) < 0.06,
+          );
+      }
       sizeModel(body, name, u.dimensions);
       const actual = new T.Box3()
         .setFromObject(body, true)

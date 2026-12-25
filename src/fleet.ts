@@ -3,11 +3,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { ranger } from "./ranger";
+import { fittings } from "./vehicle-detail";
 import { clamp, units, weapons, transport, damage, accuracyAt } from "./world";
 const library = new Map<string, T.Object3D>();
 const paints = new Map<string, T.MeshStandardMaterial>();
 // Tileable microtexture projected in local modelling space. Shared between teams.
-function finishTexture() {
+function finishTexture(pattern = 0) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = 1024;
   const c = tile.getContext("2d")!;
@@ -34,6 +36,28 @@ function finishTexture() {
     c.drawImage(layer, 0, 0, 1024, 1024);
   }
   c.globalAlpha = 1;
+  if (pattern) {
+    c.globalAlpha = pattern;
+    // Overlapping islands of pigment wrap across the seams of the cloth tile.
+    for (let i = 0; i < 300; i++) {
+      const x = rng() * 1024,
+        y = rng() * 1024,
+        r = 12 + rng() * 47;
+      c.fillStyle = ["#302b1b66", "#10171188", "#f5deba44", "#5055406b"][i % 4];
+      for (let j = 0; j < 6; j++) {
+        const a = x + r * (rng() - 0.5) * 2,
+          b = y + r * (rng() - 0.5),
+          length = r * (0.35 + rng());
+        for (const dx of [-1024, 0, 1024])
+          for (const dy of [-1024, 0, 1024]) {
+            c.beginPath();
+            c.ellipse(a + dx, b + dy, length, r * 0.36, 0.4, 0, 2 * Math.PI);
+            c.fill();
+          }
+      }
+    }
+  }
+  c.globalAlpha = 1;
   for (let n = 0; n < 4500; n++) {
     c.fillStyle = rng() > 0.44 ? "#3a392c6b" : "#ffffff8a";
     c.fillRect(
@@ -56,9 +80,10 @@ function finishTexture() {
   map.anisotropy = 4;
   return map;
 }
-function mapSurface(o: T.Mesh, map: T.CanvasTexture) {
+function mapSurface(o: T.Mesh, map: T.CanvasTexture, cloth = false) {
   const m = o.material as T.MeshStandardMaterial;
   if (["Canopy", "Lamp"].includes(m.name)) return;
+  const scale = cloth ? 1.9 : 0.31;
   const g = o.geometry,
     p = g.attributes.position,
     n = g.attributes.normal;
@@ -67,20 +92,29 @@ function mapSurface(o: T.Mesh, map: T.CanvasTexture) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i);
+    // A continuous weave over folds avoids streaks where the dominant normal changes.
+    if (cloth) {
+      uv[i * 2] = (x + 0.72 * z) * scale;
+      uv[i * 2 + 1] = (y - 0.43 * z) * scale;
+      continue;
+    }
     const X = Math.abs(n.getX(i)),
       Y = Math.abs(n.getY(i)),
       Z = Math.abs(n.getZ(i));
-    uv[i * 2] = (X > Y && X > Z ? z : x) * 0.31;
-    uv[i * 2 + 1] = (Y >= X && Y > Z ? z : y) * 0.31;
+    uv[i * 2] = (X > Y && X > Z ? z : x) * scale;
+    uv[i * 2 + 1] = (Y >= X && Y > Z ? z : y) * scale;
   }
   g.setAttribute("uv", new T.BufferAttribute(uv, 2));
   m.map = map;
   m.bumpMap = map;
-  m.bumpScale = 0.0045;
+  m.bumpScale = 0.0014 / scale;
 }
 
+let surface: T.CanvasTexture;
+let camo: T.CanvasTexture;
+let patina: T.CanvasTexture;
 export async function loadFleet() {
-  const surface = finishTexture();
+  surface = finishTexture();
   const inline = document.querySelector("#fleet-data")?.textContent;
   const bytes = inline
     ? Uint8Array.from(atob(inline), (x) => x.charCodeAt(0)).buffer
@@ -98,57 +132,73 @@ export async function loadFleet() {
       if (["Team", "Lamp"].includes(m.name))
         m.emissive.copy(m.color).multiplyScalar(0.28);
       if (m.name === "Canopy") {
-        m.color.set("#276481");
-        m.metalness = 0.28;
-      }
-      if (!paints.has(m.name)) {
-        const rival = m.clone();
-        if (m.name === "Team") {
-          rival.color.set("#ff4424");
-          rival.emissive.set("#961b08");
-        }
-        if (["Hull", "Slate", "Ceramic"].includes(m.name))
-          rival.color.lerp(new T.Color("#aa4d37"), 0.46);
-        paints.set(m.name, rival);
+        m.color.set("#1b2a2c");
+        m.metalness = 0.46;
+        m.roughness = 0.3;
       }
     });
     library.set(u.model, asset);
     library.set("LOD_" + u.model, scene.getObjectByName("LOD_" + u.model)!);
   }
 }
-export function vehicle(name: string, side = 0) {
+// Paint is shared by the field LODs. Recognition colours stay on the
+// tactical symbols and unit bands, not the whole armour plate.
+const livery: Record<string, [number, number, number]> = {
+  wheel: [0x66664d, 0x797659, 0x51553f],
+  track: [0x626646, 0x737659, 0x50563e],
+  armor: [0x60674f, 0x707860, 0x555e4c],
+  foot: [0x64684b, 0x777456, 0x51533c],
+  heli: [0x515947, 0x636951, 0x434c41],
+  air: [0x56594c, 0x737662, 0x343931],
+  strike: [0x474a40, 0x606253, 0x414437],
+  boat: [0x777e7b, 0x9b9f97, 0x535f62],
+  deploy: [0x776f50, 0x867d5e, 0x5f6049],
+  aa: [0x515b49, 0x6d765e, 0x525d4c],
+  ew: [0x696d54, 0x7d8063, 0x5c624d],
+};
+function painted(name: string, side = 0, display = false) {
   const obj = library.get(name)!.clone();
   const role = units.find((u) => u.model === name.replace(/^LOD_/, ""))!;
+  const trim: Record<string, number> = {
+    Team: display ? 0x62644b : side ? 0xc05037 : 0x35978a,
+    Machined: 0x73736a,
+    Recess: 0x2b2e27,
+    Carbon: 0x41443b,
+    Warning: role.mode === "deploy" ? 0x86714a : 0x9a733b,
+    Tyre: 0x1d1d19,
+    Lamp: 0xf4dda4,
+  };
   obj.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     const slot = o.material.name;
-    const base = side ? paints.get(slot)! : o.material;
-    if (!["Ceramic", "Slate", "Hull"].includes(slot)) {
-      o.material = base;
-      return;
-    }
-    // Both levels of detail share a class-specific paint, leaving the
-    // faction stripe, running gear and canopy untouched.
-    const key = role.mode + side + slot;
+    const panel = ["Hull", "Ceramic", "Slate"].indexOf(slot);
+    if (panel < 0 && !(slot in trim)) return;
+    const key = role.mode + side + slot + display;
     if (!paints.has(key)) {
-      const coat = base.clone();
-      const tint = new T.Color(identity[role.mode].color);
-      const amount =
-        role.mode === "heli"
-          ? slot === "Ceramic"
-            ? 0.23
-            : 0.045
-          : slot === "Ceramic"
-            ? 0.83
-            : role.mode === "track"
-              ? 0.08
-              : 0.31;
-      coat.color.lerp(tint, amount * (side ? 0.57 : 1));
+      const coat = o.material.clone();
+      coat.color.set(panel >= 0 ? livery[role.mode][panel] : trim[slot]);
+      if (panel >= 0 && side) coat.color.lerp(new T.Color(0x815540), 0.58);
+      if (slot === "Team")
+        coat.emissive.copy(coat.color).multiplyScalar(display ? 0 : 0.19);
+      if (panel >= 0 || slot === "Team") {
+        coat.metalness = 0.19;
+        coat.roughness = 0.76;
+      }
       paints.set(key, coat);
     }
     o.material = paints.get(key)!;
   });
   return obj;
+}
+const closeModels = new Map<string, T.Object3D>();
+export function vehicle(name: string, side = 0) {
+  const key = name + side;
+  if (!closeModels.has(key)) {
+    const obj = painted(name, side);
+    fittings(obj, name, false);
+    closeModels.set(key, obj);
+  }
+  return closeModels.get(key)!.clone();
 }
 export function lighting(scene: T.Scene) {
   const key = new T.DirectionalLight(0xffefda, 2.05);
@@ -162,11 +212,41 @@ let studio: T.WebGLRenderer;
 let scene: T.Scene;
 let camera: T.OrthographicCamera;
 let specimen: T.Object3D;
-const size = new T.Vector3(),
-  origin = new T.Vector3();
+let studioKey: T.DirectionalLight;
+const exhibits = new Map<string, { object: T.Object3D; size: T.Vector3 }>();
+function exhibit(model: string) {
+  let entry = exhibits.get(model);
+  if (!entry) {
+    const object = model === "Ranger" ? ranger() : painted(model, 0, true);
+
+    if (model === "Ranger") {
+      object.traverse((o) => {
+        if (o instanceof T.Mesh && o.material.roughness > 0.9)
+          mapSurface(o, (camo ??= finishTexture(0.52)), true);
+      });
+    } else {
+      object.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        if (["Hull", "Ceramic", "Slate", "Team"].includes(o.material.name)) {
+          o.material.map =
+            model === "Skiff" ? surface : (patina ??= finishTexture(0.1));
+        }
+      });
+      fittings(object, model, true);
+    }
+    if (model === "Mesa")
+      object.getObjectByName("Mesa_Lift")!.rotation.x = -0.29;
+    const bounds = new T.Box3().setFromObject(object, true);
+    const origin = bounds.getCenter(new T.Vector3());
+    object.position.set(-origin.x, -bounds.min.y + 0.01, -origin.z);
+    entry = { object, size: bounds.getSize(new T.Vector3()) };
+    exhibits.set(model, entry);
+  }
+  return entry;
+}
 function setupStudio() {
   studio = new T.WebGLRenderer({ alpha: true, antialias: true });
-  studio.setPixelRatio(Math.min(2, devicePixelRatio));
+  studio.setPixelRatio(clamp(devicePixelRatio, 1.5, 2));
   studio.shadowMap.enabled = true;
   studio.shadowMap.type = T.PCFShadowMap;
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
@@ -179,19 +259,10 @@ function setupStudio() {
   pmrem.dispose();
   studio.toneMapping = T.ACESFilmicToneMapping;
   studio.toneMappingExposure = 0.96;
-  const key = lighting(scene);
+  const key = (studioKey = lighting(scene));
   key.castShadow = true;
   key.shadow.mapSize.set(1536, 1536);
-  Object.assign(key.shadow.camera, {
-    left: -9,
-    right: 9,
-    top: 9,
-    bottom: -9,
-    near: 0.1,
-    far: 34,
-  });
-  key.shadow.camera.updateProjectionMatrix();
-  key.shadow.normalBias = 0.014;
+  key.shadow.camera.far = 34;
   const floor = new T.Mesh(
     new T.PlaneGeometry(50, 50),
     new T.ShadowMaterial({ opacity: 0.6 }),
@@ -208,17 +279,26 @@ export function inspect(host: HTMLElement, i: number) {
   if (!studio) setupStudio();
   const u = units[i];
   if (specimen) scene.remove(specimen);
-  specimen = vehicle(u.model);
-  const bounds = new T.Box3().setFromObject(specimen);
-  bounds.getSize(size);
-  bounds.getCenter(origin);
-  specimen.position.set(-origin.x, -bounds.min.y + 0.04, -origin.z);
-  if (u.mode === "deploy")
-    specimen.getObjectByName("Mesa_Lift")!.rotation.x = -0.29;
+  const { object, size } = exhibit(u.model);
+  specimen = object;
+  const radius = Math.max(size.x, size.y, size.z) * 0.89;
+  const shadow = studioKey.shadow;
+  Object.assign(shadow.camera, {
+    left: -radius,
+    right: radius,
+    top: radius,
+    bottom: -radius,
+  });
+  shadow.camera.updateProjectionMatrix();
+  shadow.normalBias = radius * 0.0016;
   scene.add(specimen);
   if (studio.domElement.parentElement !== host) host.append(studio.domElement);
-  let angle = -0.76,
-    pitch = 0.43,
+  const foot = u.mode === "foot";
+  const drone = u.mode === "air" || u.mode === "strike";
+  // Leave clearance for the roof aerials and the quadcopters' diagonal span.
+  const framing = u.mode === "wheel" || u.mode === "ew" ? 0.54 : 0.405;
+  let angle = foot ? -0.44 : -0.76,
+    pitch = foot ? 0.11 : 0.35,
     zoom = u.mode === "heli" ? 1.12 : 1;
   const render = () => {
     const w = host.clientWidth,
@@ -226,15 +306,24 @@ export function inspect(host: HTMLElement, i: number) {
     if (!w || !h) return;
     const extent = Math.max(size.x, size.z);
     const half =
-      Math.max(extent * (i === 0 ? 0.585 : 0.46), (extent * 0.69 * h) / w) /
-      zoom;
+      (foot
+        ? Math.max(size.y * 0.55, (extent * 0.68 * h) / w)
+        : Math.max(
+            extent * framing,
+            extent * Math.sin(pitch) * (drone ? 0.69 : 0.56),
+            (extent * (drone ? 0.68 : 0.63) * h) / w,
+          )) / zoom;
     Object.assign(camera, {
       left: (-half * w) / h,
       right: (half * w) / h,
       top: half,
       bottom: -half,
     });
-    const rise = size.y * 0.48;
+    const rise =
+      size.y *
+      (foot
+        ? 0.507 + 0.49 * Math.cos(pitch) * Math.max(0, 1 - 1 / zoom)
+        : 0.48);
     camera.position.set(
       21 * Math.sin(angle) * Math.cos(pitch),
       rise + 21 * Math.sin(pitch),
@@ -484,7 +573,7 @@ const paint = new T.MeshLambertMaterial({ vertexColors: true });
 export function fieldModel(name: string, side: number) {
   const id = name + side;
   if (!tactical.has(id)) {
-    const source = vehicle("LOD_" + name, side);
+    const source = painted("LOD_" + name, side);
     const result = new T.Group();
     for (const part of source.children) {
       const pieces: T.BufferGeometry[] = [];

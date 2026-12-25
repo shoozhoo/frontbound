@@ -67,27 +67,28 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
   base.rotation.y = angle;
   const parts: T.BufferGeometry[] = [];
   // Keep the bridge equipment below the capture-ring label.
-  const tiers = w.map.estuary ? 2 : 4,
+  const lookout = zone.label === "監視所";
+  const tiers = w.map.estuary || lookout ? 2 : 4,
     top = 0.9 + tiers * 4.8;
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
   const approachX = zone.x - base.position.x,
     approachZ = zone.z - base.position.z;
   const gate = Math.sign(approachX * sin + approachZ * cos);
-  const mast = zone.headquarters ? -18 : -8;
+  const mast = zone.headquarters ? -18 : lookout ? 6 : -8;
   const steel = "#435158",
     edge = "#89979b",
     ivory = "#d5d5c7",
     dark = "#202d34",
     rust = "#bd5031",
-    warning = "#efb340";
+    warning = "#cca153";
   const wall = w.map.winter
     ? "#8497a0"
     : pier
       ? "#be7834"
       : w.map.estuary
         ? "#a49165"
-        : "#687457";
+        : "#716f5b";
   const roof = w.map.winter ? "#d6e0e4" : "#889086";
   function part(
     shape: T.BufferGeometry,
@@ -356,15 +357,111 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
           0.2,
           4.56,
         );
-    for (const s of [-1, 1]) {
-      for (let i = -3; i <= 3; i++) {
-        const x = i * 4.1;
-        if (!i) continue;
-        box(edge, x, 0.5, s * 6.65, 3.9, 1, 0.65);
-        box(i % 2 ? warning : ivory, x, 1.02, s * 6.65, 3.65, 0.06, 0.48);
+    if (!lookout)
+      for (const s of [-1, 1]) {
+        for (let i = -3; i <= 3; i++) {
+          const x = i * 4.1;
+          if (!i) continue;
+          box(edge, x, 0.5, s * 6.65, 3.9, 1, 0.65);
+          box(i % 2 ? warning : ivory, x, 1.02, s * 6.65, 3.65, 0.06, 0.48);
+        }
+        for (let j = -3; j <= 3; j++)
+          box(
+            j % 2 ? dark : warning,
+            14.55 * s,
+            0.08,
+            j * 1.8,
+            0.64,
+            0.12,
+            1.8,
+          );
       }
-      for (let j = -3; j <= 3; j++)
-        box(j % 2 ? dark : warning, 14.55 * s, 0.08, j * 1.8, 0.64, 0.12, 1.8);
+    if (lookout) {
+      // Concrete observation room, continuous glazing and a fenced terrace.
+      box("#68685e", 5, 0.36, 0, 13, 0.74, 8.7);
+      box("#908d7e", 5, 3.07, 0, 12.3, 4.95, 8);
+      box(dark, 5, 3.65, 0, 12.48, 1.94, 8.18);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 7; i++)
+          box(
+            i === 2 || i === 5 ? "#e0b16e" : "#635c4c",
+            0.05 + i * 1.65,
+            3.68,
+            s * 4.13,
+            1.49,
+            1.53,
+            0.12,
+          );
+        for (let i = 0; i < 5; i++)
+          box(
+            i % 3 ? "#514e43" : "#d6a765",
+            5 + s * 6.29,
+            3.68,
+            (i - 2) * 1.46,
+            0.12,
+            1.53,
+            1.31,
+          );
+        for (const t of [-1, 1])
+          box("#77776d", 5 + s * 6, 3.12, t * 3.95, 0.55, 5, 0.55);
+        box(steel, 5, 2.65, s * 4.16, 12.8, 0.15, 0.54);
+        box(steel, 5 + s * 6.28, 2.65, 0, 0.54, 0.15, 8.7);
+        box("#696960", 5, 6.24, s * 4.52, 13.9, 0.58, 0.2);
+        box("#696960", 5 + s * 6.85, 6.24, 0, 0.2, 0.58, 9);
+        for (const y of [0.65, 1.35])
+          box(dark, -7.3, y, s * 5.86, 12.6, 0.09, 0.09);
+        for (let j = 0; j <= 6; j++)
+          box(dark, -13.6 + j * 2.1, 0.69, s * 5.86, 0.11, 1.42, 0.11);
+      }
+      box(steel, 5, 5.5, 0, 14, 0.6, 9.4);
+      box("#656962", 5, 5.9, 0, 13.9, 0.28, 9.25);
+      // Slab seams, cable runs, service hatch and the drain at the eaves.
+      for (let i = 0; i < 8; i++) {
+        box(
+          ["#74766d", "#7c7c72", "#77786d"][i % 3],
+          i * 1.68 - 0.88,
+          6.05,
+          0,
+          1.64,
+          0.04,
+          8.83,
+        );
+      }
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 6; j++)
+          box(
+            j % 2 ? "#817f73" : "#8a8879",
+            j * 1.95 + 0.13,
+            1.62,
+            s * 4.03,
+            1.88,
+            1.73,
+            0.09,
+          );
+        strut(steel, 0.14, 10.52, 0.72, s * 4.34, 10.52, 5.48, s * 4.34);
+        box(dark, 6, 6.12, s * 0.93, 6.2, 0.13, 0.12);
+        for (const x of [4, 6, 8])
+          box(steel, x, 6.22, s * 0.93, 0.1, 0.1, 0.34);
+      }
+      box(steel, 1, 6.14, -1.7, 2.8, 0.18, 2.2);
+      box("#929086", 1, 6.28, -1.7, 2.59, 0.14, 2.02);
+      for (let i = 0; i < 5; i++)
+        box(dark, 1, 6.36, -2.25 + i * 0.25, 1.96, 0.03, 0.094);
+      for (const x of [9.1, 9.8]) {
+        box(steel, x, 6.52, 0, 0.64, 0.93, 1.54);
+        strut(dark, 0.075, x, 6.9, 0, x, 10 + 0.48 * (x - 9), 0);
+      }
+      box(dark, -1.24, 1.31, 0, 0.27, 2.61, 1.58);
+      box(steel, -1.43, 1.27, 0, 0.12, 2.41, 1.36);
+      for (const y of [0.65, 1.35]) box(dark, -13.6, y, 0, 0.09, 0.09, 11.8);
+      for (let i = -2; i <= 2; i++)
+        box(dark, -13.6, 0.69, i * 2, 0.11, 1.42, 0.11);
+      for (const x of [0, 10]) {
+        strut(dark, 0.16, x, 6, 3.9, x, 7.34, 3.9);
+        box(dark, x, 7.35, 3.9, 1.13, 0.64, 0.54);
+        box(ivory, x, 7.35, 4.18, 0.94, 0.47, 0.06);
+      }
+      return;
     }
     // Ribbed field shelter, recessed windows, personnel door and roof vents.
     box(dark, 6, 0.32, 0, 13.4, 0.62, 8.7);
@@ -444,6 +541,8 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
     ctx.stroke();
   }
   ctx.restore();
+  // Build the lookout aerial on the roof using the same local tower geometry.
+  const towerStart = parts.length;
   // Four tapering lattice faces share the same corner posts.
   box(steel, mast, 0.45, 0, 7.5, 0.9, 7.5);
   for (let k = 0; k < tiers; k++) {
@@ -451,7 +550,7 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
       Y = y + 4.8,
       r = 3 - k * (2 / tiers),
       R = r - 2 / tiers,
-      tone = k % 2 ? rust : ivory;
+      tone = lookout ? steel : k % 2 ? rust : ivory;
     for (const s of [-1, 1]) {
       for (const t of [-1, 1]) {
         strut(tone, 0.48, mast + s * r, y, t * r, mast + s * R, Y, t * R);
@@ -469,7 +568,10 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
   }
   strut(steel, 0.42, mast, top, 0, mast, top + 10.9, 0);
   part(rod, "#ff5226", mast, top + 11.15, 0, 0.86, 0.8, 0.86);
-  if (!zone.headquarters)
+  if (lookout) {
+    for (const g of parts.slice(towerStart))
+      g.translate(-mast, 0, 0).scale(0.39, 0.69, 0.39).translate(mast, 6, 0);
+  } else if (!zone.headquarters)
     for (const x of [-13, -3]) {
       box(wall, x, 1.14, 4.4, 2.6, 2.2, 2.8);
       for (const dx of [-0.85, 0.85])
@@ -483,7 +585,7 @@ export function outpost(w: World, zone: Zone, ctx: CanvasRenderingContext2D) {
   const flag = siteFlag(
     zone.headquarters ? "HQ" : zone.label === "送信所" ? "FM" : zone.label,
   );
-  flag.position.set(mast, top + 8.4, 0);
+  flag.position.set(mast, lookout ? 6 + (top + 8.4) * 0.69 : top + 8.4, 0);
   flag.rotation.y = -angle + 0.16;
   base.add(flag);
   return { base, flag: flag.material };

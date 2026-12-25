@@ -47,12 +47,13 @@ function intersects(a: Rect, b: Rect) {
   );
 }
 // Gold is reserved for the escort objective. Squad trucks use faction colours.
-function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
+function truck(band = 0xe5ac48, cover = 0x80785e, detailed = false) {
   const body = new T.Group(),
     box = new T.BoxGeometry(),
     wheel = new T.CylinderGeometry(0.39, 0.39, 0.32, 12);
   const rubber = new T.MeshLambertMaterial({ color: 0x19242b }),
-    paint = new T.MeshLambertMaterial({ color: cab }),
+    paint = new T.MeshLambertMaterial({ color: 0x555a44 }),
+    marking = new T.MeshLambertMaterial({ color: band }),
     canvas = new T.MeshLambertMaterial({ color: cover });
   function part(
     x: number,
@@ -69,12 +70,36 @@ function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
     body.add(o);
   }
   part(0, 0.56, 0, 1.96, 0.42, 5, rubber);
-  part(0, 1.26, -0.87, 2, 1.43, 3.32, canvas);
-  for (const z of [-2.34, -0.86, 0.6])
-    part(0, 1.32, z, 2.03, 1.39, 0.075, rubber);
+  // Taut canvas over a shallow pitched frame. Narrow roof and cab bands
+  // identify escorted vehicles and troop carriers from directly above.
+  const profile = new T.Shape();
+  profile.moveTo(-1, 0);
+  profile.lineTo(-1, 1.12);
+  profile.lineTo(-0.78, 1.35);
+  profile.lineTo(0, 1.43);
+  profile.lineTo(0.78, 1.35);
+  profile.lineTo(1, 1.12);
+  profile.lineTo(1, 0);
+  profile.closePath();
+  const hood = new T.ExtrudeGeometry(profile, {
+    bevelEnabled: false,
+    depth: 1,
+  }).translate(0, 0, -0.5);
+  const tarp = new T.Mesh(hood, canvas);
+  tarp.position.set(0, 0.55, -0.87);
+  tarp.scale.z = 3.32;
+  body.add(tarp);
+  for (const z of [-2.34, -0.86, 0.6]) {
+    const middle = z === -0.86;
+    const tie = new T.Mesh(hood, middle ? marking : paint);
+    tie.scale.set(1.016, 1.01, middle ? 0.29 : 0.075);
+    tie.position.set(0, 0.55, z);
+    body.add(tie);
+  }
   part(0, 1.12, 1.69, 2, 1.12, 1.55, paint);
   part(0, 1.44, 1.78, 2.04, 0.43, 1.46, rubber);
   part(0, 1.77, 1.65, 2.07, 0.18, 1.65, paint);
+  part(0, 1.87, 1.65, 2, 0.025, 0.34, marking);
   for (const side of [-1, 1])
     for (const z of [-1.86, -0.82, 1.67]) {
       const o = new T.Mesh(wheel, rubber);
@@ -90,7 +115,12 @@ function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
       shininess: 16,
     });
     const lamp = new T.MeshBasicMaterial({ color: 0xffedbd });
+    const tail = new T.MeshBasicMaterial({ color: 0xa63320 });
     const hub = new T.CylinderGeometry(0.21, 0.21, 0.035, 14);
+    part(0, 1.25, -2.54, 1.74, 0.79, 0.035, rubber);
+    part(0, 1.32, -2.57, 1.65, 0.68, 0.035, canvas);
+    for (let i = 0; i < 3; i++)
+      part(0, 0.65 + i * 0.115, -2.57, 2, 0.1, 0.07, paint);
     // Split windscreen, radiator, headlamps and a canvas tilt over the cargo bed.
     part(0, 0.55, 2.49, 2.06, 0.2, 0.15, metal);
     part(0, 0.95, 2.49, 1.08, 0.45, 0.06, rubber);
@@ -99,6 +129,7 @@ function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
     part(0, 1.46, 2.52, 2.04, 0.54, 0.065, paint);
     part(0, 1.79, 2.52, 2.16, 0.085, 0.21, paint);
     for (const side of [-1, 1]) {
+      part(side * 0.83, 0.55, -2.56, 0.21, 0.095, 0.07, tail);
       part(side * 0.48, 1.46, 2.56, 0.87, 0.42, 0.04, glass);
       part(side * 0.48, 1.31, 2.59, 0.56, 0.025, 0.02, rubber);
       part(side * 0.78, 0.91, 2.49, 0.37, 0.27, 0.09, rubber);
@@ -126,9 +157,9 @@ function truck(cab = 0xfbb945, cover = 0x818d74, detailed = false) {
   return body;
 }
 const cargo = truck(),
-  closeCargo = truck(0xe7a33a, 0x697a61, true),
+  closeCargo = truck(undefined, undefined, true),
   van = medicalVan();
-const carriers = [truck(0x43dec2, 0x728154), truck(0xfb6047, 0x876350)];
+const carriers = [truck(0x43ceb2, 0x66674d), truck(0xeb6248, 0x79634c)];
 function model(u: Unit) {
   const body = u.ambulance
     ? van.clone()
@@ -500,7 +531,11 @@ export class View {
       obj.children[0].visible = true;
       obj.children[2].visible = false;
     }
-    this.scene.fog = new T.Fog(0xaca999, d * 1.02, d * 3.3);
+    this.scene.fog = new T.Fog(
+      g.mission.rescue ? 0x9ca9b4 : 0xaca999,
+      d * 1.02,
+      d * 3.3,
+    );
     this.renderer.render(this.scene, camera);
     this.scene.fog = null;
     this.ctx.clearRect(0, 0, w, h);

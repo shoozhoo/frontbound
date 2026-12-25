@@ -308,4 +308,5 @@ Node.js 24、npm、WebGL 2 対応ブラウザを使用。初回は `npm ci`、�
 - [elevation.ts](src/elevation.ts) は高低差の補正、[visibility.ts](src/visibility.ts) は索敵圏と射程の表示、[contours.ts](src/contours.ts) は等高線と標高の色分けを担当する。
 - [terrain.ts](src/terrain.ts) で地形と植生を配置し、[roadbed.ts](src/roadbed.ts) で未舗装路の形とわだちの位置を求める。[pavement.ts](src/pavement.ts) は舗装路と橋をつなぎ、合流部の形と路面標示の位置を計算する。[bridges.ts](src/bridges.ts) は橋の鋼材、歩道、欄干と影を描く。[ground-detail.ts](src/ground-detail.ts) は地表の細部と路面標示を描く。
 - [main.ts](src/main.ts) が画面と操作、[view.ts](src/view.ts) が戦場、[fleet.ts](src/fleet.ts) が機種ごとのモデルと図鑑を担当する。
+- 図鑑では [ranger.ts](src/ranger.ts) で歩兵班のうち1人を実寸で組み立て、[vehicle-detail.ts](src/vehicle-detail.ts) で各機体の装備を追加する。戦場では4人の歩兵班と簡略化した機体を使い、遠景では軽量なモデルに切り替える。図鑑専用の形状は初めて表示するときに作成して再利用する。
 - [Blenderファイル](art/fleet.blend) と [制作スクリプト](art/fleet.py) を同梱。Blenderで `blender -b --factory-startup --python-exit-code 1 --python art/fleet.py` を実行すると編集ファイルと public/fleet.glb を再生成する。手作業で変更したモデルは先に別名で保存する。
